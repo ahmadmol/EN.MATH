@@ -1,0 +1,193 @@
+﻿question_id,source_lesson_id,source_unit_id,interaction,difficulty,grading_mode,structural_validation,math_approval,edition_approval,rights_approval,previously_integrated,review_note
+G9-A-U01-L01-Q01,G9-ALG-U01-L01,G9-ALG-U01,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,True,Draft grading rule only; independent review still required.
+G9-A-U01-L01-Q02,G9-ALG-U01-L01,G9-ALG-U01,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,True,Draft grading rule only; independent review still required.
+G9-A-U01-L01-Q03,G9-ALG-U01-L01,G9-ALG-U01,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,True,Draft grading rule only; independent review still required.
+G9-A-U01-L01-Q04,G9-ALG-U01-L01,G9-ALG-U01,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,True,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U01-L01-Q05,G9-ALG-U01-L01,G9-ALG-U01,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,True,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U01-L01-Q06,G9-ALG-U01-L01,G9-ALG-U01,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,True,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U01-L02-Q01,G9-ALG-U01-L02,G9-ALG-U01,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U01-L02-Q02,G9-ALG-U01-L02,G9-ALG-U01,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U01-L02-Q03,G9-ALG-U01-L02,G9-ALG-U01,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U01-L02-Q04,G9-ALG-U01-L02,G9-ALG-U01,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U01-L02-Q05,G9-ALG-U01-L02,G9-ALG-U01,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U01-L02-Q06,G9-ALG-U01-L02,G9-ALG-U01,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U01-L03-Q01,G9-ALG-U01-L03,G9-ALG-U01,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U01-L03-Q02,G9-ALG-U01-L03,G9-ALG-U01,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U01-L03-Q03,G9-ALG-U01-L03,G9-ALG-U01,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U01-L03-Q04,G9-ALG-U01-L03,G9-ALG-U01,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U01-L03-Q05,G9-ALG-U01-L03,G9-ALG-U01,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U01-L03-Q06,G9-ALG-U01-L03,G9-ALG-U01,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U01-L04-Q01,G9-ALG-U01-L04,G9-ALG-U01,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U01-L04-Q02,G9-ALG-U01-L04,G9-ALG-U01,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U01-L04-Q03,G9-ALG-U01-L04,G9-ALG-U01,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U01-L04-Q04,G9-ALG-U01-L04,G9-ALG-U01,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U01-L04-Q05,G9-ALG-U01-L04,G9-ALG-U01,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U01-L04-Q06,G9-ALG-U01-L04,G9-ALG-U01,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U02-L01-Q01,G9-ALG-U02-L01,G9-ALG-U02,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U02-L01-Q02,G9-ALG-U02-L01,G9-ALG-U02,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U02-L01-Q03,G9-ALG-U02-L01,G9-ALG-U02,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U02-L01-Q04,G9-ALG-U02-L01,G9-ALG-U02,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U02-L01-Q05,G9-ALG-U02-L01,G9-ALG-U02,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U02-L01-Q06,G9-ALG-U02-L01,G9-ALG-U02,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U02-L02-Q01,G9-ALG-U02-L02,G9-ALG-U02,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U02-L02-Q02,G9-ALG-U02-L02,G9-ALG-U02,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U02-L02-Q03,G9-ALG-U02-L02,G9-ALG-U02,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U02-L02-Q04,G9-ALG-U02-L02,G9-ALG-U02,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U02-L02-Q05,G9-ALG-U02-L02,G9-ALG-U02,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U02-L02-Q06,G9-ALG-U02-L02,G9-ALG-U02,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U02-L03-Q01,G9-ALG-U02-L03,G9-ALG-U02,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U02-L03-Q02,G9-ALG-U02-L03,G9-ALG-U02,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U02-L03-Q03,G9-ALG-U02-L03,G9-ALG-U02,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U02-L03-Q04,G9-ALG-U02-L03,G9-ALG-U02,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U02-L03-Q05,G9-ALG-U02-L03,G9-ALG-U02,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U02-L03-Q06,G9-ALG-U02-L03,G9-ALG-U02,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U03-L01-Q01,G9-ALG-U03-L01,G9-ALG-U03,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U03-L01-Q02,G9-ALG-U03-L01,G9-ALG-U03,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U03-L01-Q03,G9-ALG-U03-L01,G9-ALG-U03,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U03-L01-Q04,G9-ALG-U03-L01,G9-ALG-U03,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U03-L01-Q05,G9-ALG-U03-L01,G9-ALG-U03,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U03-L01-Q06,G9-ALG-U03-L01,G9-ALG-U03,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U03-L02-Q01,G9-ALG-U03-L02,G9-ALG-U03,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U03-L02-Q02,G9-ALG-U03-L02,G9-ALG-U03,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U03-L02-Q03,G9-ALG-U03-L02,G9-ALG-U03,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U03-L02-Q04,G9-ALG-U03-L02,G9-ALG-U03,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U03-L02-Q05,G9-ALG-U03-L02,G9-ALG-U03,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U03-L02-Q06,G9-ALG-U03-L02,G9-ALG-U03,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U03-L03-Q01,G9-ALG-U03-L03,G9-ALG-U03,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U03-L03-Q02,G9-ALG-U03-L03,G9-ALG-U03,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U03-L03-Q03,G9-ALG-U03-L03,G9-ALG-U03,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U03-L03-Q04,G9-ALG-U03-L03,G9-ALG-U03,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U03-L03-Q05,G9-ALG-U03-L03,G9-ALG-U03,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U03-L03-Q06,G9-ALG-U03-L03,G9-ALG-U03,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U04-L01-Q01,G9-ALG-U04-L01,G9-ALG-U04,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U04-L01-Q02,G9-ALG-U04-L01,G9-ALG-U04,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U04-L01-Q03,G9-ALG-U04-L01,G9-ALG-U04,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U04-L01-Q04,G9-ALG-U04-L01,G9-ALG-U04,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U04-L01-Q05,G9-ALG-U04-L01,G9-ALG-U04,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U04-L01-Q06,G9-ALG-U04-L01,G9-ALG-U04,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U04-L02-Q01,G9-ALG-U04-L02,G9-ALG-U04,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U04-L02-Q02,G9-ALG-U04-L02,G9-ALG-U04,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U04-L02-Q03,G9-ALG-U04-L02,G9-ALG-U04,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U04-L02-Q04,G9-ALG-U04-L02,G9-ALG-U04,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U04-L02-Q05,G9-ALG-U04-L02,G9-ALG-U04,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U04-L02-Q06,G9-ALG-U04-L02,G9-ALG-U04,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U04-L03-Q01,G9-ALG-U04-L03,G9-ALG-U04,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U04-L03-Q02,G9-ALG-U04-L03,G9-ALG-U04,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U04-L03-Q03,G9-ALG-U04-L03,G9-ALG-U04,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U04-L03-Q04,G9-ALG-U04-L03,G9-ALG-U04,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U04-L03-Q05,G9-ALG-U04-L03,G9-ALG-U04,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U04-L03-Q06,G9-ALG-U04-L03,G9-ALG-U04,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U05-L01-Q01,G9-ALG-U05-L01,G9-ALG-U05,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U05-L01-Q02,G9-ALG-U05-L01,G9-ALG-U05,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U05-L01-Q03,G9-ALG-U05-L01,G9-ALG-U05,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U05-L01-Q04,G9-ALG-U05-L01,G9-ALG-U05,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U05-L01-Q05,G9-ALG-U05-L01,G9-ALG-U05,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U05-L01-Q06,G9-ALG-U05-L01,G9-ALG-U05,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U05-L02-Q01,G9-ALG-U05-L02,G9-ALG-U05,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U05-L02-Q02,G9-ALG-U05-L02,G9-ALG-U05,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U05-L02-Q03,G9-ALG-U05-L02,G9-ALG-U05,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U05-L02-Q04,G9-ALG-U05-L02,G9-ALG-U05,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U05-L02-Q05,G9-ALG-U05-L02,G9-ALG-U05,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U05-L02-Q06,G9-ALG-U05-L02,G9-ALG-U05,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U06-L01-Q01,G9-ALG-U06-L01,G9-ALG-U06,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U06-L01-Q02,G9-ALG-U06-L01,G9-ALG-U06,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U06-L01-Q03,G9-ALG-U06-L01,G9-ALG-U06,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U06-L01-Q04,G9-ALG-U06-L01,G9-ALG-U06,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U06-L01-Q05,G9-ALG-U06-L01,G9-ALG-U06,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U06-L01-Q06,G9-ALG-U06-L01,G9-ALG-U06,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U06-L02-Q01,G9-ALG-U06-L02,G9-ALG-U06,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U06-L02-Q02,G9-ALG-U06-L02,G9-ALG-U06,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U06-L02-Q03,G9-ALG-U06-L02,G9-ALG-U06,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U06-L02-Q04,G9-ALG-U06-L02,G9-ALG-U06,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U06-L02-Q05,G9-ALG-U06-L02,G9-ALG-U06,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U06-L02-Q06,G9-ALG-U06-L02,G9-ALG-U06,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U06-L03-Q01,G9-ALG-U06-L03,G9-ALG-U06,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U06-L03-Q02,G9-ALG-U06-L03,G9-ALG-U06,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U06-L03-Q03,G9-ALG-U06-L03,G9-ALG-U06,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U06-L03-Q04,G9-ALG-U06-L03,G9-ALG-U06,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U06-L03-Q05,G9-ALG-U06-L03,G9-ALG-U06,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U06-L03-Q06,G9-ALG-U06-L03,G9-ALG-U06,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U06-L04-Q01,G9-ALG-U06-L04,G9-ALG-U06,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U06-L04-Q02,G9-ALG-U06-L04,G9-ALG-U06,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U06-L04-Q03,G9-ALG-U06-L04,G9-ALG-U06,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-A-U06-L04-Q04,G9-ALG-U06-L04,G9-ALG-U06,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U06-L04-Q05,G9-ALG-U06-L04,G9-ALG-U06,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-A-U06-L04-Q06,G9-ALG-U06-L04,G9-ALG-U06,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Quartile convention must match the approved textbook edition.
+G9-H-U01-L01-Q01,G9-GEO-U01-L01,G9-GEO-U01,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U01-L01-Q02,G9-GEO-U01-L01,G9-GEO-U01,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U01-L01-Q03,G9-GEO-U01-L01,G9-GEO-U01,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U01-L01-Q04,G9-GEO-U01-L01,G9-GEO-U01,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U01-L01-Q05,G9-GEO-U01-L01,G9-GEO-U01,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U01-L01-Q06,G9-GEO-U01-L01,G9-GEO-U01,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U01-L02-Q01,G9-GEO-U01-L02,G9-GEO-U01,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U01-L02-Q02,G9-GEO-U01-L02,G9-GEO-U01,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U01-L02-Q03,G9-GEO-U01-L02,G9-GEO-U01,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U01-L02-Q04,G9-GEO-U01-L02,G9-GEO-U01,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U01-L02-Q05,G9-GEO-U01-L02,G9-GEO-U01,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U01-L02-Q06,G9-GEO-U01-L02,G9-GEO-U01,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U01-L03-Q01,G9-GEO-U01-L03,G9-GEO-U01,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U01-L03-Q02,G9-GEO-U01-L03,G9-GEO-U01,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U01-L03-Q03,G9-GEO-U01-L03,G9-GEO-U01,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U01-L03-Q04,G9-GEO-U01-L03,G9-GEO-U01,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U01-L03-Q05,G9-GEO-U01-L03,G9-GEO-U01,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U01-L03-Q06,G9-GEO-U01-L03,G9-GEO-U01,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U01-L04-Q01,G9-GEO-U01-L04,G9-GEO-U01,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U01-L04-Q02,G9-GEO-U01-L04,G9-GEO-U01,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U01-L04-Q03,G9-GEO-U01-L04,G9-GEO-U01,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U01-L04-Q04,G9-GEO-U01-L04,G9-GEO-U01,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U01-L04-Q05,G9-GEO-U01-L04,G9-GEO-U01,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U01-L04-Q06,G9-GEO-U01-L04,G9-GEO-U01,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U02-L01-Q01,G9-GEO-U02-L01,G9-GEO-U02,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U02-L01-Q02,G9-GEO-U02-L01,G9-GEO-U02,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U02-L01-Q03,G9-GEO-U02-L01,G9-GEO-U02,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U02-L01-Q04,G9-GEO-U02-L01,G9-GEO-U02,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U02-L01-Q05,G9-GEO-U02-L01,G9-GEO-U02,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U02-L01-Q06,G9-GEO-U02-L01,G9-GEO-U02,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U02-L02-Q01,G9-GEO-U02-L02,G9-GEO-U02,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U02-L02-Q02,G9-GEO-U02-L02,G9-GEO-U02,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U02-L02-Q03,G9-GEO-U02-L02,G9-GEO-U02,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U02-L02-Q04,G9-GEO-U02-L02,G9-GEO-U02,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U02-L02-Q05,G9-GEO-U02-L02,G9-GEO-U02,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U02-L02-Q06,G9-GEO-U02-L02,G9-GEO-U02,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U02-L03-Q01,G9-GEO-U02-L03,G9-GEO-U02,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U02-L03-Q02,G9-GEO-U02-L03,G9-GEO-U02,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U02-L03-Q03,G9-GEO-U02-L03,G9-GEO-U02,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U02-L03-Q04,G9-GEO-U02-L03,G9-GEO-U02,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U02-L03-Q05,G9-GEO-U02-L03,G9-GEO-U02,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U02-L03-Q06,G9-GEO-U02-L03,G9-GEO-U02,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U03-L01-Q01,G9-GEO-U03-L01,G9-GEO-U03,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U03-L01-Q02,G9-GEO-U03-L01,G9-GEO-U03,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U03-L01-Q03,G9-GEO-U03-L01,G9-GEO-U03,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U03-L01-Q04,G9-GEO-U03-L01,G9-GEO-U03,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U03-L01-Q05,G9-GEO-U03-L01,G9-GEO-U03,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U03-L01-Q06,G9-GEO-U03-L01,G9-GEO-U03,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U03-L02-Q01,G9-GEO-U03-L02,G9-GEO-U03,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U03-L02-Q02,G9-GEO-U03-L02,G9-GEO-U03,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U03-L02-Q03,G9-GEO-U03-L02,G9-GEO-U03,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U03-L02-Q04,G9-GEO-U03-L02,G9-GEO-U03,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U03-L02-Q05,G9-GEO-U03-L02,G9-GEO-U03,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U03-L02-Q06,G9-GEO-U03-L02,G9-GEO-U03,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U03-L03-Q01,G9-GEO-U03-L03,G9-GEO-U03,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U03-L03-Q02,G9-GEO-U03-L03,G9-GEO-U03,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U03-L03-Q03,G9-GEO-U03-L03,G9-GEO-U03,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U03-L03-Q04,G9-GEO-U03-L03,G9-GEO-U03,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U03-L03-Q05,G9-GEO-U03-L03,G9-GEO-U03,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U03-L03-Q06,G9-GEO-U03-L03,G9-GEO-U03,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U04-L01-Q01,G9-GEO-U04-L01,G9-GEO-U04,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U04-L01-Q02,G9-GEO-U04-L01,G9-GEO-U04,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U04-L01-Q03,G9-GEO-U04-L01,G9-GEO-U04,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U04-L01-Q04,G9-GEO-U04-L01,G9-GEO-U04,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,"Prompt asks for coefficient before pi, but reference answer includes pi. Retained verbatim and deferred to teacher."
+G9-H-U04-L01-Q05,G9-GEO-U04-L01,G9-GEO-U04,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U04-L01-Q06,G9-GEO-U04-L01,G9-GEO-U04,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U04-L02-Q01,G9-GEO-U04-L02,G9-GEO-U04,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U04-L02-Q02,G9-GEO-U04-L02,G9-GEO-U04,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U04-L02-Q03,G9-GEO-U04-L02,G9-GEO-U04,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U04-L02-Q04,G9-GEO-U04-L02,G9-GEO-U04,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U04-L02-Q05,G9-GEO-U04-L02,G9-GEO-U04,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U04-L02-Q06,G9-GEO-U04-L02,G9-GEO-U04,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U04-L03-Q01,G9-GEO-U04-L03,G9-GEO-U04,single_choice,1,single_choice_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U04-L03-Q02,G9-GEO-U04-L03,G9-GEO-U04,short_input,1,normalize_numeric_or_teacher_review,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U04-L03-Q03,G9-GEO-U04-L03,G9-GEO-U04,true_false,2,boolean_exact,PASS,PENDING,PENDING,PENDING,False,Draft grading rule only; independent review still required.
+G9-H-U04-L03-Q04,G9-GEO-U04-L03,G9-GEO-U04,fill_blank,2,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U04-L03-Q05,G9-GEO-U04-L03,G9-GEO-U04,error_correction,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
+G9-H-U04-L03-Q06,G9-GEO-U04-L03,G9-GEO-U04,worked_problem,3,structured_or_teacher_review_required,PASS,PENDING,PENDING,PENDING,False,Teacher judgment required; free reasoning is never automatically marked correct.
