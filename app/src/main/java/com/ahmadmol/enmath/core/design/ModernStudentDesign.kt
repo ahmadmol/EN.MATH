@@ -125,15 +125,13 @@ private fun avatarReaction(pose: AvatarPose) = when (pose) {
 @Composable fun ModernStudentBottomBar(items: List<CleanNavItem>, selected: String?, tagPrefix: String, open: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val density = LocalDensity.current
-    val measurer = rememberTextMeasurer()
-    BoxWithConstraints(Modifier.fillMaxWidth().navigationBarsPadding()) {
-        val labelStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, lineHeight = 15.sp, lineBreak = LineBreak.Simple, hyphens = Hyphens.None)
+    Box(Modifier.fillMaxWidth().navigationBarsPadding()) {
+        // Short visual labels and equal slots keep all five destinations visible on narrow phones.
+        // Full labels remain available to screen readers and root-route semantics.
+        val measurer = rememberTextMeasurer()
+        val labelStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, lineHeight = 15.sp,
+            lineBreak = LineBreak.Simple, hyphens = Hyphens.None)
         val bold = labelStyle.copy(fontWeight = FontWeight.Bold)
-        val textWidths = items.map { item ->
-            val result = measurer.measure(item.title, style = bold, constraints = Constraints())
-            with(density) { result.size.width.toDp() }
-        }
-        val equal = maxWidth / items.size
         val measured = items.maxOf { measurer.measure(it.title, style = bold, constraints = Constraints()).size.height }
         val labelHeight = with(density) { measured.toDp() }
         val barHeight = maxOf(76.dp, labelHeight + 64.dp)
@@ -141,28 +139,28 @@ private fun avatarReaction(pose: AvatarPose) = when (pose) {
         Surface(Modifier.padding(top = StudentExperienceTokens.floatAboveBar).fillMaxWidth().height(barHeight).testTag("student-nav-surface"),
             shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp), color = colors.surfaceContainer,
             tonalElevation = 3.dp, shadowElevation = 3.dp) {}
-        Row(Modifier.fillMaxWidth().height(total).horizontalScroll(rememberScrollState()).selectableGroup(), verticalAlignment = Alignment.Top) {
+        Row(Modifier.fillMaxWidth().height(total).selectableGroup(), verticalAlignment = Alignment.Top) {
             items.forEachIndexed { index, item ->
                 val active = item.route == selected
                 val tint by animateColorAsState(if (active) colors.primary else colors.onSurfaceVariant, label = "navigation-tint")
-                val slot = Modifier.width(maxOf(equal, textWidths[index] * 2f + 12.dp))
                 if (index == 2) {
-                    Column(slot, horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.size(StudentExperienceTokens.circle).shadow(6.dp, CircleShape)
                             .clip(CircleShape).background(Brush.linearGradient(listOf(colors.primary, colors.secondary)))
                             .selectable(active, onClick = { open(item.route) }, role = Role.Tab)
-                            .testTag(tagPrefix + item.route).semantics { contentDescription = item.title }, contentAlignment = Alignment.Center) {
+                            .testTag(tagPrefix + item.route).semantics { contentDescription = item.accessibilityTitle }, contentAlignment = Alignment.Center) {
                             Icon(item.icon, null, Modifier.size(28.dp), tint = colors.onPrimary)
                         }
-                        Text(item.title, Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp, end = 4.dp), color = tint,
+                    Text(item.title, Modifier.fillMaxWidth().padding(top = 6.dp, start = 4.dp, end = 4.dp), color = tint,
                             style = labelStyle, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1)
                     }
                 } else {
-                    Column(slot.padding(top = StudentExperienceTokens.floatAboveBar)
+                    Column(Modifier.weight(1f).padding(top = StudentExperienceTokens.floatAboveBar)
                         .height(barHeight).clip(StudentExperienceTokens.compact)
                         .selectable(active, onClick = { open(item.route) }, role = Role.Tab,
                             interactionSource = remember { MutableInteractionSource() }, indication = ripple())
-                        .testTag(tagPrefix + item.route).padding(horizontal = 4.dp, vertical = 12.dp),
+                        .testTag(tagPrefix + item.route).semantics { contentDescription = item.accessibilityTitle }
+                        .padding(horizontal = 4.dp, vertical = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Box(Modifier.size(40.dp, 28.dp).background(if (active) colors.primaryContainer else colors.surfaceContainer, CircleShape), contentAlignment = Alignment.Center) {
                             Icon(item.icon, null, Modifier.size(24.dp), tint = tint)

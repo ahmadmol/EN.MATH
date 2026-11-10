@@ -18,13 +18,20 @@ import com.ahmadmol.enmath.core.design.*
 import com.ahmadmol.enmath.core.navigation.Routes
 import com.ahmadmol.enmath.features.reference.CleanNavItem
 
-@Composable private fun modernStudentNavItems() = listOf(
-        CleanNavItem(Routes.Study, tr("Curriculum", "المنهج"), Icons.AutoMirrored.Rounded.MenuBook),
+@Composable private fun modernStudentNavItems() = run {
+    val largeType = LocalDensity.current.fontScale >= 1.75f
+    listOf(
+        CleanNavItem(Routes.Study, tr("Learn", "المنهج"), Icons.AutoMirrored.Rounded.MenuBook,
+            tr("Curriculum", "المنهج")),
         CleanNavItem(Routes.Tools, tr("Tools", "الأدوات"), Icons.Rounded.Widgets),
-        CleanNavItem(Routes.Home, tr("Home", "الرئيسية"), Icons.Rounded.Home),
-        CleanNavItem(Routes.Progress, tr("Progress", "تقدمي"), Icons.Rounded.Insights),
-        CleanNavItem(Routes.Profile, tr("Profile", "حسابي"), Icons.Rounded.Person),
+        CleanNavItem(Routes.Home, if (largeType) tr("Home", "بيت") else tr("Home", "الرئيسية"), Icons.Rounded.Home,
+            tr("Home", "الرئيسية")),
+        CleanNavItem(Routes.Progress, tr("Stats", "تقدمي"), Icons.Rounded.Insights,
+            tr("Progress", "تقدمي")),
+        CleanNavItem(Routes.Profile, tr("Me", "ملفي"), Icons.Rounded.Person,
+            tr("Profile", "حسابي")),
     )
+}
 
 @Composable fun ModernStudentNavigation(selected: String?, open: (String) -> Unit) {
     ModernStudentBottomBar(modernStudentNavItems(), selected, "nav-", open)

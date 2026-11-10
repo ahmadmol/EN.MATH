@@ -62,7 +62,7 @@ fun LocalIdentityScreen(state: LearningState, create: (String, StudyStage, Boole
                         EntryBrand(); EntryTitle(entryText(com.ahmadmol.enmath.R.string.entry_copy_25))
                         Text(tr("Step 2 of 3 · Your local profile", "الخطوة 2 من 3 · ملفك المحلي"))
                         EducationalInfoBanner(entryText(com.ahmadmol.enmath.R.string.entry_copy_33))
-                        OutlinedTextField(name, { name = it.take(100) }, label = { Text(entryText(com.ahmadmol.enmath.R.string.entry_copy_34)) }, modifier = Modifier.fillMaxWidth(), singleLine = true, isError = name.isNotEmpty() && name.isBlank())
+                        OutlinedTextField(name, { name = it.take(100) }, label = { Text(entryText(com.ahmadmol.enmath.R.string.entry_copy_34)) }, modifier = Modifier.fillMaxWidth().testTag("local-profile-name"), singleLine = true, isError = name.isNotEmpty() && name.isBlank())
                         Text(entryText(com.ahmadmol.enmath.R.string.entry_copy_35))
                         PrimaryButton(entryText(com.ahmadmol.enmath.R.string.entry_copy_36), { stage?.let { attempt { create(name.trim(), it, false) } } }, Modifier.testTag("local-create-student"), !busy && name.isNotBlank())
                     }

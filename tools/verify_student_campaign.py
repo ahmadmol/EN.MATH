@@ -4,6 +4,7 @@ Does not install APKs, invoke ADB, approve curriculum, or print secret values.
 """
 import argparse
 import collections
+from datetime import date
 import hashlib
 import json
 from pathlib import Path
@@ -84,7 +85,7 @@ def audit(build):
         for kind, pattern in patterns.items():
             for match in pattern.finditer(source):
                 findings.append(dict(file=name, line=source.count('\n', 0, match.start()) + 1, kind=kind))
-    return dict(date='2026-11-02', head=git('rev-parse', 'HEAD'), branch=git('branch', '--show-current'),
+    return dict(date=date.today().isoformat(), head=git('rev-parse', 'HEAD'), branch=git('branch', '--show-current'),
                 tests=tests, lint=lint, apks=apks,
                 publication_scan=dict(files=len(candidates), forbidden_files=forbidden_files, findings=findings,
                                       scope='Known key patterns and prohibited file types; not a proof that all possible secrets are absent.'),

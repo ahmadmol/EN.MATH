@@ -139,8 +139,8 @@ val EntryIndigo = Color(0xFF414BC6)
     EntryAction(entryText(R.string.entry_copy_23), entryText(R.string.entry_copy_24), R.drawable.entry_ic_play,
         Modifier.testTag("local-open-guest"), primary=true, stage=stage, enabled=!busy, click=guest)
     EntryAction(entryText(R.string.entry_copy_25), entryText(R.string.entry_copy_26), R.drawable.entry_ic_user,
-        stage=stage, enabled=!busy, click=create)
+        modifier=Modifier.testTag("local-create-profile"), stage=stage, enabled=!busy, click=create)
     EntryAction(entryText(R.string.entry_copy_27), entryText(R.string.entry_copy_28), R.drawable.entry_ic_folder,
-        stage=stage, enabled=!busy, click=saved)
+        modifier=Modifier.testTag("local-select-profile"), stage=stage, enabled=!busy, click=saved)
     EducationalInfoBanner(entryText(R.string.entry_copy_29))
 }

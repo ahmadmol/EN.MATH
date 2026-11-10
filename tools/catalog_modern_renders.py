@@ -17,7 +17,7 @@ def main():
     contacts=args.output/'contacts';contacts.mkdir(exist_ok=True)
     pattern=re.compile(r'(ModernG9Home|ModernBacHome|ModernTools|ModernProfile)_(360|393|800)_(ar|en)_(light|dark)_(100|150|200)_[0-9a-f]+_0.png')
     rows=[];groups=defaultdict(list)
-    for file in sorted(args.source.glob('*.png')):
+    for file in sorted(args.source.rglob('*.png')):
         match=pattern.fullmatch(file.name)
         if not match:continue
         scene,width,language,theme,font=match.groups();name=f'{scene}-{width}-{language}-{theme}-{font}.png'
@@ -44,7 +44,7 @@ def main():
     for r in rows:
         label=f"{r['scene']} · {r['width']}dp · {r['language']} · {r['theme']} · {r['font']}%"
         cards.append(f'<article data-search="{html.escape(label.lower())}"><h2>{html.escape(label)}</h2><a href="{r["path"]}"><img loading="lazy" src="{r["path"]}" alt="{html.escape(label)}"></a></article>')
-    page='''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EN.MATH actual Compose previews</title>
+    page=r'''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EN.MATH actual Compose previews</title>
 <style>body{margin:24px;background:#f4f7fb;color:#172339;font:16px system-ui}header{max-width:960px;margin-bottom:24px}input{padding:14px;border:1px solid #aabacc;border-radius:12px;width:min(90%,600px)}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}article{border:1px solid #d1dce9;border-radius:18px;background:white;padding:12px}h2{font-size:15px}img{width:100%;height:auto}a{color:#344bb2}</style>
 <header><h1>EN.MATH · actual Compose previews</h1><p>144 renders of production components with isolated preview data. These are scrollable viewports, not phone screenshots or proof of device behavior. Temporary companion portraits are intentional. Wallet storage is not opened in previews, so the fixture keeps its loading state.</p><p>Filter by scene, width, ar/en, light/dark or font percentage. Open an image for the original resolution.</p><input id="filter" placeholder="e.g. ModernG9Home 360 ar dark 200" aria-label="Filter previews"></header><main>'''+''.join(cards)+'''</main><script>document.getElementById('filter').addEventListener('input',e=>{let words=e.target.value.toLowerCase().split(/\s+/).filter(Boolean);document.querySelectorAll('article').forEach(a=>a.hidden=!words.every(w=>a.dataset.search.includes(w)))})</script></html>'''
     (args.output/'index.html').write_text(page,encoding='utf-8')

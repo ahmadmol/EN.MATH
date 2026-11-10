@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -22,6 +23,7 @@ import com.ahmadmol.enmath.core.data.*
 import com.ahmadmol.enmath.core.design.*
 import com.ahmadmol.enmath.core.model.*
 import com.ahmadmol.enmath.core.navigation.*
+import com.ahmadmol.enmath.features.auth.LocalIdentityScreen
 import com.ahmadmol.enmath.features.solver.SolverViewModel
 import com.ahmadmol.enmath.features.student.*
 import org.junit.Assert.*
@@ -91,9 +93,14 @@ class ModernStudentHostTest {
                     val circle=ui.onNodeWithTag("nav-home").assertIsSelected().assertWidthIsEqualTo(64.dp).assertHeightIsEqualTo(64.dp).fetchSemanticsNode().boundsInRoot
                     val surface=ui.onNodeWithTag("student-nav-surface").fetchSemanticsNode().boundsInRoot
                     assertEquals("Circle is half above bar",surface.top,circle.center.y,.6f)
+                    assertEquals("Home stays centered",surface.center.x,circle.center.x,2f)
+                    Routes.modernStudentTabs.forEach { route ->
+                        val bounds=ui.onNodeWithTag("nav-$route").fetchSemanticsNode().boundsInRoot
+                        assertTrue("$route stays visible on the phone",bounds.left >= -1f && bounds.right <= ui.activity.resources.configuration.screenWidthDp + 1f)
+                    }
                 } else { ui.onNodeWithTag("student-navigation-rail").assertExists();ui.onNodeWithTag("nav-home").assertIsSelected() }
                 for(route in Routes.modernStudentTabs) ui.onNodeWithTag("nav-$route").assertHeightIsAtLeast(48.dp)
-                val labels=if(language==Language.Arabic) listOf("المنهج","الأدوات","الرئيسية","تقدمي","حسابي") else listOf("Curriculum","Tools","Home","Progress","Profile")
+                val labels=if(language==Language.Arabic) listOf("المنهج","الأدوات",if(scale>=1.75f) "بيت" else "الرئيسية","تقدمي","ملفي") else listOf("Learn","Tools","Home","Stats","Me")
                 labels.forEach { label ->
                     val layouts=mutableListOf<TextLayoutResult>()
                     ui.onNodeWithText(label).performSemanticsAction(SemanticsActions.GetTextLayoutResult){it(layouts)}
@@ -122,8 +129,8 @@ class ModernStudentHostTest {
             ui.runOnIdle { repo.setLanguage(language);options.value=Options(2f,language,true) }
             for(route in Routes.modernStudentTabs) {
                 ui.onNodeWithTag("nav-$route").performClick().assertIsSelected()
-                val label=if(language==Language.Arabic) mapOf("study" to "المنهج","tools" to "الأدوات","home" to "الرئيسية","progress" to "تقدمي","profile" to "حسابي").getValue(route)
-                    else mapOf("study" to "Curriculum","tools" to "Tools","home" to "Home","progress" to "Progress","profile" to "Profile").getValue(route)
+                val label=if(language==Language.Arabic) mapOf("study" to "المنهج","tools" to "الأدوات","home" to "بيت","progress" to "تقدمي","profile" to "ملفي").getValue(route)
+                    else mapOf("study" to "Learn","tools" to "Tools","home" to "Home","progress" to "Stats","profile" to "Me").getValue(route)
                 val layouts=mutableListOf<TextLayoutResult>()
                 ui.onNodeWithText(label).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
                 assertTrue(layouts.isNotEmpty() && layouts.none { it.hasVisualOverflow })
@@ -142,6 +149,44 @@ class ModernStudentHostTest {
         ui.onNodeWithTag("student-avatar-neutral").assertExists()
         ui.runOnIdle{repo.selectLocalProfile(a);nav.navigate(Routes.Profile)}
         ui.onNodeWithTag("student-avatar-lama").assertExists()
+    }
+
+    @Test fun grade9LocalCreateCompanionLogoutAndReturnToSavedProfile() {
+        val context=RuntimeEnvironment.getApplication()
+        context.applicationInfo.flags=context.applicationInfo.flags or ApplicationInfo.FLAG_DEBUGGABLE
+        ui.activity.applicationInfo.flags=ui.activity.applicationInfo.flags or ApplicationInfo.FLAG_DEBUGGABLE
+        val files=mutableMapOf<String,FixturePreferences>()
+        repo=LocalDemoRepository(false){files.getOrPut(it){FixturePreferences()}.prefs}
+        ui.setContent {
+            val state by repo.state.collectAsState()
+            var chooseCompanion by remember { mutableStateOf(false) }
+            ENMathTheme(state.theme,state.language,true,state.user?.studyStage) {
+                when {
+                    state.user?.localId == null -> LocalIdentityScreen(state,
+                        create={name,stage,guest -> repo.createLocalProfile(name,stage,guest);chooseCompanion=true},
+                        select={repo.selectLocalProfile(it)},importLegacy={source,stage,name -> repo.importConfirmedLegacy(source,stage,name)},
+                        acknowledgeGuest=repo::acknowledgeGuestNotice)
+                    chooseCompanion -> AvatarSelectionScreen(state,repo.studentExperience) { chooseCompanion=false }
+                    else -> androidx.compose.material3.TextButton({repo.logout()},Modifier.testTag("local-test-logout")) { androidx.compose.material3.Text("Sign out") }
+                }
+            }
+        }
+        click("local-stage-G9")
+        click("local-create-profile")
+        ui.onNodeWithTag("local-profile-name").performTextInput("Ninth Grade Student")
+        click("local-create-student")
+        ui.onNodeWithTag("avatar-choice-lama").performScrollTo().performClick()
+        click("avatar-save")
+        val id=requireNotNull(repo.state.value.user?.localId)
+        assertEquals(StudyStage.G9,repo.state.value.user?.studyStage)
+        assertEquals("lama",(repo.studentExperience.read(StudentCatalog.scope(repo.state.value)!!) as ModernRead.Ready).data.selectedAvatarId)
+        ui.onNodeWithTag("local-test-logout").performClick()
+        click("local-stage-G9")
+        click("local-select-profile")
+        click("local-profile-$id")
+        assertEquals(id,repo.state.value.user?.localId)
+        assertEquals(StudyStage.G9,repo.state.value.user?.studyStage)
+        assertEquals("lama",(repo.studentExperience.read(StudentCatalog.scope(repo.state.value)!!) as ModernRead.Ready).data.selectedAvatarId)
     }
     @Test fun allTenToolsOpenRealDestinations() {
         mount(Routes.Tools)
