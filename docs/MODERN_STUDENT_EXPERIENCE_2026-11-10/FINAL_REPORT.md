@@ -19,12 +19,12 @@ Version **1.1.1 / 8**, package `com.ahmadmol.enmath`. Local engineering delivery
 13. Raster status: **PASS_GENERATED_SAMPLED_REVIEW**. Actual fixture previews produced: **144**; **12** contact sheets and **2** sheets were reviewed, along with **2** full-resolution samples. These are not device captures or pixel-diff approval. Bottom sheets use visible semantics actions in Robolectric because native modal touch dispatch did not navigate reliably; this is not physical gesture verification. Check sheets, focus/ripple/shadows, insets, IME, TalkBack, scrolling performance and rotation on an authorized device later.
 14. Existing student IDs, edition scopes, learner snapshots, source catalogs, planner and Gems schemas were not migrated or reset. Isolated persistence/restart/failure/account-switch regressions pass. Physical installed-app upgrade retention was not tested.
 15. Debug is signed with the existing local debug key; Release is **unsigned**. No production signing material was supplied. See signature evidence and hashes below.
-16. Branch: `codex/avatar-ui-polish-2026-11-07`. Tested implementation commit: `de3f51219ada3c3dc06f3f568ce9e2aef90d8a53`. Documentation-only final commit is recorded in the delivery's GIT_STATUS.md after packaging. No new push or main merge was performed in this completion turn.
+16. Branch: `codex/avatar-ui-polish-2026-11-07`. Tested implementation commit: `6a098576da2efb8a49a8a66b87c2cd1816687113`. Documentation-only final commit is recorded in the delivery's GIT_STATUS.md after packaging. No new push or main merge was performed in this completion turn.
 
 | Artifact | Bytes | SHA-256 |
 |---|---:|---|
-| ENMATH-modern-v8-debug.apk | 35,236,433 | `cbafee89353db29b8f4cacbb3e6e227dac0445d998fdaebfe409d662b5c96305` |
-| ENMATH-modern-v8-release-unsigned.apk | 25,167,313 | `2b98ba5da1c0c1f9241fb4f72647f9fcda0b010e49d9c49e6d849e7a41241213` |
+| ENMATH-modern-v8-debug.apk | 35,236,433 | `67b1ee6d33ac0b3d9ae170274d25bb1487ebc79dfb401e27d50c30b0834bc3c1` |
+| ENMATH-modern-v8-release-unsigned.apk | 25,167,269 | `37e799d0574bfc769e37a1976a370c6a95d6842c5727ef76a5f307e55cafe2a9` |
 
 ## Recovery and evidence
 
