@@ -1,5 +1,7 @@
 # EN.MATH
 
+> **Status: Work in progress.** EN.MATH is under active development and is not a finished product. The scope below describes what is implemented today.
+
 Native Android mathematics application built with Kotlin, Jetpack Compose and Material 3. Arabic RTL, English LTR, mathematical LTR, light/dark themes and local offline storage are supported.
 
 ## Current student scope
