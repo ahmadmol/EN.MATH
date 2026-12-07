@@ -1,0 +1,163 @@
+# id | family | state | scope | routes/source key | عنوان | Title | context Arabic | context English | action Arabic | action English
+ENTRY-001|splash|default|release|splash|EN.MATH|EN.MATH|رياضيات التاسع والبكالوريا|Grade 9 and scientific baccalaureate||
+ENTRY-002|intro|learning|release|onboarding|خطوة في كل مرة|One step at a time|استكشف موضوعات الرياضيات بحسب مرحلتك.|Explore math topics for your stage.|التالي|Next
+ENTRY-003|intro|planning|release|onboarding|رتّب دراستك|Plan your study|أضف موضوعًا إلى خطتك الأسبوعية وخصص وقتًا لمراجعته.|Add a topic to your weekly plan and set aside time to review.|التالي|Next
+ENTRY-004|intro|progress|release|onboarding|تابع ما أنجزته|See what you’ve done|احفظ خطتك ونشاطك على هذا الجهاز.|Keep your plan and activity on this device.|ابدأ|Get started
+ENTRY-005|stage|default|release|LocalIdentityScreen|اختر مرحلتك|Choose your stage|سيظهر لك فهرس المرحلة التي تختارها.|This determines which curriculum you see.||
+ENTRY-006|identity|saved|release|LocalIdentityScreen|ملفات الدراسة|Study profiles|اختر ملفًا محفوظًا على هذا الجهاز.|Choose a profile saved on this device.||
+ENTRY-007|form|default|release|LocalIdentityScreen|ملف طالب جديد|New study profile|يُحفظ الملف على هذا الجهاز.|Your profile stays on this device.|إنشاء الملف|Create profile
+ENTRY-008|confirm|guest|release|LocalIdentityScreen|المتابعة كزائر|Continue as a guest|يحفظ التطبيق خطة الزائر في ملف مستقل لهذه المرحلة.|Your guest plan stays in a separate profile for this stage.|تابع كزائر|Continue as guest
+ENTRY-009|form|invalid|release|LocalIdentityScreen|ملف طالب جديد|New study profile|أدخل اسمًا واضحًا للمتابعة.|Enter a name to continue.|إنشاء الملف|Create profile
+ENTRY-010|confirm|recovery|release|LocalIdentityScreen|بيانات دراسة محفوظة|Saved study data|اختر بياناتك القديمة بعد معاينتها، أو ابدأ بملف مستقل.|Preview the existing records before importing them, or start a separate profile.|معاينة البيانات|Preview records
+ENTRY-011|avatar|success|release|ENMathApp|ملفك جاهز|Your profile is ready|يمكنك تغيير رفيقك من الحساب.|You can change your companion in Profile.|افتح المسار|Open journey
+ENTRY-012|form|goal|proposed|none|ما هدفك الآن؟|What are you working toward?|اختر هدفًا لتسهيل ترتيب الخطة. يمكنك تغييره لاحقًا.|Pick a goal to organize your plan. You can change it later.|حفظ الهدف|Save goal
+ENTRY-013|settings|language|release|settings|لغة الواجهة|App language|تُقرأ المعادلات من اليسار إلى اليمين مع اللغتين.|Equations read left to right in either language.||
+G9-HOME-001|path|default|release|home|رحلة الصف التاسع|Grade 9 journey|الأعداد والكسور|Numbers and fractions|افتح المرجع|Open reference
+G9-HOME-002|map|units|release|home|الأقسام والوحدات|Subjects and units|اختر وحدة للانتقال إلى موقعها على المسار.|Choose a unit to jump to it in the journey.||
+G9-HOME-003|station|unavailable|release|home|طبيعة الأعداد|Types of numbers|المرجع متاح. النشاط بانتظار اعتماد المحتوى.|The reference is available. The activity awaits content approval.|افتح المرجع|Open reference
+G9-HOME-004|path|geometry|release|home|رحلة الهندسة|Geometry journey|النسب المثلثية لزاوية حادة|Trigonometric ratios of an acute angle|افتح الفهرس|Open index
+G9-HOME-005|station|resume|debug|g9/player/{id}|اختزال الكسور|Reducing fractions|معاينة تطوير • يمكنك متابعة المحاولة المحفوظة.|Development preview · Resume your saved attempt.|استأنف المحاولة|Resume attempt
+G9-HOME-006|station|completed|proposed|none|اختزال الكسور|Reducing fractions|أكملت التدريب. يمكنك العودة إليه للمراجعة.|You completed the practice. You can return to review it.|راجع المحطة|Review station
+G9-HOME-007|station|locked|proposed|none|مقارنة الكسور|Comparing fractions|أكمل تدريب الكسور المتكافئة لفتح هذه المحطة.|Complete equivalent-fraction practice to unlock this station.|افتح المتطلب|Go to prerequisite
+G9-HOME-008|station|ready|proposed|none|الكسور المتكافئة|Equivalent fractions|ابدأ بمثال موجه ثم جرّب سؤالًا قصيرًا.|Start with a worked example, then try a short question.|ابدأ المثال|Start example
+G9-HOME-009|station|review|proposed|none|طبيعة الأعداد|Types of numbers|أعد محاولة تصنيف عدد غير عادي.|Try classifying an irrational number again.|ابدأ المراجعة|Start review
+G9-HOME-010|map|text-list|proposed|none|المسار في قائمة|Journey as a list|كل محطة تعرض اسمها وحالتها وإجراءها.|Each station has a title, status and action.||
+BAC-HOME-001|path|default|release|home|رحلة البكالوريا العلمية|Scientific baccalaureate|التوابع: النهايات والاستمرار|Functions: limits and continuity|افتح المرجع|Open reference
+BAC-HOME-002|map|units|release|home|كتب البكالوريا ووحداتها|Books and units|انتقل إلى الوحدة في فهرس الكتاب.|Jump to a unit in the book index.||
+BAC-HOME-003|station|unavailable|release|home|النهايات|Limits|يمكنك استعراض المرجع وإضافته إلى الخطة.|Open the reference or add it to your study plan.|افتح المرجع|Open reference
+BAC-HOME-004|station|unit-exam|content|none|اختبار وحدة النهايات|Limits unit exam|يظهر زر البدء عند اعتماد أسئلة الوحدة.|Start becomes available after approval of the unit questions.|راجع المتطلبات|Review requirements
+G9-CUR-001|index|default|release|study;g9/algebra;g9/geometry;study/catalog|منهج الصف التاسع|Grade 9 curriculum|الجبر والهندسة بحسب ترتيب الكتاب.|Algebra and geometry in textbook order.||
+G9-CUR-002|index|book|release|book/{id}|كتاب الجبر|Algebra book|٦ وحدات • ١٩ موضوعًا مفهرسًا|6 units · 19 indexed topics||
+G9-CUR-003|list|unit|release|topic/{id}|الأعداد والكسور|Numbers and fractions|وحدة الجبر الأولى|First algebra unit||
+G9-CUR-004|doc|source|release|lesson/{id};g9/reference/{id};g9/source|مرجع طبيعة الأعداد|Types of numbers reference|فهرس الكتاب • بيانات الطبعة والصفحات|Textbook index · Edition and pages|أضف إلى الخطة|Add to plan
+BAC-CUR-001|index|default|release|study;study/catalog|منهج البكالوريا العلمية|Scientific baccalaureate curriculum|كتابان • ١٤ وحدة • ٦٣ مرجعًا|2 books · 14 units · 63 references||
+BAC-CUR-002|index|book|release|book/{id}|كتاب الرياضيات الأول|Mathematics book 1|المتتاليات والنهايات والاشتقاق|Sequences, limits and derivatives||
+BAC-CUR-003|list|unit|release|topic/{id}|وحدة النهايات|Limits unit|اعرض الأبحاث بترتيب المصدر.|Browse topics in source order.||
+BAC-CUR-004|doc|source|release|lesson/{id}|مرجع النهايات|Limits reference|اعرض مكان الموضوع وأقسام التمارين في الكتاب.|See the topic and exercise sections in the textbook.|أضف إلى الخطة|Add to plan
+CUR-005|list|laws|release|study/laws;study/review/{id}|القوانين والمراجعة|Formulas and review|اختر ملخصًا للرجوع إليه أثناء الدراسة.|Choose a reference to use while studying.||
+CUR-006|list|saved|release|library|المفضلة|Bookmarks|الموضوعات والروابط التي حفظتها على هذا الجهاز.|Topics and links saved on this device.||
+CUR-007|search|results|release|search|البحث في المنهج|Search curriculum|ابحث في مرحلتك الدراسية.|Search within your stage.||
+CUR-008|search|empty|release|search|لا توجد نتائج|No results|جرّب عنوانًا أقصر أو اسم الوحدة.|Try a shorter query or the unit name.||
+CUR-009|list|demo|debug|study/demo;demo/book/{id}|دروس البكالوريا التجريبية|Baccalaureate demo lessons|محتوى داخلي للمراجعة التقنية.|Internal content for technical evaluation.||
+G9-LES-001|lesson|intro|debug|g9/player/{id}|اختزال الكسور|Reducing fractions|الهدف: أبسّط كسرًا مع الحفاظ على قيمته.|Goal: simplify a fraction without changing its value.|ابدأ الشرح|Start lesson
+G9-LES-002|lesson|concept|debug|g9/player/{id};lesson/{id}|الكسور المتكافئة|Equivalent fractions|نقسم البسط والمقام على العامل نفسه.|Divide the numerator and denominator by the same factor.|تابع|Continue
+G9-LES-003|lesson|example|debug|g9/player/{id}|مثال على اختزال كسر|Worked fraction example|نقسم البسط والمقام على ٦.|Divide both parts by 6.|جرّب بنفسك|Try it yourself
+G9-LES-004|confirm|resume|debug|g9/player/{id}|متابعة الدرس|Resume lesson|حُفظت آخر خطوة تحت هذا الملف.|Your last step was saved in this profile.|تابع من المثال|Resume example
+G9-LES-005|result|completed|debug|g9/result/{id};g9/nature-result/{id}|نتيجة تدريب الكسور|Fraction practice result|أجبت عن ٣ من ٤ أسئلة إجابة صحيحة.|You answered 3 of 4 questions correctly.|راجع السؤال|Review question
+BAC-LES-001|lesson|concept|debug|lesson/{id}|مفهوم النهاية|Understanding a limit|لاحظ قيمة الدالة قرب النقطة.|Observe the function near the point.|تابع إلى المثال|Continue to example
+BAC-LES-002|graph|interaction|debug|lesson/{id}|اقترب من النقطة|Approaching the point|قارن قيم الدالة على جانبي النقطة.|Compare values on either side of the point.|تابع إلى التحقق|Continue to checkpoint
+PRA-001|index|default|release|training;g9/exercises|مركز التدريب|Practice hub|تظهر حالة كل نشاط قبل فتحه.|Each activity shows its availability before you open it.||
+PRA-002|list|difficulty|content|qa/practice/{id}|اختر مستوى التدريب|Choose difficulty|ابدأ بالتعرّف ثم انتقل إلى التطبيق والاستنتاج.|Start with recognition, then apply and reason.||
+PRA-003|question|mcq|debug|g9/nature-practice;practice/{id};qa/practice/{id}|اختر الكسر المختزل|Choose the simplified fraction|اختزل الكسر إلى أبسط صورة.|Reduce the fraction to its simplest form.|تحقّق|Check answer
+PRA-004|question|boolean|debug|qa/practice/{id}|صح أم خطأ؟|True or false?|هل الكسران متكافئان؟|Are the two fractions equivalent?|تحقّق|Check answer
+PRA-005|question|fill|debug|qa/practice/{id}|أكمل الفراغ|Fill the blank|اختر المقام الذي يحافظ على قيمة الكسر.|Write the denominator that keeps the fraction equivalent.|تحقّق|Check answer
+PRA-006|question|input|debug|g9/practice;practice/{id};qa/practice/{id}|اكتب الناتج|Enter the answer|أدخل قيمة س التي تحقق المعادلة.|Enter the value of x that satisfies the equation.|تحقّق|Check answer
+PRA-007|question|hint|debug|practice/{id};g9/player/{id}|تلميح|Hint|جرّب طرح العدد نفسه من الطرفين.|Try subtracting the same number from both sides.|العودة إلى الإجابة|Back to answer
+PRA-008|question|invalid|proposed|none|صيغة الإجابة|Answer format|اكتب كسرًا مثل ٣/٤. يجب أن يختلف المقام عن الصفر.|Enter a fraction like 3/4. The denominator must be nonzero.|عدّل الإجابة|Edit answer
+PRA-009|question|match|proposed|none|طابق الكسور|Match fractions|اختر الكسر أولًا ثم اختر ما يكافئه.|Select a fraction, then its equivalent.|تحقّق|Check answer
+PRA-010|question|order|proposed|none|رتّب خطوات الحل|Order the solution steps|حرّك الخطوات بزرّي أعلى وأسفل.|Use Up and Down to move each step.|تحقّق|Check order
+PRA-011|question|drag|proposed|none|ضع الكسر في مكانه|Place the fraction|اسحب الكسر أو اختر الكسر ثم المكان.|Drag, or select the fraction and then the destination.|تحقّق|Check placement
+PRA-012|question|number-line|proposed|none|حدّد موضع ثلاثة أرباع|Place three quarters on the line|اختر نقطة على الخط أو أدخل الكسر.|Choose a point or enter the fraction.|تحقّق|Check point
+PRA-013|question|geometry|proposed|none|احسب الزاوية عند C|Find the angle at C|قياس الزاوية عند A هو ٤٠°، وعند B هو ٦٠°.|Angle A measures 40°, and angle B measures 60°.|تحقّق|Check angle
+PRA-014|question|plot|proposed|none|ارسم نقطة|Plot a point|حدّد النقطة (2, 1) على الشبكة أو أدخل إحداثياتها.|Place (2, 1) on the grid or enter its coordinates.|تحقّق|Check point
+PRA-015|feedback|correct|debug|practice/{id};g9/player/{id}|إجابة صحيحة|Correct answer|قسمة البسط والمقام على ٦ تحافظ على قيمة الكسر.|Dividing both parts by 6 keeps the fraction equivalent.|السؤال التالي|Next question
+PRA-016|feedback|incorrect|debug|practice/{id};g9/player/{id}|حاول مرة أخرى|Try again|قسمة البسط وحده تغيّر قيمة الكسر. اقسم المقام أيضًا.|Dividing only the numerator changes the value. Divide the denominator too.|أعد المحاولة|Try again
+PRA-017|result|summary|debug|qa/result/{id};practice/{id}/result|نتيجة التدريب|Practice result|تُحسب النتيجة من الإجابات المُسلّمة لهذه المحاولة.|Your result is based on the answers submitted in this attempt.|راجع الإجابات|Review answers
+PRA-018|review|errors|debug|qa/review;review;review/history|مراجعة الأخطاء|Mistake review|راجع الإجابة والخطوة التي سببت الخطأ.|Review the answer and the step that led to the error.|أعد سؤالًا مشابهًا|Try a similar question
+PRA-019|question|proof|proposed|none|اختر مبرر الخطوة|Choose the justification|يقطع مستقيمٌ خطين متوازيين. لماذا تتساوى الزاويتان الداخليتان المتبادلتان؟|A transversal crosses parallel lines. What makes the alternate interior angles equal?|تحقّق|Check reasoning
+GAME-001|index|default|proposed|none|أنشطة رياضية|Math activities|اختر لعبة بحسب المهارة التي تريد مراجعتها.|Choose a game by the skill you want to review.||
+GAME-002|game|race|debug|g9/algebra-race|سباق الجبر|Algebra race|تتقدم السيارة عند حل المعادلة.|The car advances when you solve the equation.|تحقّق من الحل|Check solution
+GAME-003|game|fractions|debug|g9/fraction-ship|سفينة الكسور|Fraction ship|اختر الكسر المكافئ لتحريك السفينة.|Choose an equivalent fraction to move the ship.|تحقّق من الاختيار|Check fraction
+GAME-004|game|instructions|proposed|none|كيف تلعب؟|How to play|حل المسألة لتحريك المركبة. يمكنك اللعب دون توقيت.|Solve to move. You can play without a timer.|ابدأ الوضع الهادئ|Start untimed mode
+GAME-005|confirm|paused|proposed|none|اللعبة متوقفة|Game paused|وضع الجولة محفوظ لهذا الملف.|This round is saved to your profile.|تابع الجولة|Resume round
+GAME-006|game|geometry|content|none|لغز المثلثات|Triangle puzzle|اختر قيمة الزاوية الناقصة ليكتمل المثلث.|Choose the missing angle to complete the triangle.|تحقّق من الزاوية|Check angle
+GAME-007|result|summary|proposed|none|انتهت الجولة|Round complete|حللت ٣ مسائل من ٤ في الوضع الهادئ.|You solved 3 of 4 problems in untimed mode.|راجع المسألة|Review problem
+EXAM-001|index|unavailable|release|study/review/{id}|مراجعة الامتحان|Exam review|يمكنك تصفح المراجع. النماذج بانتظار الاعتماد.|Browse the references while exam material is under review.||
+BAC-EXAM-001|index|default|content|none|اختبارات البكالوريا|Baccalaureate exams|اختبارات بحث ووحدة وتدريب شامل عند اعتماد الأسئلة.|Topic, unit and full practice exams when the questions are approved.||
+BAC-EXAM-002|doc|instructions|content|none|اختبار النهايات|Limits exam|٦ أسئلة • ١٥ دقيقة • مراجعة الحل بعد التسليم|6 questions · 15 minutes · Review follows submission|ابدأ الاختبار|Start exam
+BAC-EXAM-003|exam|answering|content|none|حل الاختبار|Exam in progress|حُفظت إجاباتك في هذا الملف.|Your answers are saved in this profile.|السؤال التالي|Next question
+BAC-EXAM-004|confirm|submit|content|none|تسليم الاختبار؟|Submit your exam?|أجبت عن ٥ من ٦ أسئلة. يمكنك الرجوع إلى السؤال المتبقي.|You answered 5 of 6 questions. You can return to the remaining question.|سلّم الاختبار|Submit exam
+BAC-EXAM-005|result|feedback|content|none|نتيجة اختبار النهايات|Limits exam result|٥ من ٦ • راجع سؤال النهاية عند نقطة.|5 of 6 · Review the limit at a point.|راجع الحل|Review solution
+BAC-EXAM-006|exam|restored|content|none|استعادة الاختبار|Exam restored|استعدنا إجاباتك ووقت الانتهاء المحدد.|Your answers and deadline were restored.|تابع الاختبار|Resume exam
+BAC-EXAM-007|confirm|expired|content|none|انتهى الوقت|Time expired|أُغلقت الإجابة عند الموعد. راجع ما تم تسليمه.|Answering closed at the deadline. Review your submission.|افتح النتيجة|Open result
+BAC-EXAM-008|review|retry|content|none|مراجعة الحل والمحاولة|Review and retry|تُحفظ المحاولة السابقة قبل بدء محاولة أخرى.|Your previous attempt stays in your history.|ابدأ محاولة جديدة|Start another attempt
+TOOLS-001|tools|default|release|tools|الأدوات|Math tools|اختر أداة تناسب ما تفعله الآن.|Choose a tool for your current task.||
+TOOLS-002|keys|solver|release|solver|محلّل المسائل|Problem solver|أدخل مسألة من الأنواع المدعومة لعرض خطوات حلها.|Enter a supported problem to see its solution steps.|اعرض الحل|Show steps
+TOOLS-003|doc|steps|release|solver/solution/{id}|خطوات الحل|Solution steps|نحافظ على تساوي الطرفين في كل خطوة.|Keep both sides equal at each step.|احفظ الحل|Save solution
+TOOLS-004|list|history|release|solver/history|سجل الحلول|Solution history|تُحفظ المسائل محليًا في ملفك.|Problems are stored locally in your profile.||
+TOOLS-005|keys|unsupported|release|solver|المسألة خارج الدعم|Unsupported expression|جرّب مثالًا مدعومًا أو عدّل الإدخال.|Try a supported example or edit the input.|عدّل الإدخال|Edit input
+TOOLS-006|graph|default|release|explore|مختبر الرسم|Graph lab|أدخل دالة مدعومة لاستكشاف منحناها.|Enter a supported function to explore its curve.||
+TOOLS-007|graph|point|proposed|none|إحداثيات نقطة|Point coordinates|استعرض القيم عدديًا أو اختر نقطة على الرسم.|Read values or select a point on the plot.||
+TOOLS-008|graph|gap|proposed|none|انقطاع في الرسم|Discontinuity|الدالة غير معرّفة عند الصفر.|The function is undefined at zero.||
+TOOLS-009|keys|calculator|proposed|none|الآلة الحاسبة|Calculator|حساب الأعداد والكسور والقوى والجذور المدعومة.|Evaluate supported numbers, fractions, powers and roots.|احسب|Calculate
+TOOLS-010|keys|ime|proposed|none|لوحة الإدخال الرياضي|Math input keypad|حرّر التعبير مع بقاء اتجاهه من اليسار إلى اليمين.|Edit an expression while keeping it left to right.|اعتمد التعبير|Use expression
+TOOLS-011|confirm|no-ocr|release|solver/scan|لا توجد نتيجة تعرّف|No recognition result|يمكنك إدخال التعبير من لوحة الرياضيات.|You can enter the expression with the math keypad.|افتح لوحة الإدخال|Open keypad
+TOOLS-012|list|files|release|g9/files;g9/file/{id}|ملفاتي الدراسية|My study files|تبقى المستندات في مكانها على الجهاز.|Documents remain in their original location.|اربط مستندًا|Link a document
+TOOLS-013|confirm|permission|release|g9/file/{id}|تعذر فتح المستند|Can’t open document|أعد اختيار الملف إذا نُقل أو سُحبت صلاحيته.|Select the file again if it moved or access was revoked.|اختر الملف مجددًا|Choose file again
+TOOLS-014|confirm|remove-file|release|g9/files|إزالة الرابط؟|Remove link?|يبقى المستند في مكانه على الجهاز.|The document stays on your device.|إزالة الرابط|Remove link
+PLAN-001|plan|week|release|planner|خطتي الأسبوعية|My weekly plan|اختر ما تريد إنجازه هذا الأسبوع.|Choose what to finish this week.|أضف هدفًا|Add goal
+PLAN-002|form|create|release|planner;g9/goal/{id}|هدف دراسة جديد|New study goal|حدّد الموضوع وعدد الأنشطة لهذا الأسبوع.|Choose a topic and activity count for this week.|احفظ الهدف|Save goal
+PLAN-003|form|edit|release|planner;g9/goal/{id}|تعديل الهدف|Edit goal|تُحفظ التعديلات في خطتك الحالية.|Changes are saved to your current plan.|احفظ التعديل|Save changes
+PLAN-004|confirm|delete|release|planner|حذف الهدف؟|Delete goal?|سيُزال الهدف من الخطة الحالية.|This goal will be removed from the current plan.|احذف الهدف|Delete goal
+PLAN-005|list|link|release|planner;g9/reference/{id}|ربط موضوع بالخطة|Link a topic to your plan|اختر مرجعًا من مرحلتك الدراسية.|Choose a reference from your stage.||
+PLAN-006|timer|setup|release|focus;focus/lesson/{id}|جلسة تركيز|Focus session|اختر مدة وموضوعًا للجلسة.|Choose a duration and topic.|ابدأ الجلسة|Start session
+PLAN-007|timer|running|release|focus|وقت التركيز|Focus time|مراجعة الكسور المختزلة|Review reduced fractions|إيقاف مؤقت|Pause
+PLAN-008|timer|paused|release|focus|الجلسة متوقفة|Session paused|يمكنك المتابعة من الوقت المتبقي.|Resume from the remaining time.|استئناف الجلسة|Resume session
+PLAN-009|timer|break|release|focus|وقت الاستراحة|Break time|استراحة اختيارية بعد فترة التركيز.|Optional break after focus time.|إنهاء الاستراحة|End break
+PLAN-010|result|focus|release|focus|ملخص جلسة التركيز|Focus session summary|سجّلت ٢٥ دقيقة في تاريخ جلساتك.|25 minutes saved in your session history.|إنهاء|Done
+PLAN-011|list|history|release|progress/activity;progress|تاريخ التركيز|Focus history|آخر الجلسات المحفوظة لهذا الملف.|Recent sessions saved to this profile.||
+PLAN-012|confirm|early-end|release|focus|إنهاء الجلسة الآن؟|End the session now?|يُسجّل وقت التركيز الذي مرّ حتى الآن.|Elapsed focus time will be recorded.|إنهاء الجلسة|End session
+MOT-001|wallet|default|release|gems/wallet|محفظة الجواهر|Gems wallet|تظهر الجواهر المكتسبة في سجل الحركات.|Earned gems appear in the ledger.||
+MOT-002|list|ledger|release|gems/review;gems/wallet|سجل الجواهر|Gem activity|راجع مصدر كل حركة وتاريخها.|See the source and date of each entry.||
+MOT-003|confirm|energy-empty|proposed|none|استراحة من التحدي|Challenge energy is empty|الشرح والمراجعة متاحان. استعد الطاقة بتدريب مجاني.|Lessons and review stay open. Restore energy with free practice.|تدريب مجاني|Free recovery practice
+MOT-004|result|energy-restored|proposed|none|الطاقة متاحة|Energy restored|يمكنك العودة إلى التحدي الذي توقفت عنده.|You can return to the challenge you paused.|عد إلى التحدي|Return to challenge
+MOT-005|calendar|streak|release|progress/streak|أيام التعلّم|Learning days|تُحتسب الأيام من محاولات تعلم مؤهلة.|Days count from eligible learning attempts.||
+MOT-006|list|achievements|proposed|none|الإنجازات|Achievements|تظهر الإنجازات التي حققها هذا الملف.|See achievements earned in this profile.||
+MOT-007|stats|weekly|proposed|none|أسبوعك في الدراسة|Your study week|وقت التركيز والمحاولات والتغطية لكلٍ مقياسه.|Focus time, attempts and coverage each have their own measure.||
+PROG-001|stats|default|release|progress;progress/coverage|تقدمي|My progress|راجع تغطية الفهرس ونشاط الدراسة ووقت التركيز.|Review coverage, study activity and focus time.||
+PROG-002|stats|unit|release|progress/book/{id};progress/unit/{id}|تقدم الوحدة|Unit progress|تظهر الأدلة بعد إكمال نشاط مؤهل.|Evidence appears after eligible activities.||
+PROG-003|list|activity|release|progress/activity;g9/activity|سجل النشاط|Activity history|محاولاتك وأنشطة الدراسة المحفوظة.|Saved attempts and study activity.||
+PROG-004|review|scheduled|proposed|none|مراجعات مقترحة|Review queue|راجع المهارات التي تحتاج محاولة أخرى.|Revisit skills that need another attempt.|ابدأ المراجعة|Start review
+ACC-001|account|default|release|profile|حسابي المحلي|My local profile|أدر ملف الدراسة والرفيق والإعدادات.|Manage your study profile, companion and preferences.||
+ACC-002|avatar|default|release|profile/avatar|اختر رفيقك|Choose your companion|يمكنك تغيير الرفيق من هذا الملف في أي وقت.|Change your companion from this profile at any time.|احفظ الاختيار|Save companion
+ACC-003|confirm|switch|release|profile|تبديل ملف الدراسة؟|Switch study profile?|سيُفتح سجل الملف الذي تختاره بعد التبديل.|The selected profile opens with its own records.|اختر ملفًا آخر|Choose another profile
+ACC-004|settings|default|release|settings|الإعدادات|Settings|تخصيص اللغة والمظهر وخيارات القراءة.|Choose language, theme and reading options.||
+ACC-005|settings|access|proposed|none|الصوت والحركة|Sound and motion|اضبط صوت الألعاب والاهتزاز والحركة.|Adjust game sound, vibration and motion.||
+ACC-006|doc|privacy|release|student/privacy;settings|خصوصية بيانات الدراسة|Study data privacy|تُحفظ بيانات الدراسة والمستندات على الجهاز.|Study records and documents stay on the device.||
+ACC-007|list|help|release|student/help;g9/help;settings|المساعدة|Help|تعرّف إلى الفهرس والأدوات وملفات الدراسة.|Learn how to use the index, tools and profiles.||
+ACC-008|list|notifications|debug|notifications|الإشعارات|Notifications|سجل إشعارات العرض المحلي.|Notifications in the local demo.||
+ACC-009|settings|reminders|proposed|none|تذكيرات الدراسة|Study reminders|اضبط تذكيرًا محليًا اختياريًا لموعد الدراسة.|Optionally schedule a local study reminder.||
+SYS-001|empty|empty|release|review;library;search|لا عناصر محفوظة|Nothing saved yet|احفظ موضوعًا من الفهرس ليظهر هنا.|Save a topic from the curriculum to see it here.|افتح المنهج|Open curriculum
+SYS-002|empty|loading|release|ENMathApp|تحميل بيانات الملف|Loading your profile|يُقرأ سجل الدراسة من الجهاز.|Reading study records from this device.||
+SYS-003|empty|error|release|ENMathApp|تعذر قراءة بيانات الدراسة|Can’t read study records|جرّب إعادة التحميل. تبقى بياناتك محفوظة.|Try loading again. Your records stay in place.|أعد المحاولة|Try again
+SYS-004|empty|offline|proposed|none|الدراسة دون اتصال|Study offline|الفهرس والخطة والأنشطة المحلية متاحة.|The curriculum, plan and local activities are available.|افتح المنهج|Open curriculum
+SYS-005|confirm|unavailable|release|ProductGraphs;content/status|النشاط غير متاح|Activity unavailable|يمكنك متابعة تصفح فهرس مرحلتك.|You can continue browsing your stage’s curriculum.|ارجع إلى المنهج|Back to curriculum
+SYS-006|confirm|exit|debug|g9/player/{id};practice/{id}|مغادرة التدريب؟|Leave practice?|يمكنك متابعة المحاولة المحفوظة من محطتها.|Resume the saved attempt from its station.|مغادرة التدريب|Leave practice
+SYS-007|empty|restore|proposed|none|استعادة جلسة الدراسة|Restore study session|تحقّق من ملفك قبل متابعة آخر نشاط.|Check your profile before resuming the last activity.|اعرض الجلسة|View session
+SYS-008|confirm|legacy-account|release|ENMathApp|متابعة الدراسة محليًا|Continue studying locally|يمكنك متابعة ملف الزائر أو اختيار ملف دراسة مستقل.|Keep your guest file or choose a separate study profile.|العودة إلى الملفات|Back to profiles
+TCH-001|stats|default|internal|teacher;teacher/reference/home|لوحة المعلم|Teacher dashboard|بيانات عرض محفوظة على هذا الجهاز.|Demo data stored on this device.||
+TCH-002|list|classes|internal|teacher/classes|الصفوف|Classes|اختر صفًا للاطلاع على واجباته وطلابه.|Choose a class to see its assignments and students.||
+TCH-003|list|class|internal|teacher/classes/{id}|تفاصيل الصف|Class details|الطلاب والواجبات في نموذج الصف المحلي.|Students and assignments in the local class demo.||
+TCH-004|stats|student|internal|teacher/classes/{id}/students/{student}|سجل طالب|Student activity|محاولات وواجبات نموذجية.|Sample attempts and assignments.||
+TCH-005|list|assignments|internal|teacher/assignments;assignments|الواجبات|Assignments|حالة الواجبات داخل نموذج العرض.|Assignment status in the demo.||
+TCH-006|form|assignment|internal|teacher/assignments/new|إنشاء واجب|Create assignment|اختر الصف والأسئلة وشروط المحاولة.|Choose the class, questions and attempt rules.|احفظ في العرض المحلي|Save to local demo
+TCH-007|review|responses|internal|teacher/assignments/{id};teacher/assignments/{id}/responses/{student}|الردود والنتائج|Responses and results|استعرض إجابة الطالب وتعليق المراجعة.|See the student answer and review feedback.||
+TCH-008|list|resources|internal|teacher/resources|موارد المعلم|Teaching resources|معاينة الموارد المسجلة في العرض المحلي.|Preview the resources recorded in the local demo.||
+TCH-009|account|teacher|internal|teacher/profile;teacher/settings;teacher/notifications|ملف المعلم|Teacher profile|إعدادات وشاشات حساب العرض المحلي.|Local demo profile and settings.||
+TCH-010|index|reference|internal|teacher/reference/study;teacher/reference/study/catalog;teacher/reference/book/{id};teacher/reference/topic/{id};teacher/reference/lesson/{id}|منهج المعلم التجريبي|Teacher curriculum demo|تصفح الكتب والوحدات كما تظهر في مساحة العرض.|Browse the books and units in the demo workspace.||
+TCH-011|tools|teacher|internal|teacher/reference/solver;teacher/reference/lab|أدوات المعلم|Teacher tools|أدوات الحل والرسم ضمن العرض الداخلي.|Solver and graph tools in the internal demo.||
+TCH-012|doc|assignment|internal|assignments/{id}|تعليمات الواجب|Assignment instructions|اطّلع على القواعد قبل فتح الأسئلة.|Read the rules before opening the questions.|افتح الواجب|Open assignment
+TCH-013|exam|student-work|internal|assignments/{id}/work|حل الواجب|Assignment work|تجربة تسليم ضمن الملف التجريبي.|Submission flow in the demo profile.|راجع التسليم|Review submission
+TCH-014|result|student-result|internal|assignments/{id}/result|نتيجة الواجب|Assignment result|راجع الإجابات في سجل العرض.|Review answers in the demo history.|ارجع إلى الواجبات|Back to assignments
+TCH-015|form|demo-entry|internal|started;login;account-choice;register-student;register-teacher;verify;forgot;new-password|دخول العرض المحلي|Local demo entry|مدخل مخصص لاختبار تجربة الطالب والمعلم.|Entry for testing the local student and teacher demos.|افتح العرض المحلي|Open local demo
+TCH-016|form|demo-register|internal|register-teacher;register-student|بيانات الملف التجريبي|Demo profile details|أدخل بيانات اختبار تركيبية لعرض التسجيل المحلي.|Enter synthetic test details for the local signup demo.|احفظ بيانات العرض|Save demo details
+TCH-017|form|demo-code|internal|verify|رمز الاختبار المحلي|Local test code|استخدم رمز اختبار داخل النسخة التجريبية.|Use a test code in this demo build.|تحقّق من الرمز|Verify test code
+TCH-018|form|demo-reset|internal|forgot;new-password|إعادة ضبط بيانات العرض|Reset demo access|إجراء اختبار محلي ضمن نسخة التطوير.|Local test flow in this development build.|أكمل تجربة الضبط|Continue test reset
+TCH-019|stage|demo-role|internal|account-choice|اختر دور العرض|Choose a demo role|اعرض رحلة الطالب أو تجربة المعلم الداخلية.|Open the student or internal teacher preview.||
+BAC-PRA-001|question|input|debug|practice/{id}|احسب النهاية|Evaluate the limit|عوّض بعد التحقق من استمرارية كثيرة الحدود.|Substitute after checking that the polynomial is continuous.|تحقّق|Check answer
+BAC-PRA-002|feedback|correct|debug|practice/{id}|قيمة النهاية صحيحة|Correct limit value|لأن كثيرة الحدود متصلة عند ٢، نعوض مباشرة.|The polynomial is continuous at 2, so direct substitution is valid.|السؤال التالي|Next question
+BAC-PRA-003|review|errors|proposed|none|مراجعة أخطاء النهايات|Review limit mistakes|راجع القيم من اليمين واليسار قبل الحكم على وجود النهاية.|Compare both sides before deciding whether the limit exists.|جرّب سؤالًا مشابهًا|Try a similar question
+TOOLS-015|form|file-sort|release|g9/files;g9/file/{id}|تنظيم الرابط المحفوظ|Organize saved link|عدّل الاسم والتصنيف في مكتبة هذا الملف.|Rename or categorize the link in this profile’s library.|احفظ التعديل|Save changes
+PLAN-013|confirm|undo|release|planner|التراجع عن آخر تغيير؟|Undo the last change?|سيعود الهدف إلى حالته السابقة.|The goal will return to its previous state.|تراجع عن التغيير|Undo change
+GAME-008|feedback|game-wrong|debug|g9/algebra-race;g9/fraction-ship|جرّب قيمة أخرى|Try a different value|التعويض بالعدد ٣ يعطي ٩ بدلًا من ١٣.|Substituting 3 gives 9 instead of 13.|أعد المحاولة|Try again
+PROG-005|stats|book|release|progress/book/{id}|تغطية الكتاب|Book coverage|تابع المراجع والأنشطة المؤهلة بحسب الوحدة.|See references and eligible activities by unit.||

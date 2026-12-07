@@ -1,0 +1,10 @@
+﻿screen_id,alternative,reason,selected
+G9-HOME-001,G9-HOME-001__alternative.png,Tile board; lower scanning distance but unclear station sequence,../../level_02_research_driven_redesign/screens/G9-HOME-001__ar__light__default.png
+BAC-HOME-001,BAC-HOME-001__alternative.png,Unit tiles; easier skipping but weaker continuity from book to next station,../../level_02_research_driven_redesign/screens/BAC-HOME-001__ar__light__default.png
+G9-HOME-003,G9-HOME-003__alternative.png,Single summary; lacks a way to see unit and source context,../../level_02_research_driven_redesign/screens/G9-HOME-003__ar__light__unavailable.png
+PRA-003,PRA-003__alternative.png,Two-column answers; less room for translated options and large type,../../level_02_research_driven_redesign/screens/PRA-003__ar__light__mcq.png
+BAC-EXAM-003,BAC-EXAM-003__alternative.png,Linear pager; cannot jump back to an unanswered question,../../level_02_research_driven_redesign/screens/BAC-EXAM-003__ar__light__answering.png
+TOOLS-009,TOOLS-009__alternative.png,"Numeric-only entry; insufficient for fractions, powers and roots",../../level_02_research_driven_redesign/screens/TOOLS-009__ar__light__calculator.png
+TOOLS-002,TOOLS-002__alternative.png,Numeric-only entry; insufficient for editing equations,../../level_02_research_driven_redesign/screens/TOOLS-002__ar__light__solver.png
+TOOLS-006,TOOLS-006__alternative.png,Graph without coefficient control; lower density but limited exploration,../../level_02_research_driven_redesign/screens/TOOLS-006__ar__light__default.png
+BAC-EXAM-005,BAC-EXAM-005__alternative.png,Score-only summary; weaker direction for review,../../level_02_research_driven_redesign/screens/BAC-EXAM-005__ar__light__feedback.png

@@ -1,0 +1,59 @@
+﻿variant,class,case,assertion,source,status,evidence
+testDebugUnitTest,com.ahmadmol.enmath.ModernStudentHostTest,allTenToolsOpenRealDestinations,"java.lang.AssertionError: No node found that matches TestTag = 'tools-planner' in scrollable container
+Semantics of the node:
+Node #15375 at (l=0.0, t=0.0, r=360.0, b=800.0)px, Tag: 'screen-tools'
+CollectionInfo = 'androidx.compose.ui.semantics.CollectionInfo@6cd9432f'
+IsTraversalGroup = 'true'
+VerticalScrollAxisRange = 'ScrollAxisRange(value=0.0, maxValue=0.0, reverseScrolling=false)'
+Actions = [GetScrollViewportLength, IndexForKey, ScrollBy, ScrollByOffset, ScrollToIndex]
+Has 5 children
+Selector used: (TestTag = 'screen-tools')
+",at com.ahmadmol.enmath.ModernStudentHostTest.lazyClick(ModernStudentHostTest.kt:84),FAIL,baseline-host-qa-online.log
+testDebugUnitTest,com.ahmadmol.enmath.ModernStudentHostTest,unitScreenStartsWithLessonsAndKeepsPlanActionSecondary,"java.lang.AssertionError: Failed: assertExists.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (TestTag = 'source-qa-practice')
+",at com.ahmadmol.enmath.ModernStudentHostTest.unitScreenStartsWithLessonsAndKeepsPlanActionSecondary(ModernStudentHostTest.kt:273),FAIL,baseline-host-qa-online.log
+testDebugUnitTest,com.ahmadmol.enmath.ModernStudentHostTest,everyRootHasAReadableSelectedStateAt200PercentInBothLanguages,"java.lang.AssertionError: Failed to perform GetTextLayoutResult action.
+Reason: Expected exactly '1' node but found '2' nodes that satisfy: (Text + InputText + EditableText contains 'المنهج' (ignoreCase: false))
+Nodes found:
+1) Node #16305 at (l=338.0, t=14.0, r=344.0, b=49.0)px
+Text = '[المنهج]'
+Actions = [ClearTextSubstitution, GetTextLayoutResult, SetTextSubstitution, ShowTextSubstitution]
+Has 5 siblings
+2) Node #15942 at (l=288.0, t=725.0, r=360.0, b=800.0)px, Tag: 'nav-study'
+ContentDescription = '[المنهج]'
+Focused = 'false'
+Role = 'Tab'
+Selected = 'true'
+Text = '[المنهج]'
+Actions = [ClearTextSubstitution, GetTextLayoutResult, OnClick, RequestFocus, SetTextSubstitution, ShowTextSubstitution]
+MergeDescendants = 'true'
+Has 4 siblings
+",at com.ahmadmol.enmath.ModernStudentHostTest.everyRootHasAReadableSelectedStateAt200PercentInBothLanguages(ModernStudentHostTest.kt:168),FAIL,baseline-host-qa-online.log
+testDebugUnitTest,com.ahmadmol.enmath.ModernStudentHostTest,sixQuestionQaFlowSavesWrongTextHintsAndTeacherReviewWithoutRewards,"java.lang.AssertionError: Failed to assert the following: (StateDescription = 'جلسة اختبار داخلي محفوظة · مراجعة المعلم معلّقة')
+Semantics of the node:
+Node #17442 at (l=171.0, t=441.0, r=340.0, b=584.0)px, Tag: 'home-research-G9-ALG-U01-L02'
+Focused = 'false'
+StateDescription = 'هذا النشاط غير متاح بعد'
+Actions = [OnClick, RequestFocus]
+MergeDescendants = 'true'
+Has 2 children
+Selector used: (TestTag = 'home-research-G9-ALG-U01-L02')
+",at com.ahmadmol.enmath.ModernStudentHostTest.sixQuestionQaFlowSavesWrongTextHintsAndTeacherReviewWithoutRewards(ModernStudentHostTest.kt:259),FAIL,baseline-host-qa-online.log
+testDebugUnitTest,com.ahmadmol.enmath.ModernStudentHostTest,avatarSelectionPersistsAcrossHomeProfileAndASecondAccount,java.lang.AssertionError: Semantic Node has no parent layout with a Scroll SemanticsAction,at com.ahmadmol.enmath.ModernStudentHostTest.click(ModernStudentHostTest.kt:83),FAIL,baseline-host-qa-online.log
+testDebugUnitTest,com.ahmadmol.enmath.ModernStudentHostTest,grade9LocalCreateCompanionLogoutAndReturnToSavedProfile,java.lang.AssertionError: Semantic Node has no parent layout with a Scroll SemanticsAction,at com.ahmadmol.enmath.ModernStudentHostTest.grade9LocalCreateCompanionLogoutAndReturnToSavedProfile(ModernStudentHostTest.kt:211),FAIL,baseline-host-qa-online.log
+testDebugUnitTest,com.ahmadmol.enmath.NaturePracticeHostRuntimeTest,light150Runtime,"java.lang.AssertionError: Action performScrollTo() failed.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (TestTag = 'journey-qa-practice')
+",at com.ahmadmol.enmath.NaturePracticeHostRuntimeTest.runSession(NaturePracticeHostRuntimeTest.kt:87),FAIL,baseline-host-qa-online.log
+testDebugUnitTest,com.ahmadmol.enmath.NaturePracticeHostRuntimeTest,light200Runtime,"java.lang.AssertionError: Action performScrollTo() failed.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (TestTag = 'journey-qa-practice')
+",at com.ahmadmol.enmath.NaturePracticeHostRuntimeTest.runSession(NaturePracticeHostRuntimeTest.kt:87),FAIL,baseline-host-qa-online.log
+testDebugUnitTest,com.ahmadmol.enmath.NaturePracticeHostRuntimeTest,dark150Runtime,"java.lang.AssertionError: Action performScrollTo() failed.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (TestTag = 'journey-qa-practice')
+",at com.ahmadmol.enmath.NaturePracticeHostRuntimeTest.runSession(NaturePracticeHostRuntimeTest.kt:87),FAIL,baseline-host-qa-online.log
+testDebugUnitTest,com.ahmadmol.enmath.NaturePracticeHostRuntimeTest,dark200Runtime,"java.lang.AssertionError: Action performScrollTo() failed.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (TestTag = 'journey-qa-practice')
+",at com.ahmadmol.enmath.NaturePracticeHostRuntimeTest.runSession(NaturePracticeHostRuntimeTest.kt:87),FAIL,baseline-host-qa-online.log
+testDebugUnitTest,com.ahmadmol.enmath.StudentPolishHostTest,g9ProgressCopyWrapsCompletelyAt200Percent,"java.lang.AssertionError: Failed to perform GetTextLayoutResult action.
+Reason: Expected exactly '1' node but could not find any node that satisfies: (Text + InputText + EditableText contains 'لا توجد محاولة جارية' (ignoreCase: false))
+",at com.ahmadmol.enmath.StudentPolishHostTest.g9ProgressCopyWrapsCompletelyAt200Percent(StudentPolishHostTest.kt:115),FAIL,baseline-host-qa-online.log
+testDebugUnitTest,com.ahmadmol.enmath.StudentPolishHostTest,bacTabletDark200KeepsReadableWidth,"java.lang.AssertionError: Actual width is 572.0.dp, expected 640.0.dp (tolerance: 0.5.dp)",at com.ahmadmol.enmath.StudentPolishHostTest.bacTabletDark200KeepsReadableWidth(StudentPolishHostTest.kt:82),FAIL,baseline-host-qa-online.log

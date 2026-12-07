@@ -1,0 +1,36 @@
+{
+  "toolchain": {
+    "java": "JBR 21.0.11",
+    "gradle": "8.11.1",
+    "sdk": 35
+  },
+  "unit": {
+    "testDebugUnitTest": {
+      "tests": 491,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "testReleaseUnitTest": {
+      "tests": 491,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "apks": [
+    {
+      "name": "app-debug.apk",
+      "bytes": 39730363,
+      "qa_assets": [
+        "assets/content/g9/nature_numbers_pilot.json",
+        "assets/content/g9_original_draft_v1.json"
+      ]
+    },
+    {
+      "name": "app-release-unsigned.apk",
+      "bytes": 9105484,
+      "qa_assets": []
+    }
+  ]
+}
