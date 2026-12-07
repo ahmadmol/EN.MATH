@@ -1,0 +1,4 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="practice">{&quot;version&quot;:1,&quot;owner&quot;:&quot;8b8314b3-3c9f-4da1-bbff-8973dcedd38a&quot;,&quot;stage&quot;:&quot;G9&quot;,&quot;edition&quot;:&quot;g9-unpublished&quot;,&quot;lesson&quot;:&quot;G9-A-U01-L01&quot;,&quot;draft&quot;:{&quot;id&quot;:&quot;b89d9694-55c5-46d9-8ddc-2b927da9be09&quot;,&quot;position&quot;:1,&quot;answers&quot;:{&quot;G9-A-U01-L01-Q01&quot;:&quot;2&quot;},&quot;passed&quot;:[&quot;G9-A-U01-L01-Q01&quot;],&quot;missed&quot;:{&quot;G9-A-U01-L01-Q01&quot;:1},&quot;hints&quot;:[&quot;G9-A-U01-L01-Q01&quot;],&quot;startedAt&quot;:1796646182556},&quot;attempts&quot;:[]}</string>
+</map>
