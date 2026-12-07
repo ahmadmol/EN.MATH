@@ -7,9 +7,8 @@ buildscript {
 }
 
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
+    id("enmath.android.application")
+    id("enmath.compose")
 }
 
 val g9Render = providers.gradleProperty("g9Render").orNull == "true"
@@ -20,11 +19,8 @@ providers.gradleProperty("qaBuildDir").orNull?.let { layout.buildDirectory.set(f
 android {
     if (g9Render) experimentalProperties["android.experimental.enableScreenshotTest"] = true
     namespace = "com.ahmadmol.enmath"
-    compileSdk = 35
     defaultConfig {
         applicationId = "com.ahmadmol.enmath"
-        minSdk = 24
-        targetSdk = 35
         versionCode = 8
         versionName = "1.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -52,12 +48,6 @@ android {
         }
     }
     testBuildType = "benchmark"
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
     sourceSets.getByName("debug").java.srcDir("src/uiFixtures/kotlin")
     // S00: QA-only jank probe (exported receiver) never compiled into release; release has a no-op stub.
     listOf("debug", "w1Qa", "benchmark").forEach { sourceSets.getByName(it).java.srcDir("src/qaProbe/java") }
@@ -76,7 +66,7 @@ if (g9Render) {
     // AGP 8.9 exposes the SDK stub jar as bootClasspath. The current standalone renderer
     // needs Layoutlib's rewritten framework classes (_Original_Build etc.) ahead of it.
     val framework = configurations.create("g9RenderFramework")
-    dependencies.add(framework.name, "com.android.tools.layoutlib:layoutlib:16.1.0-jdk17")
+    dependencies.add(framework.name, libs.layoutlib)
     tasks.matching { it.name.endsWith("ScreenshotTest") }.configureEach {
         val getter = javaClass.methods.find { it.name == "getTestEngineInput" && it.parameterCount == 0 }
         if (getter != null) {
@@ -96,27 +86,24 @@ androidComponents.onVariants(androidComponents.selector().withBuildType("w1Qa"))
 }
 
 dependencies {
-    val composeBom = platform("androidx.compose:compose-bom:2025.04.01")
-    implementation(composeBom)
-    implementation("androidx.activity:activity-compose:1.10.1")
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.ui:ui-tooling-preview")
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended")
-    implementation("androidx.navigation:navigation-compose:2.8.9")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20240303")
-    testImplementation(composeBom)
-    testImplementation("androidx.compose.ui:ui-test-junit4")
-    testImplementation("org.robolectric:robolectric:4.14.1")
-    androidTestImplementation(composeBom)
-    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
-    androidTestImplementation("androidx.test.ext:junit:1.2.1")
-    androidTestImplementation("androidx.test:runner:1.6.2")
-    add("benchmarkImplementation", "androidx.compose.ui:ui-test-manifest")
-    debugImplementation("androidx.compose.ui:ui-test-manifest")
-    debugImplementation("androidx.compose.ui:ui-tooling")
-    if (g9Render) add("screenshotTestImplementation", "com.android.tools.screenshot:screenshot-validation-api:0.0.1-alpha16")
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    testImplementation(libs.junit)
+    testImplementation(libs.org.json)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    add("benchmarkImplementation", libs.androidx.compose.ui.test.manifest)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+    debugImplementation(libs.androidx.compose.ui.tooling)
+    if (g9Render) add("screenshotTestImplementation", libs.screenshot.validation.api)
 }
