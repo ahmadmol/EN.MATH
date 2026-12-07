@@ -120,5 +120,27 @@
     SIZES.forEach((sp) => b.style.setProperty('--s' + String(sp).replace('.', '_'), scaled(sp) + 'px'));
     if (!def || !def.states[P.state]) { b.innerHTML = `<div style="padding:40px;color:red">Missing ${P.screen}/${P.state}</div>`; return; }
     b.innerHTML = def.states[P.state]({ stage, ...P });
+    if (new URLSearchParams(location.search).get('audit')) document.fonts.ready.then(() => {
+      /* design QA: measured on the rendered DOM, read back by qa.py through --dump-dom */
+      const out = { minFont: 99, smallText: [], smallTargets: [], rtlMath: 0, overflowX: [] };
+      const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+      b.querySelectorAll('.screen *').forEach((e) => {
+        if (!vis(e)) return;
+        const own = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+        if (own) {
+          const fs = parseFloat(getComputedStyle(e).fontSize);
+          if (fs < out.minFont) out.minFont = fs;
+          if (fs < 12 - 0.01) out.smallText.push(`${e.textContent.trim().slice(0, 24)} (${fs}px)`);
+          const r = e.getBoundingClientRect();
+          if (r.right > 394 || r.left < -1) out.overflowX.push(`${e.textContent.trim().slice(0, 24)} [${Math.round(r.left)}..${Math.round(r.right)}]`);
+        }
+      });
+      b.querySelectorAll('.btn, .iconbtn, .keypad .k, .opt, .listrow, .navbar .nv').forEach((e) => {
+        if (!vis(e)) return; const r = e.getBoundingClientRect();
+        if (r.height < 47.5 || r.width < 47.5) out.smallTargets.push(`${(e.className || '').toString().split(' ')[0]}:${(e.textContent || '').trim().slice(0, 16)} ${Math.round(r.width)}x${Math.round(r.height)}`);
+      });
+      b.querySelectorAll('.math').forEach((e) => { if (getComputedStyle(e).direction !== 'ltr') out.rtlMath++; });
+      const pre = document.createElement('pre'); pre.id = 'audit'; pre.textContent = JSON.stringify(out); b.appendChild(pre);
+    });
   });
 })();

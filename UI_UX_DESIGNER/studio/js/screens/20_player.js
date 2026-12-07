@@ -140,7 +140,7 @@
         return frame(`
           ${qHead(t('مثال محلول · أكمل الخطوة الأخيرة', 'Worked example · finish the last step'), `${t('اختصر', 'Reduce')} ${F('30', '45')}`)}
           <div class="card raised" style="margin-top:18px;padding:6px 16px">
-            ${step(1, t('نحلّل إلى عوامل أولية', 'Factor into primes'), M.m(`30<span class="op">=</span>2<span class="op">×</span>3<span class="op">×</span>5 <span style="width:16px;display:inline-block"></span> 45<span class="op">=</span>3<span class="op">×</span>3<span class="op">×</span>5`), 'why')}
+            ${step(1, t('نحلّل إلى عوامل أولية', 'Factor into primes'), `<span style="display:flex;flex-wrap:wrap;gap:4px 22px;direction:ltr;justify-content:flex-end">${M.m(`30<span class="op">=</span>2<span class="op">×</span>3<span class="op">×</span>5`)}${M.m(`45<span class="op">=</span>3<span class="op">×</span>3<span class="op">×</span>5`)}</span>`, 'why')}
             ${step(2, t('العوامل المشتركة', 'Shared factors'), M.m(`3<span class="op">×</span>5<span class="op">=</span>15`), '')}
             ${step(3, t('دورك: اقسم على 15', 'Your turn: divide by 15'), M.m(`${M.frac('30', '45')}<span class="op">=</span>${M.frac('<span style="display:inline-grid;place-items:center;min-width:38px;height:1.3em;margin-bottom:3px;border-radius:7px;box-shadow:inset 0 0 0 2px var(--outline)">2</span>', '<span style="display:inline-grid;place-items:center;min-width:38px;height:1.3em;margin-top:3px;border-radius:7px;box-shadow:inset 0 0 0 2.5px var(--primary);background:var(--primaryContainer)"><span style="width:2px;height:.9em;background:var(--primary)"></span></span>')}`), 'you')}
           </div>

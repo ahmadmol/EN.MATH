@@ -19,7 +19,7 @@
     nodes.forEach((n, i) => {
       if (n.unit) {
         html += `<div style="position:absolute;top:${y}px;left:0;right:0" class="row between">
-          <div class="row" style="gap:10px">${ring(n.pct, 48, 5, 'var(--primary)', `<span class="num" style="font-size:var(--s11)">${n.done}/${n.total}</span>`)}
+          <div class="row" style="gap:10px">${ring(n.pct, 52, 5, 'var(--primary)', `<span class="num" style="font-size:var(--s12)">${n.done}/${n.total}</span>`)}
           <div><div class="t-label muted">${n.kicker}</div><div class="t-title" style="font-family:var(--font-display)">${n.unit}</div></div></div>
           <span class="iconbtn tonal">${ico('layers', 20)}</span></div>`;
         y += 84; return;
@@ -38,7 +38,7 @@
     });
     for (let i = 1; i < pts.length; i++) {
       const [x1, y1] = pts[i - 1], [x2, y2] = pts[i];
-      svg += `<path d="M${x1} ${y1} C ${x1} ${(y1 + y2) / 2}, ${x2} ${(y1 + y2) / 2}, ${x2} ${y2}" stroke="var(--outline)" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 12" fill="none"/>`;
+      svg += `<path d="M${x1} ${y1} C ${x1} ${(y1 + y2) / 2}, ${x2} ${(y1 + y2) / 2}, ${x2} ${y2}" stroke="var(--outlineVariant)" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 12" fill="none"/>`;
     }
     return `<div style="position:relative;height:${y}px"><svg width="353" height="${y}" style="position:absolute;inset:0">${svg}</svg>${html}</div>`;
   };
