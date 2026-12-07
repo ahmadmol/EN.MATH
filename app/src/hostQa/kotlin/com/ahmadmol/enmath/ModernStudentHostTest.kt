@@ -90,10 +90,12 @@ class ModernStudentHostTest {
                 ui.runOnIdle{repo.setLanguage(language);options.value=Options(scale,language,dark)}
                 ui.onNodeWithTag("screen-home").performScrollToIndex(0)
                 if(ui.activity.resources.configuration.screenWidthDp < 768) {
-                    val circle=ui.onNodeWithTag("nav-home").assertIsSelected().assertWidthIsEqualTo(64.dp).assertHeightIsEqualTo(64.dp).fetchSemanticsNode().boundsInRoot
-                    val surface=ui.onNodeWithTag("student-nav-surface").fetchSemanticsNode().boundsInRoot
-                    assertEquals("Circle is half above bar",surface.top,circle.center.y,.6f)
-                    assertEquals("Home stays centered",surface.center.x,circle.center.x,2f)
+                    val home = ui.onNodeWithTag("nav-home").assertIsSelected().fetchSemanticsNode().boundsInRoot
+                    val surface = ui.onNodeWithTag("student-nav-surface").fetchSemanticsNode().boundsInRoot
+                    val tools = ui.onNodeWithTag("nav-tools").fetchSemanticsNode().boundsInRoot
+                    assertTrue("Home stays inside the navigation bar", home.top >= surface.top)
+                    assertEquals("Home stays centered", surface.center.x, home.center.x, 2f)
+                    assertEquals("Home uses the same slot as Tools", tools.width, home.width, 1f)
                     Routes.modernStudentTabs.forEach { route ->
                         val bounds=ui.onNodeWithTag("nav-$route").fetchSemanticsNode().boundsInRoot
                         assertTrue("$route stays visible on the phone",bounds.left >= -1f && bounds.right <= ui.activity.resources.configuration.screenWidthDp + 1f)
@@ -111,6 +113,18 @@ class ModernStudentHostTest {
                 ui.onNodeWithTag("home-gems-badge-label", useUnmergedTree = true)
                     .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(gemLayouts) }
                 assertTrue(gemLayouts.joinToString { "lines=${it.lineCount} w=${it.didOverflowWidth} h=${it.didOverflowHeight} max=${it.layoutInput.constraints.maxWidth}" }, gemLayouts.isNotEmpty() && gemLayouts.none { it.hasVisualOverflow })
+                val metrics = listOf("home-stage", "home-streak", "home-gems-badge", "home-unlimited-energy")
+                    .map { ui.onNodeWithTag(it).assertHeightIsAtLeast(48.dp).fetchSemanticsNode().boundsInRoot }
+                metrics.zipWithNext().forEach { (first, second) ->
+                    if (second.top < first.bottom - 1f) {
+                        assertTrue(if (language == Language.Arabic) first.left >= second.right - 1f else second.left >= first.right - 1f)
+                    } else {
+                        assertTrue("Wrapped rows do not overlap", second.top >= first.bottom - 1f)
+                    }
+                }
+                ui.onNodeWithTag("journey-back-to-top").assertHeightIsAtLeast(48.dp)
+                ui.onNodeWithTag("journey-last").assertHeightIsAtLeast(48.dp)
+                ui.onNodeWithTag("journey-current").assertDoesNotExist()
                 ui.onNodeWithTag("screen-home").performScrollToNode(hasTestTag("g9-learning-progress-card"))
                 assertTrue(StudentCatalog.completed(repo.state.value).isEmpty())
                 assertTrue(repo.state.value.product.pendingGemEvents.isEmpty())
@@ -121,6 +135,25 @@ class ModernStudentHostTest {
     @Test fun matrix360()=matrix()
     @Test @Config(qualifiers="en-w393dp-h850dp") fun matrix393()=matrix()
     @Test @Config(qualifiers="en-w800dp-h1200dp") fun matrix800()=matrix()
+
+    @Test fun journeyControlsReachCurrentLastAndTopWithoutCompletingReferences() {
+        mount(bar = true)
+        for (stage in StudyStage.entries) {
+            if (stage != repo.state.value.user?.studyStage) {
+                ui.runOnIdle { repo.createLocalProfile("Path", stage, false) }
+            }
+            val catalog = SourceCurricula.forStage(stage)
+            val current = if (stage == StudyStage.G9) Grade9Pilot.lessonId else catalog.researches.first().id
+            ui.onNodeWithTag("screen-home").performScrollToNode(hasTestTag("station-$current"))
+            ui.onNodeWithTag("station-$current").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+            ui.onNodeWithTag("journey-last").performClick()
+            ui.onNodeWithTag("station-${catalog.researches.last().id}").assertIsDisplayed()
+            ui.onNodeWithTag("journey-back-to-top").performClick()
+            ui.onNodeWithTag("home-metrics").assertIsDisplayed()
+            assertTrue(StudentCatalog.completed(repo.state.value).isEmpty())
+            assertTrue(repo.state.value.product.pendingGemEvents.isEmpty())
+        }
+    }
 
     @Test fun everyRootHasAReadableSelectedStateAt200PercentInBothLanguages() {
         options.value=Options(2f,Language.Arabic,true)

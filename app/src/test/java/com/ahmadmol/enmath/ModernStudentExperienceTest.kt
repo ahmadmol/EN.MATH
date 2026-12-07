@@ -81,6 +81,14 @@ class ModernStudentExperienceTest {
     @Test fun allNinePoseFallbacksKeepTheSameAvatarIdentity() {
         StudentAvatars.ids.forEach { id -> AvatarPose.entries.forEach { assertEquals(id, StudentAvatars.poseOwner(id,it)) } }
         assertNull(StudentAvatars.poseOwner("not-an-avatar",AvatarPose.CORRECT))
+        StudentAvatars.ids.forEach { id ->
+            assertEquals(StudentAvatars.idleArtwork(id), StudentAvatars.artwork(id, AvatarPose.IDLE))
+            assertEquals(StudentAvatars.idleArtwork(id), StudentAvatars.artwork(id, AvatarPose.STREAK))
+        }
+        listOf("muadh", "waseem", "lama").forEach { id ->
+            assertNotEquals(StudentAvatars.idleArtwork(id), StudentAvatars.artwork(id, AvatarPose.WELCOME))
+            assertNotEquals(StudentAvatars.idleArtwork(id), StudentAvatars.artwork(id, AvatarPose.CELEBRATING))
+        }
     }
     @Test fun staleGenerationWrongOwnerAndStageCannotReadOrWrite() {
         val f=Fixture(); val old=f.scope; f.modern.selectAvatar(old,"waseem")
@@ -180,9 +188,11 @@ class ModernStudentExperienceTest {
     }
     @Test fun allUnitsHaveCorrectLazyListTargetsAndPathIsDeterministicInBothDirections() {
         for(stage in StudyStage.entries) {
-            val catalog=SourceCurricula.forStage(stage); var index=4
-            catalog.units.forEach { assertEquals(index,JourneyLayout.unitIndex(catalog,it.id)); index+=1+it.researches.size }
-            assertNull(JourneyLayout.unitIndex(catalog,"missing"))
+            val catalog=SourceCurricula.forStage(stage)
+            val headers = if (stage == StudyStage.G9) 3 else 4
+            var index = headers
+            catalog.units.forEach { assertEquals(index, JourneyLayout.unitIndex(catalog, it.id, headers)); index += 1 + it.researches.size }
+            assertNull(JourneyLayout.unitIndex(catalog, "missing", headers))
         }
         for(width in listOf(328f,361f,608f)) for(index in 0..94) {
             val ltr=JourneyLayout.center(width,200f,index,false); val rtl=JourneyLayout.center(width,200f,index,true)

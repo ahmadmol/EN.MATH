@@ -67,7 +67,9 @@ class StudentLearningProgressHostTest {
         ui.activity.applicationInfo.flags = if (debuggable) ui.activity.applicationInfo.flags or ApplicationInfo.FLAG_DEBUGGABLE
         else ui.activity.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE.inv()
         files = mutableMapOf()
-        repo = LocalDemoRepository(false) { key -> files.getOrPut(key) { FixturePreferences() }.prefs }
+        repo = LocalDemoRepository(allowDemoAccounts = false, internalContentEnabled = debuggable) { key ->
+            files.getOrPut(key) { FixturePreferences() }.prefs
+        }
         repo.createLocalProfile("اختبار التقدم", StudyStage.G9, false)
         val s = StudentCatalog.scope(repo.state.value)!!
         repo.grade9Study.selectSubject(s, Grade9Subject.ALGEBRA)
@@ -93,14 +95,19 @@ class StudentLearningProgressHostTest {
     private fun homeScroll(tag: String) = ui.onNodeWithTag("screen-home").performScrollToNode(hasTestTag(tag))
     @Test fun releaseHomeAndEvidenceNeverOfferBlockedDemoPractice() {
         mount(false,2f,debuggable=false)
-        homeScroll("g9-learning-progress-card")
-        homeScroll("g9-learning-progress-card")
-        ui.onNodeWithTag("g9-learning-progress-card").assertExists()
-        homeScroll("student-continue"); ui.onNodeWithTag("student-continue").performClick()
-        ui.runOnIdle { assertEquals(Routes.Lesson,nav.currentDestination?.route); assertEquals(Grade9Pilot.lessonId,nav.currentBackStackEntry?.arguments?.getString("id")); nav.navigate(Routes.Progress) }
-        ui.onNodeWithTag("screen-progress-g9").performScrollToNode(hasText("التدريب التجريبي غير متاح في هذه النسخة. سجلاتك السابقة محفوظة."))
+        homeScroll("journey-sections")
+        ui.onNodeWithTag("journey-sections").assertExists()
+        homeScroll("station-${Grade9Pilot.lessonId}"); ui.onNodeWithTag("station-${Grade9Pilot.lessonId}").performClick()
+        ui.onNodeWithTag("journey-open-lesson").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
+        ui.onNodeWithTag("g9-source-pages").assertExists()
+        ui.runOnIdle {
+            assertEquals(Routes.Lesson, nav.currentDestination?.route)
+            assertEquals(Grade9Pilot.lessonId, nav.currentBackStackEntry?.arguments?.getString("id"))
+            nav.navigate(Routes.Progress)
+        }
+        ui.onNodeWithTag("screen-progress-g9").performScrollToNode(hasText("هذا التدريب غير متاح بعد. سجلاتك محفوظة."))
         ui.onNodeWithTag("nature-evidence-practice").assertDoesNotExist()
-        ui.onNodeWithText("التدريب التجريبي غير متاح في هذه النسخة. سجلاتك السابقة محفوظة.").assertExists()
+        ui.onNodeWithText("هذا التدريب غير متاح بعد. سجلاتك محفوظة.").assertExists()
     }
     @Test fun geometryStationOpensItsReferenceInsideTheSingleJourney() {
         mount(false,1.5f)
@@ -128,8 +135,8 @@ class StudentLearningProgressHostTest {
         ui.runOnIdle { repo.studentExperience.selectAvatar(scope(),"muadh") }
         val store=files.getValue("enmath_student_experience_v1_${scope().ownerId}")
         val original=store.file.readBytes(); store.fail=true
-        homeScroll("station-G9-ALG-U01-L01")
-        homeScroll("g9-learning-progress-card")
+        ui.onNodeWithTag("screen-home").performScrollToIndex(JourneyLayout.headerCount + 2)
+        ui.onNodeWithTag("screen-home").performScrollToIndex(0)
         ui.onNodeWithText("تحتاج البيانات المحفوظة مراجعة.",substring=true).assertExists()
         assertEquals(ModernRead.StorageError,repo.studentExperience.read(scope()))
         assertArrayEquals(original,store.file.readBytes())
@@ -156,19 +163,13 @@ class StudentLearningProgressHostTest {
     fun homeProgressCardAppearsAndNavigatesToPractice() {
         mount(dark = false, scale = 1.0f)
 
-        // 1. Progress card is displayed on Home
-        homeScroll("g9-learning-progress-card")
-        ui.onNodeWithTag("g9-learning-progress-card").assertExists()
-        ui.onNodeWithText("تقدمك في التعلم").assertExists()
-        ui.onNodeWithText("تدريب طبيعة الأعداد التفاعلي متاح (6 أنشطة)").assertExists()
-
-        // 2. Action button has >= 48dp touch target and clicking navigates
-        homeScroll("student-continue")
-        val actionButton = ui.onNodeWithTag("student-continue")
-        actionButton.assertExists().assertHeightIsAtLeast(48.dp)
-        actionButton.performClick()
+        homeScroll("journey-sections")
+        ui.onNodeWithTag("journey-sections").assertHeightIsAtLeast(48.dp)
+        ui.onNodeWithText("تدريب تفاعلي متاح").assertDoesNotExist()
+        homeScroll("station-${Grade9Pilot.lessonId}")
+        ui.onNodeWithTag("station-${Grade9Pilot.lessonId}").performClick()
         ui.runOnIdle {
-            assertEquals(Routes.Lesson, nav.currentDestination?.route)
+            assertEquals(Routes.Grade9Player, nav.currentDestination?.route)
         }
     }
 
@@ -180,7 +181,7 @@ class StudentLearningProgressHostTest {
         // Before practice: circle has 'available' accessibility text
         ui.onNodeWithTag("screen-home").performScrollToNode(hasTestTag(station))
         val beforeDescription = ui.onNodeWithTag(station).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].first()
-        assertTrue(beforeDescription.contains("تدريب تفاعلي متاح"))
+        assertTrue(beforeDescription.contains("هذا النشاط غير متاح بعد"))
 
         // Complete 6 questions in repository
         val s = scope()
@@ -194,11 +195,7 @@ class StudentLearningProgressHostTest {
         ui.waitForIdle()
 
         // Scroll back to top to inspect progress card
-        ui.onNodeWithTag("screen-home").performScrollToNode(hasTestTag("g9-learning-progress-card"))
-        homeScroll("g9-learning-progress-card")
-        ui.onNodeWithTag("g9-learning-progress-card").assertExists()
-        ui.onNodeWithTag("g9-home-progress-bar").assertExists()
-        ui.onNodeWithText("أكملت تدريب طبيعة الأعداد (النشاط التفاعلي المتاح بالوحدة)").assertExists()
+        ui.onNodeWithTag("screen-home").performScrollToNode(hasTestTag("station-G9-ALG-U01-L01"))
         assertEquals(1,(repo.naturePractice.read(scope()) as NatureRead.Ready).data.attempts.size)
 
         // Station circle updated accessibility description
@@ -213,19 +210,17 @@ class StudentLearningProgressHostTest {
         val station = "station-G9-ALG-U01-L01"
 
         // Step 1: Student opens Home
-        homeScroll("g9-learning-progress-card")
-        ui.onNodeWithTag("g9-learning-progress-card").assertExists()
-        ui.onNodeWithText("تدريب طبيعة الأعداد التفاعلي متاح (6 أنشطة)").assertExists()
+        homeScroll("journey-sections")
+        ui.onNodeWithTag("journey-sections").assertExists()
         ui.onNodeWithTag("screen-home").performScrollToNode(hasTestTag(station))
         val initialDesc = ui.onNodeWithTag(station).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].first()
-        assertTrue(initialDesc.contains("تدريب تفاعلي متاح"))
-
-        // Step 2: Taps "طبيعة الأعداد" station circle
+        assertTrue(initialDesc.contains("هذا النشاط غير متاح بعد"))
         ui.onNodeWithTag(station).performClick()
-        ui.onNodeWithTag("journey-qa-practice").performScrollTo().assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick) { it() }
-        ui.runOnIdle { assertEquals(NaturePracticeGrader.ROUTE, nav.currentDestination?.route) }
+        ui.onNodeWithTag("journey-qa-practice").assertDoesNotExist()
+        ui.onNodeWithTag("journey-open-lesson").assertIsDisplayed()
+        ui.activity.onBackPressedDispatcher.onBackPressed()
+        ui.waitForIdle()
 
-        // Step 3: Answers 2 questions in practice session
         val s = scope()
         repo.naturePractice.start(s)
         repo.naturePractice.submit(s, id(0), good[0])
@@ -233,23 +228,12 @@ class StudentLearningProgressHostTest {
         repo.naturePractice.submit(s, id(1), good[1])
         ui.waitForIdle()
 
-        // Step 4: Returns to Home
-        ui.runOnIdle { nav.popBackStack() }
-        ui.waitForIdle()
-
         // Step 5: Real progress appears immediately on Home without app restart
-        ui.onNodeWithTag("screen-home").performScrollToNode(hasTestTag("g9-learning-progress-card"))
-        ui.onNodeWithTag("g9-home-progress-bar").assertExists()
-        ui.onNodeWithText("التدريب قيد التقدم: أنجزت 2 من 6 أسئلة").assertExists()
         ui.onNodeWithTag("screen-home").performScrollToNode(hasTestTag(station))
         val midDesc = ui.onNodeWithTag(station).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].first()
-        assertTrue(midDesc.contains("التدريب قيد التقدم"))
-
-        // Step 6: Returns to resume practice
-        ui.onNodeWithTag("screen-home").performScrollToNode(hasTestTag("g9-learning-progress-card"))
-        homeScroll("student-continue")
-        ui.onNodeWithTag("student-continue").performClick()
-        ui.runOnIdle { assertEquals(NaturePracticeGrader.ROUTE, nav.currentDestination?.route) }
+        assertTrue(midDesc.contains("محاولة جارية"))
+        ui.onNodeWithTag(station).performClick()
+        ui.runOnIdle { assertEquals(Routes.Grade9Player, nav.currentDestination?.route) }
 
         // Step 7: Completes the 6 questions
         for (i in 2..5) {
@@ -265,8 +249,6 @@ class StudentLearningProgressHostTest {
         ui.waitForIdle()
 
         // Step 9: Station circle and progress card change immediately without restarting app
-        ui.onNodeWithTag("screen-home").performScrollToNode(hasTestTag("g9-learning-progress-card"))
-        ui.onNodeWithText("أكملت تدريب طبيعة الأعداد (النشاط التفاعلي المتاح بالوحدة)").assertExists()
         ui.onNodeWithTag("screen-home").performScrollToNode(hasTestTag(station))
         val completedDesc = ui.onNodeWithTag(station).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].first()
         assertTrue(completedDesc.contains("اكتمل التدريب"))
@@ -299,20 +281,18 @@ class StudentLearningProgressHostTest {
         ui.runOnIdle { nav.navigate(Routes.Progress) }
         ui.waitForIdle()
 
-        ui.onNodeWithTag("screen-progress-g9").performScrollToNode(hasText("أدلة التدريب التفاعلي — طبيعة الأعداد"))
-        ui.onNodeWithText("أدلة التدريب التفاعلي — طبيعة الأعداد").assertExists()
-        ui.onNodeWithText("جلسات").assertExists()
-        ui.onNodeWithText("دقة أول محاولة").assertExists()
-        ui.onNodeWithText("100%").assertExists()
+        ui.onNodeWithTag("screen-progress-g9").performScrollToNode(hasText("طبيعة الأعداد · تدريب"))
+        ui.onNodeWithText("طبيعة الأعداد · تدريب").assertExists()
+        ui.onNodeWithText("جلسات مكتملة: 1").assertExists()
+        ui.onNodeWithText("دقة أول محاولة: 100%").assertExists()
     }
 
     private fun verifyHomeType(dark:Boolean,scale:Float) {
         mount(dark,scale)
-        homeScroll("student-continue")
-        ui.onNodeWithTag("student-continue").assertExists().assertHeightIsAtLeast(48.dp)
-        homeScroll("g9-learning-progress-card")
-        ui.onNodeWithText("تقدمك في التعلم").assertExists()
-        ui.onNodeWithTag("g9-home-progress-bar").assertExists()
+        homeScroll("journey-sections")
+        ui.onNodeWithTag("journey-sections").assertExists().assertHeightIsAtLeast(48.dp)
+        homeScroll("station-G9-ALG-U01-L01")
+        ui.onNodeWithTag("station-G9-ALG-U01-L01").assertExists()
     }
     @Test fun lightModeFontScale100()=verifyHomeType(false,1f)
     @Test fun lightModeFontScale150()=verifyHomeType(false,1.5f)

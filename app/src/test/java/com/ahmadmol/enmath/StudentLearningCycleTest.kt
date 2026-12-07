@@ -60,6 +60,8 @@ class StudentLearningCycleTest {
             assertFalse(showStudentNavigation(route, listOf(route), true))
         assertEquals(Routes.Tools, Routes.selectedTab("planner"))
         assertEquals(Routes.Progress, Routes.selectedTab("review"))
+        assertEquals(Routes.Tools, Routes.selectedTab(Routes.Focus))
+        assertEquals(5, Routes.modernStudentTabs.size)
     }
     @Test fun priorCompletionDoesNotRetroactivelyCreditNewOrCarriedGoals() {
         val r = Stores().repo(); r.createLocalProfile("A", StudyStage.BAC, true); r.recordScopedLearning(StudentCatalog.scope(r.state.value)!!, StudentCatalog.ref(r.state.value, "limits-practice"), "fixture-complete") { it }

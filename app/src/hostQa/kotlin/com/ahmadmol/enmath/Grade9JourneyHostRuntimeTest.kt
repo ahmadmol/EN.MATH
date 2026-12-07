@@ -75,8 +75,9 @@ class Grade9JourneyHostRuntimeTest {
 
     private fun scroll(tag: String) = ui.onNodeWithTag("screen-home").performScrollToNode(hasTestTag(tag))
     private fun jump(book: String, unit: String) {
-        scroll("journey-select-$book")
-        ui.onNodeWithTag("journey-select-$book").performClick()
+        check(book.isNotEmpty())
+        scroll("journey-sections")
+        ui.onNodeWithTag("journey-sections").performClick()
         ui.onNodeWithTag("journey-unit-picker").performScrollToNode(hasTestTag("journey-jump-$unit"))
         ui.onNodeWithTag("journey-jump-$unit").assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick) { it() }
         ui.waitForIdle()
@@ -124,9 +125,11 @@ class Grade9JourneyHostRuntimeTest {
     }
     @Test fun homeHasOneNextActionAndToolsHaveTheirDedicatedScreen() {
         mount()
-        scroll("student-continue")
-        ui.onAllNodesWithTag("student-continue").assertCountEquals(1)
-        ui.onNodeWithTag("student-continue").assertHeightIsAtLeast(48.dp)
+        scroll("journey-sections")
+        ui.onAllNodesWithTag("journey-sections").assertCountEquals(1)
+        ui.onNodeWithTag("journey-sections").assertHeightIsAtLeast(48.dp)
+        ui.onNodeWithTag("student-continue").assertDoesNotExist()
+        ui.onNodeWithTag("plan-summary").assertDoesNotExist()
         ui.onNodeWithTag("tools-solver").assertDoesNotExist()
         ui.runOnIdle { nav.navigate(Routes.Tools) }
         ui.onNodeWithTag("screen-tools").assertExists()
