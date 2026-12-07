@@ -149,7 +149,7 @@ internal object ProductCodec {
     private fun copy(v: Copy) = JSONObject().put("en", v.en).put("ar", v.ar)
 
     private fun c(o: JSONObject, key: String): Copy =
-        o.getJSONObject(key).let { Copy(it.getString("en"), it.getString("ar")) }
+        o.getJSONObject(key).let { Copy(it.getString("en"), ArabicMojibake.repair(it.getString("ar"))) }
 
     private fun strings(o: JSONObject, key: String) =
         o.getJSONArray(key).let { a -> (0 until a.length()).map { a.getString(it) } }

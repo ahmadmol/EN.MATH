@@ -108,7 +108,7 @@ class AppViewModel(val repository: LearningRepository, context: Context? = null)
         val evidence = interactive ?: state.value.product.verifiedLessons[id]?.let { mapOf("checkpoint" to it) }.orEmpty()
         val saved = safely { record(startedBy, "lesson:$id", id, "lesson:$id:${org.json.JSONObject(java.util.TreeMap(interactive.orEmpty()))}") { p ->
             if (!fresh) p else pending(p.copy(activity = p.activity + ActivityItem(
-                UUID.randomUUID().toString(), Copy("Lesson completed", "Ø¯Ø±Ø³ Ù…ÙƒØªÙ…Ù„"), System.currentTimeMillis(), 10)),
+                UUID.randomUUID().toString(), Copy("Lesson completed", "درس مكتمل"), System.currentTimeMillis(), 10)),
                 "lesson:$id", "LESSON", id, evidence)
         } }
         if (saved) {
@@ -179,7 +179,7 @@ class AppViewModel(val repository: LearningRepository, context: Context? = null)
         val correct = set.questionIds.count { id -> state.value.questions.find { it.id == id }?.let { LearningRules.correct(it, captured[id].orEmpty()) } == true }
         val saved = safely { record(startedBy, commandId, payload = "PRACTICE:$setId:$seconds:${org.json.JSONObject(java.util.TreeMap(answers))}") { p ->
             pending(p.copy(attempts = p.attempts + Attempt(setId, captured, correct, set.questionIds.size, seconds, System.currentTimeMillis(), scope?.edition, scope?.stage, commandId),
-                activity = p.activity + ActivityItem(UUID.randomUUID().toString(), Copy("Practice completed", "ØªØ¯Ø±ÙŠØ¨ Ù…ÙƒØªÙ…Ù„"),
+                activity = p.activity + ActivityItem(UUID.randomUUID().toString(), Copy("Practice completed", "تدريب مكتمل"),
                     System.currentTimeMillis(), (seconds / 60).coerceAtLeast(1))), commandId, "PRACTICE", setId, captured)
         } }
         if (saved) {
@@ -243,7 +243,7 @@ class AppViewModel(val repository: LearningRepository, context: Context? = null)
                     p.notifications +
                         AppNotification(
                             UUID.randomUUID().toString(),
-                            Copy("Assignment submitted", "ØªÙ… ØªØ³Ù„ÙŠÙ… Ø§Ù„ÙˆØ§Ø¬Ø¨"),
+                            Copy("Assignment submitted", "تم تسليم الواجب"),
                             a.title,
                             "assignments/$id/result",
                             false,
@@ -307,7 +307,7 @@ class AppViewModel(val repository: LearningRepository, context: Context? = null)
                     it.notifications +
                         AppNotification(
                             UUID.randomUUID().toString(),
-                            Copy("New assignment", "ÙˆØ§Ø¬Ø¨ Ø¬Ø¯ÙŠØ¯"),
+                            Copy("New assignment", "واجب جديد"),
                             assignment.title,
                             "assignments/${assignment.id}",
                             false,
@@ -359,7 +359,7 @@ class AppViewModel(val repository: LearningRepository, context: Context? = null)
                     it.notifications +
                         AppNotification(
                             UUID.randomUUID().toString(),
-                            Copy("Teacher feedback", "Ù…Ù„Ø§Ø­Ø¸Ø§Øª Ø§Ù„Ù…Ø¹Ù„Ù‘Ù…"),
+                            Copy("Teacher feedback", "ملاحظات المعلّم"),
                             Copy(body, body),
                             "assignments/$assignment/result",
                             false,
