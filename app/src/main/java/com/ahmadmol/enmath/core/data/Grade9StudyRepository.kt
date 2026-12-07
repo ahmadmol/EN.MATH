@@ -35,7 +35,8 @@ sealed interface G9StudyRead {
  * Failed commits poison this instance until restart; corrupt/future documents fail closed.
  */
 class Grade9StudyRepository internal constructor(private val preferences: (String) -> SharedPreferences,
-    private val current: () -> LearningState) {
+    session: StudentSession? = null, private val current: () -> LearningState) {
+    private val writes = session ?: StudentSession(current)
     private val changed = MutableStateFlow(0L)
     val changes: StateFlow<Long> = changed
     private val poisoned = mutableSetOf<String>()
@@ -121,7 +122,9 @@ class Grade9StudyRepository internal constructor(private val preferences: (Strin
             if (old == next) return PlanWrite.ALREADY_SAVED
             if (!accepts(scope)) return PlanWrite.OWNER_CHANGED
             val key = key(scope)
-            if (!runCatching { preferences(key).edit().putString("study", encode(scope, next)).commit() }.getOrDefault(false)) {
+            val committed = writes.commit(scope) { preferences(key).edit().putString("study", encode(scope, next)) }
+                ?: return PlanWrite.OWNER_CHANGED
+            if (!committed) {
                 poisoned += key
                 // Invalidate observers so a failed subject save cannot remain a silent no-op.
                 changed.value += 1
@@ -132,14 +135,17 @@ class Grade9StudyRepository internal constructor(private val preferences: (Strin
     fun section(scope: StudentScope, section: Int) = update(scope) { if (section in 0..30) it.copy(section = section) else null }
     fun selectSubject(scope: StudentScope, subject: Grade9Subject) = update(scope) { it.copy(activeSubject = subject, subjectChosen = true) }
     fun passCheckpoint(scope: StudentScope, answer: String) = update(scope) {
+        if (!StudentContentManifest.allowsGrade9Activity(current(), Grade9Pilot.lessonId)) return@update null
         if (answer.length <= 128 && Grade9Pilot.correct(Grade9Pilot.checkpoint, answer)) it.copy(checkpoint = answer) else null
     }
     fun saveDraft(scope: StudentScope, draft: G9PracticeDraft) = update(scope) {
+        if (!StudentContentManifest.allowsGrade9Activity(current(), Grade9Pilot.lessonId)) return@update null
         val previous = it.draft
         if (validDraft(draft) && it.attempts.none { a -> a.record.commandId == draft.id } &&
             (previous == null || previous == draft || (previous.id == draft.id && draft.sequence > previous.sequence))) it.copy(draft = draft) else null
     }
     fun finish(scope: StudentScope, draft: G9PracticeDraft, seconds: Int, now: Long = System.currentTimeMillis()) = update(scope) { old ->
+        if (!StudentContentManifest.allowsGrade9Activity(current(), Grade9Pilot.lessonId)) return@update null
         if (!validDraft(draft) || seconds !in 0..86400 || now < 0) return@update null
         val previous = old.attempts.find { it.record.commandId == draft.id }
         if (previous != null) return@update old.takeIf { previous.record.answers == draft.answers && previous.record.seconds == seconds && previous.hints == draft.hints }

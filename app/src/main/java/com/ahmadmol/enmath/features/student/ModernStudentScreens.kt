@@ -2,6 +2,10 @@ package com.ahmadmol.enmath.features.student
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material.icons.automirrored.rounded.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -20,38 +24,41 @@ import com.ahmadmol.enmath.core.design.*
 import com.ahmadmol.enmath.core.localgems.*
 import com.ahmadmol.enmath.core.model.*
 import com.ahmadmol.enmath.core.navigation.Routes
-import com.ahmadmol.enmath.features.localgems.gemBalanceText
 import com.ahmadmol.enmath.features.planner.planDate
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-@Composable private fun StudyAction(title: String, detail: String, icon: ImageVector, tag: String, action: () -> Unit) {
-    OutlinedCard(onClick = action, modifier = Modifier.fillMaxWidth().testTag(tag), shape = StudentExperienceTokens.compact) {
-        Row(Modifier.padding(16.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(icon, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+@Composable internal fun StudyAction(title: String, detail: String, icon: ImageVector, tag: String, action: () -> Unit) {
+    Surface(onClick = action, modifier = Modifier.fillMaxWidth().testTag(tag), shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleSmall)
+                if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 @Composable fun ModernToolsScreen(state: LearningState, open: (String) -> Unit) {
-    Grade9Scaffold("screen-tools") {
-        item("title") { Text(tr("My study space", "مركز دراستي"), style = MaterialTheme.typography.headlineMedium) }
-        item { StudyAction(tr("My study plan", "خطتي الدراسية"), tr("Goals at your own pace", "أهداف تناسب وتيرتك"), Icons.AutoMirrored.Rounded.EventNote, "tools-planner") { open("planner") } }
-        item { StudyAction(tr("Library", "المكتبة"), tr("Your files and saved references", "ملفاتك ومراجعك المحفوظة"), Icons.Rounded.LocalLibrary, "tools-library") { open("library") } }
-        item { StudyAction(tr("Math solver", "الحل الرياضي"), tr("Supported expressions with steps", "مسائل مدعومة مع خطوات الحل"), Icons.Rounded.Calculate, "tools-solver") { open(Routes.Solver) } }
-        item { StudyAction(tr("Graph lab", "مختبر الرسم"), tr("Explore functions", "استكشف التوابع"), Icons.Rounded.AutoGraph, "tools-graph") { open("explore") } }
-        item { StudyAction(tr("Practice", "التدريبات"), tr("Available activities and saved sessions", "الأنشطة المتاحة والجلسات المحفوظة"), Icons.Rounded.EditNote, "tools-training") { open("training") } }
-        item { StudyAction(tr("Content status", "حالة المحتوى"), tr("Available learning and content under review", "التعلّم المتاح والمحتوى قيد المراجعة"), Icons.AutoMirrored.Rounded.FactCheck, "tools-content") { open("content/status") } }
-        item { StudyAction(tr("Achievements and activity", "إنجازاتي ونشاطي"), tr("Your recorded work", "أعمالك المسجلة"), Icons.Rounded.WorkspacePremium, "tools-activity") { open(Routes.Activity) } }
-        item { StudyAction(tr("My progress", "تقدمي"), tr("Results from real practice", "نتائج التدريب الفعلي"), Icons.Rounded.Insights, "tools-progress") { open(Routes.Progress) } }
-        item { StudyAction(tr("My gems", "جواهري"), tr("Wallet and reward history", "المحفظة وسجل المكافآت"), Icons.Rounded.Diamond, "tools-gems") { open("gems/wallet") } }
-        item { StudyAction(tr("Review my mistakes", "مراجعة أخطائي"), tr("Try tricky questions again", "حاول مجددًا في الأسئلة الصعبة"), Icons.Rounded.History, "tools-review") { open("review") } }
+    Grade9Scaffold("screen-tools", spacing = 8.dp) {
+        item("title") {
+            Text(tr("Study tools", "أدوات الدراسة"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        }
+        item("hero-tools") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                StudyAction(tr("Math solver", "الحل المباشر"), tr("Open the solution pad", "افتح لوحة الحل"), Icons.Rounded.Calculate, "tools-solver") { open(Routes.Solver) }
+                StudyAction(tr("Graph lab", "الرسم"), tr("Open the graph canvas", "افتح لوحة الرسم"), Icons.Rounded.AutoGraph, "tools-graph") { open("explore") }
+                StudyAction(tr("Focus session", "التركيز"), tr("A quiet study timer", "مؤقت دراسة هادئ"), Icons.Rounded.Timer, "tools-focus") { open(Routes.Focus) }
+                StudyAction(tr("Library", "المكتبة"), tr("References and notes", "المراجع والملاحظات"), Icons.Rounded.LocalLibrary, "tools-library") { open("library") }
+            }
+        }
     }
 }
 
@@ -61,29 +68,287 @@ import java.util.TimeZone
     val data = (reading as? ModernRead.Ready)?.data
     var choice by rememberSaveable(scope?.ownerId, data?.selectedAvatarId) { mutableStateOf(data?.selectedAvatarId) }
     var error by remember(scope) { mutableStateOf(false) }
-    LearningPage(Modifier.testTag("screen-avatar-selection"), scope?.ownerId) {
-        Text(tr("Your learning companion", "رفيق رحلتك التعليمية"), style = MaterialTheme.typography.headlineMedium)
-        Text(tr("Step 3 of 3 · Make this space yours", "الخطوة 3 من 3 · اجعل هذه المساحة لك"))
-        Text(tr("Choose any character. Individual portraits are being prepared; these neutral symbols are temporary.", "اختر أي شخصية. الصور الفردية قيد التجهيز؛ هذه الرموز محايدة ومؤقتة."))
-        StudentAvatars.ids.forEach { id ->
-            Surface(shape = StudentExperienceTokens.compact, color = if (choice == id) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-                modifier = Modifier.fillMaxWidth().selectable(choice == id, onClick = { choice = id }, role = Role.RadioButton).testTag("avatar-choice-$id")) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    StudentAvatar(id, size = 72.dp)
-                    Text(avatarName(id), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                    RadioButton(choice == id, onClick = null)
+
+    EntryBackdrop(com.ahmadmol.enmath.R.drawable.bg_companion_select) {
+        Column(
+            Modifier
+                .widthIn(max = 560.dp)
+                .fillMaxSize()
+                .testTag("screen-avatar-selection")
+                .align(Alignment.TopCenter)
+                .padding(horizontal = 20.dp, vertical = 16.dp)
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = tr("Choose your companion", "اختر رفيق رحلتك"),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = tr(
+                        "Pick your favorite character to encourage you across your learning journey",
+                        "اختر شخصيتك المفضلة لترافقك وتشاركك رحلة التعلم وتشجعك عند كل إنجاز"
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
+
+            // 2x2 Grid of the 4 characters: Sara, Lama, Omar, Waseem
+            val grid = listOf(
+                listOf("sara", "lama"),
+                listOf("omar", "waseem")
+            )
+
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                grid.forEach { rowIds ->
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        rowIds.forEach { id ->
+                            val selected = choice == id
+                            Surface(
+                                shape = RoundedCornerShape(18.dp),
+                                color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
+                                else MaterialTheme.colorScheme.surface.copy(alpha = 0.80f),
+                                border = androidx.compose.foundation.BorderStroke(
+                                    width = if (selected) 2.dp else 1.dp,
+                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                ),
+                                tonalElevation = if (selected) 4.dp else 1.dp,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(0.5f)
+                                    .selectable(selected, onClick = { choice = id }, role = Role.RadioButton)
+                                    .testTag("avatar-choice-$id")
+                            ) {
+                                Column(
+                                    Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Box(
+                                        Modifier.weight(1f).fillMaxWidth(),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        StudentAvatar(
+                                            id = id,
+                                            pose = if (selected) AvatarPose.WELCOME else AvatarPose.IDLE,
+                                            size = 90.dp,
+                                            motionEnabled = true
+                                        )
+                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(
+                                            text = avatarName(id),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            textAlign = TextAlign.Center
+                                        )
+                                        Text(
+                                            text = avatarSubtitle(id),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                    RadioButton(
+                                        selected = selected,
+                                        onClick = null,
+                                        modifier = Modifier.padding(top = 4.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // If user currently has legacy muadh selected, provide visible selection card
+                if (choice == "muadh" || data?.selectedAvatarId == "muadh") {
+                    val selected = choice == "muadh"
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f) else MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth().selectable(selected, onClick = { choice = "muadh" }, role = Role.RadioButton).testTag("avatar-choice-muadh")
+                    ) {
+                        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            StudentAvatar("muadh", AvatarPose.IDLE, 44.dp)
+                            Column(Modifier.weight(1f)) {
+                                Text(avatarName("muadh"), style = MaterialTheme.typography.titleSmall)
+                                Text(tr("Legacy Companion Preserved", "رفيق محفوظ من النسخة السابقة"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            RadioButton(selected, onClick = null)
+                        }
+                    }
+                }
+            }
+
+            if (reading == ModernRead.StorageError || error) {
+                Text(
+                    tr("The choice was not saved. Your previous data is preserved; restart before retrying.", "لم يُحفظ الاختيار. بياناتك السابقة محفوظة؛ أعد التشغيل قبل المحاولة."),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(vertical = 4.dp)
+                )
+            }
+
+            Column(
+                Modifier.fillMaxWidth().padding(top = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                PrimaryButton(
+                    tr("Save my companion", "احفظ رفيق الرحلة"),
+                    {
+                        val id = choice
+                        val result = if (scope != null && id != null) repository?.selectAvatar(scope, id) else ModernWrite.INVALID
+                        if (result in setOf(ModernWrite.SAVED, ModernWrite.ALREADY_SAVED)) done() else error = true
+                    },
+                    Modifier.testTag("avatar-save"),
+                    enabled = choice != null && data != null
+                )
+                TextButton(
+                    done,
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("avatar-later")
+                ) {
+                    Text(
+                        tr("Choose later", "سأختار لاحقًا"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
-        if (reading == ModernRead.StorageError || error) Text(tr("The choice was not saved. Your previous data is preserved; restart before retrying.", "لم يُحفظ الاختيار. بياناتك السابقة محفوظة؛ أعد التشغيل قبل المحاولة."), color = MaterialTheme.colorScheme.error)
-        PrimaryButton(tr("Save my companion", "احفظ رفيق الرحلة"), {
-            val id = choice; val result = if (scope != null && id != null) repository?.selectAvatar(scope, id) else ModernWrite.INVALID
-            if (result in setOf(ModernWrite.SAVED, ModernWrite.ALREADY_SAVED)) done() else error = true
-        }, Modifier.testTag("avatar-save"), enabled = choice != null && data != null)
-        TextButton(done, Modifier.heightIn(min = 48.dp).testTag("avatar-later")) { Text(tr("Choose later", "سأختار لاحقًا")) }
     }
 }
 
+@Composable
+fun ProfileSuccessScreen(
+    state: LearningState,
+    repository: ModernStudentRepository?,
+    onContinue: () -> Unit,
+    onChangeCompanion: () -> Unit
+) {
+    val reading = rememberModernStudent(state, repository)
+    val data = (reading as? ModernRead.Ready)?.data
+    val companionId = data?.selectedAvatarId
+    val studentName = studentFacingName(state.user)
+    val compName = companionId?.let { avatarName(it) } ?: tr("Your companion", "رفيقك")
+
+    EntryBackdrop(com.ahmadmol.enmath.R.drawable.bg_success) {
+        Column(
+            Modifier
+                .widthIn(max = 520.dp)
+                .fillMaxSize()
+                .testTag("screen-profile-success")
+                .align(Alignment.Center)
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Spacer(Modifier.height(16.dp))
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Surface(
+                    shape = androidx.compose.foundation.shape.CircleShape,
+                    color = androidx.compose.ui.graphics.Color(0xFF12D5C7).copy(alpha = 0.2f),
+                    border = androidx.compose.foundation.BorderStroke(2.dp, androidx.compose.ui.graphics.Color(0xFF12D5C7)),
+                    modifier = Modifier.size(76.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            tint = androidx.compose.ui.graphics.Color(0xFF12D5C7),
+                            modifier = Modifier.size(42.dp)
+                        )
+                    }
+                }
+
+                StudentAvatar(
+                    id = companionId,
+                    pose = AvatarPose.WELCOME,
+                    size = 140.dp,
+                    motionEnabled = true
+                )
+
+                Text(
+                    text = tr("Profile Created Successfully!", "تم إنشاء ملفك بنجاح!"),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                    color = androidx.compose.ui.graphics.Color(0xFFF7F8FF),
+                    textAlign = TextAlign.Center
+                )
+
+                Text(
+                    text = tr(
+                        "Welcome to EN.MATH, $studentName! Your profile and companion $compName are ready for your learning journey.",
+                        "أهلاً بك في EN.MATH يا $studentName! ملفك المحلي جاهز، ورفيقك $compName مستعد لمرافقتك في رحلتك التعليمية."
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = androidx.compose.ui.graphics.Color(0xFFB4C2D8),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 12.dp)
+                )
+            }
+
+            Column(
+                Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Button(
+                    onClick = onContinue,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 54.dp)
+                        .testTag("profile-success-continue"),
+                    shape = RoundedCornerShape(27.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color(0xFF12D5C7))
+                ) {
+                    Text(
+                        tr("Go to Home", "الانتقال إلى الرئيسية"),
+                        color = androidx.compose.ui.graphics.Color(0xFF090F24),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = onChangeCompanion,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("profile-success-change-avatar"),
+                    shape = RoundedCornerShape(24.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, androidx.compose.ui.graphics.Color(0xFFB4C2D8).copy(alpha = 0.5f))
+                ) {
+                    Text(
+                        tr("Change companion", "تغيير رفيق الرحلة"),
+                        color = androidx.compose.ui.graphics.Color(0xFFF7F8FF)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Suppress("UNUSED_PARAMETER")
 @Composable fun ModernProfileScreen(state: LearningState, repository: LocalDemoRepository?, gems: LocalGemsUiState,
     open: (String) -> Unit, logout: () -> Unit, language: (Language) -> Unit, theme: (ThemeMode) -> Unit) {
     val reading = rememberModernStudent(state, repository?.studentExperience)
@@ -91,45 +356,49 @@ import java.util.TimeZone
     val scope = StudentCatalog.scope(state)
     var confirm by remember { mutableStateOf(false) }
     var error by remember(scope) { mutableStateOf(false) }
-    Grade9Scaffold("screen-profile") {
-        item("identity") { StudentPanel(emphasized = true) {
-            StudentAvatar(data?.selectedAvatarId, AvatarPose.WELCOME, 104.dp)
-            Text(state.user?.name.orEmpty(), style = MaterialTheme.typography.headlineSmall)
-            Text(studentStageLabel(state.user?.studyStage))
-            Text(tr("Local profile · saved on this device", "ملف محلي · محفوظ على هذا الجهاز"))
-            OutlinedButton({ open(Routes.Avatar) }, Modifier.heightIn(min = 48.dp).testTag("profile-change-avatar")) { Text(tr("Change companion", "تغيير الشخصية")) }
-        } }
-        item("learning") { StudentPanel {
-            Text(tr("Your learning", "تعلّمك"), style = MaterialTheme.typography.titleLarge)
-            Text(data?.let { tr("${LearningStreak.current(it.events, System.currentTimeMillis(), it.zone)} consecutive learning days", "${LearningStreak.current(it.events, System.currentTimeMillis(), it.zone)} أيام تعلم متتالية") } ?: "—")
-            Text(gemBalanceText(gems, LocalGemsPolicy.owner(state.user), state.language) + " · " + tr("Gems", "جواهر"))
-            Text(tr("Unlimited energy · ∞", "طاقة غير محدودة · ∞"))
-            TextButton({ open(Routes.Progress) }, Modifier.heightIn(min = 48.dp)) { Text(tr("Learning statistics", "إحصاءات التعلم")) }
-        } }
-        item { StudyAction(tr("Learning days", "أيام الاستمرارية"), "", Icons.Rounded.LocalFireDepartment, "profile-streak") { open(Routes.Streak) } }
-        item { StudyAction(tr("My gems", "جواهري"), "", Icons.Rounded.Diamond, "profile-gems") { open("gems/wallet") } }
-        item { StudyAction(tr("Achievements and activity", "إنجازاتي ونشاطي"), "", Icons.Rounded.WorkspacePremium, "profile-activity") { open(Routes.Activity) } }
-        item { StudyAction(tr("My plan", "خطتي"), "", Icons.AutoMirrored.Rounded.EventNote, "profile-planner") { open("planner") } }
+    Grade9Scaffold("screen-profile", spacing = 6.dp) {
+        item("identity") {
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                StudentAvatar(data?.selectedAvatarId, AvatarPose.WELCOME, 68.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(studentFacingName(state.user), style = MaterialTheme.typography.titleLarge)
+                    Text(studentStageLabel(state.user?.studyStage), style = MaterialTheme.typography.bodySmall)
+                    Text(tr("Local profile", "ملف محلي"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton({ open(Routes.Avatar) }, Modifier.heightIn(min = 48.dp).testTag("profile-change-avatar"),
+                        contentPadding = PaddingValues(0.dp)) {
+                        Text(if (data?.selectedAvatarId == null) tr("Choose a companion", "اختر رفيقًا") else tr("Change companion", "تغيير الرفيق"))
+                    }
+                }
+            }
+        }
         item { StudyAction(tr("Notifications", "الإشعارات"), "", Icons.Rounded.Notifications, "profile-notifications") { open("notifications") } }
-        item { StudyAction(tr("More settings", "إعدادات إضافية"), tr("Reminders and notification preferences", "التذكيرات وتفضيلات الإشعارات"), Icons.Rounded.Settings, "profile-settings") { open("settings") } }
-        item("preferences") { StudentPanel {
-            Text(tr("Preferences", "تفضيلاتي"), style = MaterialTheme.typography.titleLarge)
-            OutlinedButton({ language(if (state.language == Language.Arabic) Language.English else Language.Arabic) }, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("profile-language")) { Text(tr("العربية", "English")) }
-            ThemeMode.entries.forEach { mode -> FilterChip(state.theme == mode, onClick = { theme(mode) }, label = {
-                Text(when(mode) { ThemeMode.System -> tr("Device theme", "مظهر الجهاز"); ThemeMode.Light -> tr("Light", "فاتح"); ThemeMode.Dark -> tr("Dark", "داكن") })
-            }) }
+        item { StudyAction(tr("More settings", "إعدادات إضافية"), "", Icons.Rounded.Settings, "profile-settings") { open("settings") } }
+        item("preferences") { Column(Modifier.padding(vertical = 6.dp)) {
+            Text(tr("Preferences", "تفضيلاتي"), style = MaterialTheme.typography.titleMedium)
+            TextButton({ language(if (state.language == Language.Arabic) Language.English else Language.Arabic) }, Modifier.heightIn(min = 48.dp).testTag("profile-language")) { Text(tr("العربية", "English")) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ThemeMode.entries.forEach { mode ->
+                    FilterChip(state.theme == mode, onClick = { theme(mode) }, label = {
+                        Text(when (mode) { ThemeMode.System -> tr("Device", "الجهاز"); ThemeMode.Light -> tr("Light", "فاتح"); ThemeMode.Dark -> tr("Dark", "داكن") })
+                    })
+                }
+            }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("Reduce motion", "تقليل الحركة"), Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    Text(tr("Reduce motion", "تقليل الحركة"))
+                    Text(tr("Limits character and effect movement", "تقليل حركة الشخصيات والمؤثرات"),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 Switch(data?.reducedMotion == true, onCheckedChange = { value -> if (scope != null) {
                     val result = repository?.studentExperience?.reducedMotion(scope, value)
                     error = result !in setOf(ModernWrite.SAVED, ModernWrite.ALREADY_SAVED)
                 } }, enabled = data != null, modifier = Modifier.testTag("profile-reduced-motion"))
             }
         } }
-        item { StudyAction(tr("Local profiles", "الملفات المحلية"), tr("Switch without deleting saved work", "بدّل الملف مع الاحتفاظ بأعمالك"), Icons.Rounded.ManageAccounts, "profile-switch-file") { confirm = true } }
-        item { StudyAction(tr("Privacy", "الخصوصية"), tr("Local storage and cloud status", "التخزين المحلي وحالة السحابة"), Icons.Rounded.PrivacyTip, "profile-privacy") { open("student/privacy") } }
+        item { StudyAction(tr("Switch profile or sign out", "تبديل الملف أو الخروج"), "", Icons.Rounded.ManageAccounts, "profile-switch-file") { confirm = true } }
+        item { StudyAction(tr("Privacy", "الخصوصية"), "", Icons.Rounded.PrivacyTip, "profile-privacy") { open("student/privacy") } }
         item { StudyAction(tr("Help", "المساعدة"), "", Icons.AutoMirrored.Rounded.HelpOutline, "profile-help") { open("student/help") } }
-        item { OutlinedButton({ confirm = true }, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("profile-logout")) { Text(tr("Sign out", "تسجيل الخروج")) } }
         if (error || reading == ModernRead.StorageError) item { Text(tr("Saved preferences need attention. Restart before retrying.", "تحتاج التفضيلات المحفوظة مراجعة. أعد التشغيل قبل المحاولة."), color = MaterialTheme.colorScheme.error) }
     }
     if (confirm) AlertDialog(onDismissRequest = { confirm = false }, title = { Text(tr("Switch local profile?", "تبديل الملف المحلي؟")) },
@@ -179,53 +448,51 @@ import java.util.TimeZone
     val g9 = rememberG9Study(state, repository?.grade9Study)
     val g9Data = (g9 as? G9StudyRead.Ready)?.data
     val attempts = StudentCatalog.attempts(state)
-    Grade9Scaffold(if (activity) "screen-learning-activity" else if (state.user?.studyStage == StudyStage.G9) "screen-progress-g9" else "screen-progress") {
-        item { StudentPanel(emphasized = true) {
-            StudentAvatar(data?.selectedAvatarId, if (activity) AvatarPose.CELEBRATING else AvatarPose.ENCOURAGING)
-            Text(if (activity) tr("Achievements and activity", "إنجازاتي ونشاطي") else tr("My learning progress", "تقدمي في التعلم"), style = MaterialTheme.typography.headlineSmall)
-            Text(tr("Evidence from your saved work. No curriculum-wide mastery percentage is inferred.", "أدلة من أعمالك المحفوظة. لا نستنتج منها نسبة إتقان للمنهج كاملًا."))
-            TextButton({ open(Routes.Streak) }, Modifier.heightIn(min = 48.dp)) { Text(tr("Learning days", "أيام التعلم")) }
-        } }
+    val tag = if (activity) "screen-learning-activity" else if (state.user?.studyStage == StudyStage.G9) "screen-progress-g9" else "screen-progress"
+    Grade9Scaffold(tag, spacing = 6.dp) {
+        item {
+            Text(if (activity) tr("Achievements and activity", "إنجازاتي ونشاطي") else tr("My learning progress", "تقدمي في التعلم"),
+                style = MaterialTheme.typography.titleLarge)
+        }
+        item { StudyAction(tr("Learning days", "أيام التعلم"), "", Icons.Rounded.LocalFireDepartment, "progress-streak") { open(Routes.Streak) } }
+        item {
+            com.ahmadmol.enmath.features.focus.FocusProgressSummaryCard(state, repository?.focusSessions, open)
+        }
         if (state.user?.studyStage == StudyStage.G9) {
-            item { Grade9EvidenceSection(state, repository?.grade9Study, open) }
-            item { Grade9NatureEvidenceSection(state, repository?.naturePractice, open) }
+            item { Grade9EvidenceSection(state, repository?.grade9Study, open, compact = !activity) }
+            item { Grade9NatureEvidenceSection(state, repository?.naturePractice, open, compact = !activity) }
             if (activity) g9Data?.attempts?.asReversed()?.forEach { attempt -> item("pilot:${attempt.record.commandId}") {
                 StudyAction(tr("Fractions practice", "تدريب الكسور"), planDate(attempt.record.timestamp) + " · ${attempt.record.correct}/${attempt.record.total}", Icons.Rounded.TaskAlt, "activity-${attempt.record.commandId}") { open("g9/result/${attempt.record.commandId}") }
             } }
         } else {
-            item { StudentPanel {
-                Text(tr("${attempts.size} saved practice attempts", "${attempts.size} محاولات تدريب محفوظة"))
-                Text(tr("${StudentCatalog.completed(state).size} demo lessons completed", "${StudentCatalog.completed(state).size} دروس تجريبية مكتملة"))
-            } }
+            item {
+                Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(tr("Saved attempts: ${attempts.size}", "المحاولات المحفوظة: ${attempts.size}"), style = MaterialTheme.typography.titleSmall)
+                    Text(tr("Demo lessons completed: ${StudentCatalog.completed(state).size}", "الدروس التجريبية المكتملة: ${StudentCatalog.completed(state).size}"),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             attempts.asReversed().forEach { attempt -> item("attempt:${attempt.commandId}") {
-                StudyAction(state.practiceSets.find { it.id == attempt.setId }?.title?.text().orEmpty(), "${attempt.correct}/${attempt.total} · ${planDate(attempt.timestamp)}", Icons.Rounded.TaskAlt, "activity-${attempt.commandId}") { open("practice/${attempt.setId}/result?attempt=${attempt.commandId}") }
+                StudyAction(StudentCatalog.catalog(StudyStage.BAC).sets.find { it.id == attempt.setId }?.title?.text().orEmpty(), "${attempt.correct}/${attempt.total} · ${planDate(attempt.timestamp)}", Icons.Rounded.TaskAlt, "activity-${attempt.commandId}") { open("practice/${attempt.setId}/result?attempt=${attempt.commandId}") }
             } }
         }
-        data?.results?.asReversed()?.forEach { result -> item("qa:${result.id}") {
-            StudyAction(tr("Internal QA session", "جلسة اختبار داخلي"), SourceCurricula.forStage(StudyStage.G9).research(result.lessonId)?.title.orEmpty(), Icons.Rounded.Science, "activity-qa-${result.id}") { open("qa/result/${result.id}") }
+        if (StudentContentManifest.allowsInternal(state, StudyStage.G9)) data?.results?.asReversed()?.forEach { result -> item("qa:${result.id}") {
+            StudyAction(tr("Saved attempt", "محاولة محفوظة"), SourceCurricula.forStage(StudyStage.G9).research(result.lessonId)?.title.orEmpty(), Icons.Rounded.Science, "activity-qa-${result.id}") { open("qa/result/${result.id}") }
         } }
         item { StudyAction(tr("Mistake review", "مراجعة الأخطاء"), "", Icons.Rounded.History, "progress-review") { open("review") } }
-        item { StudyAction(tr("Curriculum content coverage", "تغطية محتوى المنهج"), "", Icons.AutoMirrored.Rounded.MenuBook, "progress-coverage") { open("progress/coverage") } }
         item { StudyAction(tr("Wallet and rewards", "المحفظة والمكافآت"), "", Icons.Rounded.Diamond, "progress-gems") { open("gems/wallet") } }
         if (reading == ModernRead.StorageError) item { Text(tr("Activity storage is unavailable. Your previous records are preserved.", "تعذرت قراءة سجل النشاط. سجلاتك السابقة محفوظة."), color = MaterialTheme.colorScheme.error) }
     }
 }
 
 @Composable fun ModernTrainingHub(state: LearningState, open: (String) -> Unit) {
-    val context = LocalContext.current
-    val bank = remember(context) { OriginalDraftBank.loadQa(context) }
     Grade9Scaffold("screen-training") {
         item { Text(tr("Practice and review", "تدريب ومراجعة"), style = MaterialTheme.typography.headlineMedium) }
         if (state.user?.studyStage == StudyStage.G9) {
-            item { StudyAction(tr("Reduced fractions", "الكسور المختزلة"), tr("Original learning pilot", "تدريب تعليمي أصلي تجريبي"), Icons.Rounded.EditNote, "training-fractions") { open("g9/practice") } }
-            if (bank != null) {
-                item { Text(tr("Internal QA · 192 original draft questions · 0 scientifically approved", "اختبار داخلي · 192 سؤالًا أصليًا مسودة · 0 معتمد علميًا")) }
-                bank.mappings.forEach { mapping -> item(mapping.sourceId) {
-                    StudyAction(SourceCurricula.forStage(StudyStage.G9).research(mapping.sourceId)?.title.orEmpty(), tr("6 questions · teacher review pending", "6 أسئلة · اعتماد المعلم معلّق"), Icons.Rounded.Science, "training-${mapping.sourceId}") {
-                        open(if (mapping.sourceId == Grade9NatureLesson.LESSON_ID) NaturePracticeGrader.ROUTE else "qa/practice/${mapping.sourceId}")
-                    }
-                } }
+            if (StudentContentManifest.allowsGrade9Activity(state, Grade9Pilot.lessonId)) {
+                item { StudyAction(tr("Reduced fractions", "الكسور المختزلة"), tr("Practice available", "تدريب متاح"), Icons.Rounded.EditNote, "training-fractions") { open("g9/practice") } }
             }
+            item { Text(tr("Other practice is not available yet.", "بقية التدريبات غير متاحة بعد.")) }
         } else state.practiceSets.forEach { set -> item(set.id) {
             val questions = BacDemoExerciseSource(state).forSet(set.id)
             StudyAction(set.title.text(), tr("${questions.size} preserved demo questions", "${questions.size} أسئلة تجريبية محفوظة"), Icons.Rounded.EditNote, "training-${set.id}") { open("practice/${set.id}") }
@@ -244,7 +511,8 @@ import java.util.TimeZone
             }
             "help" -> {
                 Text(tr("How to study", "كيف أتعلم؟"), style = MaterialTheme.typography.headlineMedium)
-                Text(tr("Choose a book and unit on Home to jump along your journey. Tap a lesson for its reference and available activities. Use Tools for your plan, files, solver and practice.", "اختر الكتاب والوحدة في الرئيسية للانتقال في رحلتك. اضغط الدرس لعرض مرجعه وأنشطته المتاحة. افتح الأدوات للخطة والملفات والحل والتدريبات."))
+                Text(tr("Open Sections and units on Home, then tap a station. Tools open the solver, graph, focus timer and library.", "من الرئيسية افتح «الأقسام والوحدات»، ثم اضغط المحطة. الأدوات تفتح الحل والرسم ومؤقت التركيز والمكتبة."))
+                Text(tr("Checking off a study goal does not award gems and does not prove mastery. Gems follow saved practice rules only.", "تعليم الهدف في خطتك لا يمنح جواهر ولا يثبت الإتقان. الجواهر تتبع قواعد التدريب المحفوظ فقط."))
                 Text(tr("Practice saves your answers before showing success. If a save fails, restart before retrying; your previous records remain preserved.", "يحفظ التدريب إجاباتك قبل تأكيد النجاح. إذا فشل الحفظ فأعد التشغيل قبل المحاولة؛ السجلات السابقة محفوظة."))
             }
             else -> {

@@ -66,11 +66,12 @@ class AppViewModel(val repository: LearningRepository, context: Context? = null)
 
     private fun record(owner: String?, command: String, lesson: String? = null, payload: String = command,
         transform: (ProductState) -> ProductState): Boolean {
-        if (!LearningRules.acceptsCommand(state.value, owner)) return false
-        val scope = com.ahmadmol.enmath.core.data.StudentCatalog.scope(state.value)
-        if (scope == null) return repository.recordLearning(owner, command, lesson, transform)
-        val ref = lesson?.let { com.ahmadmol.enmath.core.data.StudentCatalog.ref(state.value, it) ?: return false }
-        if (command in state.value.product.learningCommands && command !in state.value.product.commandReceipts)
+        val current = state.value
+        if (!LearningRules.acceptsCommand(current, owner)) return false
+        val scope = com.ahmadmol.enmath.core.data.StudentCatalog.scope(current)
+        if (scope == null) return current.user?.localId == null && repository.recordLearning(owner, command, lesson, transform)
+        val ref = lesson?.let { com.ahmadmol.enmath.core.data.StudentCatalog.ref(current, it) ?: return false }
+        if (command in current.product.learningCommands && command !in current.product.commandReceipts)
             return repository.recordLearning(owner, command, lesson, transform)
         return repository.recordCommand(scope, ref, command, payload, transform)
     }
@@ -118,12 +119,15 @@ class AppViewModel(val repository: LearningRepository, context: Context? = null)
     }
 
     fun openLesson(id: String, startedBy: String? = LearningRules.sessionOwner(state.value)): Boolean {
-        if (state.value.user?.type != AccountType.Teacher && !LearningRules.acceptsCommand(state.value, startedBy)) return false
-        if (state.value.lesson(id) == null) return false
+        val current = state.value
+        if (current.user?.type != AccountType.Teacher && !LearningRules.acceptsCommand(current, startedBy)) return false
+        if (current.lesson(id) == null) return false
         return safely {
-            val scope = com.ahmadmol.enmath.core.data.StudentCatalog.scope(state.value)
-            if (scope == null) { repository.openLesson(id); true }
-            else com.ahmadmol.enmath.core.data.StudentCatalog.ref(state.value, id)?.let { repository.openScoped(scope, it) } == true
+            val scope = com.ahmadmol.enmath.core.data.StudentCatalog.scope(current)
+            if (scope == null) {
+                if (current.user?.localId != null || state.value !== current) false
+                else { repository.openLesson(id); true }
+            } else com.ahmadmol.enmath.core.data.StudentCatalog.ref(current, id)?.let { repository.openScoped(scope, it) } == true
         }
     }
 
@@ -132,10 +136,14 @@ class AppViewModel(val repository: LearningRepository, context: Context? = null)
     fun language(value: Language) { safely { repository.setLanguage(value); true } }
 
     fun product(startedBy: String? = LearningRules.sessionOwner(state.value), change: (ProductState) -> ProductState): Boolean {
-        if (state.value.user?.type != AccountType.Teacher && !LearningRules.acceptsCommand(state.value, startedBy)) return false
+        val current = state.value
+        if (current.user?.type != AccountType.Teacher && !LearningRules.acceptsCommand(current, startedBy)) return false
         return safely {
-            val scope = com.ahmadmol.enmath.core.data.StudentCatalog.scope(state.value)
-            if (scope == null) { repository.changeProduct(change); true } else repository.changeScoped(scope, change)
+            val scope = com.ahmadmol.enmath.core.data.StudentCatalog.scope(current)
+            if (scope == null) {
+                if (current.user?.localId != null || state.value !== current) false
+                else { repository.changeProduct(change); true }
+            } else repository.changeScoped(scope, change)
         }
     }
 

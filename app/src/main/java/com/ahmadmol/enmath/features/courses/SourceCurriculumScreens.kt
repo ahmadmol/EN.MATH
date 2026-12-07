@@ -8,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.automirrored.outlined.FactCheck
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -22,56 +23,88 @@ import androidx.compose.ui.unit.sp
 import com.ahmadmol.enmath.core.data.*
 import com.ahmadmol.enmath.core.design.*
 import com.ahmadmol.enmath.core.model.*
+import com.ahmadmol.enmath.features.student.Grade9Scaffold
+import com.ahmadmol.enmath.features.student.StudyAction
 
 @Composable private fun sourceAccent() = if (LocalStudyStage.current == StudyStage.G9) MaterialTheme.colorScheme.primary else Color(0xFF0066FF)
 
-@Composable fun SourceStudyScreen(stage: StudyStage, open: (String) -> Unit) {
+@Composable fun SourceStudyScreen(stage: StudyStage, open: (String) -> Unit, showDemo: Boolean = false) {
     val catalog = SourceCurricula.forStage(stage)
-    ScreenPage(Modifier.testTag(if (stage == StudyStage.G9) "screen-study-g9" else "screen-study")) {
-        StageHero(stage, tr("Choose your path", "اختر مسارك"),
-            if (stage == StudyStage.G9) tr("Algebra and geometry", "رحلة الجبر والهندسة") else tr("Two books, one curriculum", "كتابان ومسار دراسي واحد"))
-        catalog.books.forEach { book ->
-            SourceItemCard(book.title, tr("${book.units.size} units · ${book.researches.size} lesson references · ${book.edition}",
-                "${book.units.size} وحدات · ${book.researches.size} درسًا · ${book.edition}"),
-                Modifier.testTag("catalog-book-${if (stage == StudyStage.BAC) BacSourceCatalog.book(book.id)?.existingBookId else book.id}")) { open(book.route) }
+    if (stage == StudyStage.G9) {
+        Grade9CurriculumHub(catalog, open)
+        return
+    }
+    Grade9Scaffold("screen-study", spacing = 6.dp) {
+        item {
+            Text(tr("Curriculum", "المنهج الدراسي"), style = MaterialTheme.typography.titleLarge)
+            Text(tr("${catalog.units.size} units · ${catalog.researches.size} references", "${catalog.units.size} وحدات · ${catalog.researches.size} مرجعًا"),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        SourceMetrics(listOf("${catalog.units.size}" to tr("Units", "وحدات"), "${catalog.researches.size}" to tr("Lesson references", "دروس مفهرسة"),
-            "${catalog.reviewed}" to tr("Reviewed lessons", "دروس معتمدة")))
-        SourceStatusNotice(stage)
-        Button(
-            onClick = { open("planner") },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("g9-open-plan"),
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = sourceAccent())
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(Icons.Outlined.Schedule, null, modifier = Modifier.size(20.dp))
-                Text(tr("My study plan", "خطتي الدراسية"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        catalog.books.forEachIndexed { index, book ->
+            item(book.id) {
+                val title = if (stage == StudyStage.G9) book.title
+                    else if (index == 0) tr("Mathematics · Part 1", "الرياضيات · الجزء الأول")
+                    else tr("Mathematics · Part 2", "الرياضيات · الجزء الثاني")
+                val id = if (stage == StudyStage.BAC) BacSourceCatalog.book(book.id)?.existingBookId else book.id
+                StudyAction(title, tr("${book.units.size} units · ${book.researches.size} references · ${book.edition}",
+                    "${book.units.size} وحدات · ${book.researches.size} مرجعًا · ${book.edition}"),
+                    Icons.AutoMirrored.Outlined.MenuBook, "catalog-book-$id") { open(book.route) }
             }
         }
-        OutlinedButton(
-            onClick = { open("study/review/all") },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
-            shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.5.dp, sourceAccent()),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = sourceAccent())
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(Icons.AutoMirrored.Outlined.FactCheck, null, modifier = Modifier.size(20.dp))
-                Text(tr("Review and exam preparation", "المراجعة والاستعداد للامتحان"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            }
-        }
-        if (stage == StudyStage.BAC) {
+        item { StudyAction(tr("My study plan", "خطتي الدراسية"), "", Icons.Outlined.Schedule, "g9-open-plan") { open("planner") } }
+        item { StudyAction(tr("Exam review", "مراجعة الامتحان"), "", Icons.AutoMirrored.Outlined.FactCheck, "catalog-exam-review") { open("study/review/all") } }
+        if (showDemo) {
             val demoLessons = DemoContent.preservedLessonCount
-            SourceItemCard(tr("Demo learning · separate progress", "التجربة التعليمية · تقدم مستقل"),
-            tr("$demoLessons preserved demo lessons; not the 63 source lessons", "$demoLessons درسًا تجريبيًا محفوظًا؛ مستقلة عن دروس المصدر الـ63"), Modifier.testTag("bac-legacy-lessons"), Icons.Outlined.Science) { open("study/demo") }
+            item { StudyAction(tr("Demo lessons", "دروس تجريبية"), tr("$demoLessons lessons · separate progress", "$demoLessons درسًا · تقدم مستقل"),
+                Icons.Outlined.Science, "bac-legacy-lessons") { open("study/demo") } }
         }
+    }
+}
+
+@Composable private fun Grade9CurriculumHub(catalog: SourceCurriculum, open: (String) -> Unit) {
+    Grade9Scaffold("screen-study-g9", spacing = 10.dp) {
+        item {
+            Text(tr("Curriculum", "المنهج"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(
+                tr("${catalog.units.size} units · ${catalog.researches.size} references", "${catalog.units.size} وحدات · ${catalog.researches.size} مرجعًا"),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        catalog.books.forEach { book ->
+            item(book.id) {
+                val edition = ltrIsolate(book.edition)
+                StudyAction(
+                    book.title,
+                    tr("${book.units.size} units · ${book.researches.size} lessons · $edition", "${book.units.size} وحدات · ${book.researches.size} درسًا · $edition"),
+                    if (book.id == "G9-ALG") Icons.Outlined.Calculate else Icons.Outlined.SquareFoot,
+                    "catalog-book-${book.id}",
+                ) { open(book.route) }
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                StudyAction(tr("My study plan", "خطتي الدراسية"), "", Icons.Outlined.Schedule, "g9-open-plan") { open("planner") }
+                StudyAction(tr("Exam review", "مراجعة الامتحان"), "", Icons.AutoMirrored.Outlined.FactCheck, "catalog-exam-review") { open("study/review/all") }
+            }
+        }
+    }
+}
+
+private fun g9UnitIcon(bookId: String, order: Int) = when (bookId) {
+    "G9-GEO" -> when (order) {
+        1 -> Icons.Outlined.ChangeHistory
+        2 -> Icons.Outlined.Timeline
+        3 -> Icons.Outlined.Hexagon
+        else -> Icons.Outlined.Category
+    }
+    else -> when (order) {
+        1 -> Icons.Outlined.Pin
+        2 -> Icons.Outlined.Functions
+        3 -> Icons.Outlined.AccountTree
+        4 -> Icons.Outlined.AccountTree
+        5 -> Icons.Outlined.ShowChart
+        else -> Icons.Outlined.QueryStats
     }
 }
 
@@ -83,7 +116,7 @@ import com.ahmadmol.enmath.core.model.*
     val saved = remember(scope, change) { scope?.let { (workspace?.read(it) as? SourceWorkspaceRead.Ready)?.workspace } }
     ScreenPage(Modifier.testTag(if (stage == StudyStage.G9) "screen-book-g9" else "screen-book")) {
         if (book == null) { CatalogUnavailable(); return@ScreenPage }
-        StageHero(stage, book.title, tr("${book.units.size} units · ${book.researches.size} lessons", "${book.units.size} وحدات · ${book.researches.size} درسًا"))
+        StageHero(stage, book.title, tr("${book.units.size} units · ${book.researches.size} lessons", "${book.units.size} وحدات · ${book.researches.size} درسًا"), compact = stage == StudyStage.G9)
         saved?.lastVisitedByBook?.get(book.id)?.let(catalog::research)?.let { last ->
             OutlinedButton({ open(last.route) }, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("book-continue-${book.id}")) {
                 Text(tr("Continue this reference: ${last.title}", "تابع مرجع هذا الدرس: ${last.title}"))
@@ -91,12 +124,16 @@ import com.ahmadmol.enmath.core.model.*
         }
         SectionTitle(tr("Book units", "وحدات الكتاب"))
         book.units.forEach { unit ->
-            SourceItemCard("${unit.order}. ${unit.title}", tr("${unit.researches.size} lessons", "${unit.researches.size} دروس"), Modifier.testTag("book-topic-${unit.id}")) { open(unit.route) }
+            SourceItemCard("${unit.order}. ${unit.title}", tr("${unit.researches.size} lessons", "${unit.researches.size} دروس"), Modifier.testTag("book-topic-${unit.id}"), g9UnitIcon(book.id, unit.order)) { open(unit.route) }
         }
         var details by remember(id) { mutableStateOf(false) }
         TextButton({ details = !details }, Modifier.heightIn(min = 48.dp)) { Text(tr("Source details", "تفاصيل المرجع")) }
-        if (details) { SourceStatusNotice(stage); Text(tr("Source edition ${book.edition} · ${book.pages} PDF pages", "طبعة المصدر ${book.edition} · ${book.pages} صفحة PDF")) }
-        OutlinedButton(
+        if (details) {
+            SourceStatusNotice(stage)
+            val edition = ltrIsolate(book.edition)
+            Text(tr("Source edition $edition · ${book.pages} PDF pages", "طبعة المصدر $edition · ${book.pages} صفحة PDF"))
+        }
+        if (stage != StudyStage.G9) OutlinedButton(
             onClick = { open("study/review/${book.id}") },
             modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
             shape = RoundedCornerShape(16.dp),
@@ -108,7 +145,7 @@ import com.ahmadmol.enmath.core.model.*
                 Text(tr("Book review availability", "حالة مراجعة الكتاب"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
-        OutlinedButton(
+        if (stage != StudyStage.G9) OutlinedButton(
             onClick = { open("progress/book/${book.id}") },
             modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
             shape = RoundedCornerShape(16.dp),
@@ -131,7 +168,7 @@ import com.ahmadmol.enmath.core.model.*
         SectionTitle(tr("${unit.researches.size} lessons", "${unit.researches.size} دروس"))
         unit.researches.forEach { research ->
             SourceItemCard("${research.order}. ${research.title}",
-                if (stage == StudyStage.G9 && research.id == Grade9Pilot.lessonId) tr("Original learning pilot available", "درس أصلي تجريبي متاح") else tr("Reference and available activities", "المرجع والأنشطة المتاحة"),
+                if (stage == StudyStage.G9) tr("Lesson reference", "مرجع الدرس") else tr("Reference and available activities", "المرجع والأنشطة المتاحة"),
                 Modifier.testTag("topic-lesson-${research.id}")) { open(research.route) }
         }
         var details by remember(id) { mutableStateOf(false) }
@@ -170,13 +207,12 @@ import com.ahmadmol.enmath.core.model.*
     val saved = (reading as? SourceWorkspaceRead.Ready)?.workspace?.savedIds?.contains(id) == true
     var result by remember(id, scope) { mutableStateOf<PlanWrite?>(null) }
     var details by remember(id) { mutableStateOf(false) }
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val bank = remember(context, catalog?.stage) { if (catalog?.stage == StudyStage.G9) OriginalDraftBank.loadQa(context) else null }
     LaunchedEffect(scope, id) { if (scope != null && research != null) result = workspace?.visit(scope, research.ref)?.takeIf { it !in setOf(PlanWrite.SAVED, PlanWrite.ALREADY_SAVED) } }
     ScreenPage(Modifier.testTag(if (catalog?.stage == StudyStage.G9) "screen-lesson-g9" else "screen-lesson")) {
         if (catalog == null || research == null) { CatalogUnavailable(); return@ScreenPage }
         val unit = requireNotNull(catalog.unit(research.unitId)); val book = requireNotNull(catalog.book(unit.bookId))
         StageHero(catalog.stage, research.title, "${book.title} · ${unit.title}")
+        Text(tr("Indexed reference", "مرجع مفهرس"), style = MaterialTheme.typography.labelLarge)
         StudentAvatar(pose = AvatarPose.ENCOURAGING)
         StudentPanel {
             Text(tr("Learning goal", "هدف التعلم"), style = MaterialTheme.typography.titleLarge)
@@ -184,11 +220,7 @@ import com.ahmadmol.enmath.core.model.*
             MathProse(objective.ifBlank { tr("Explore this lesson's reference and related activities.", "استكشف مرجع هذا الدرس والأنشطة المرتبطة به.") })
             Text(tr("Explanations and worked examples will appear after content review. You can save the reference and plan a learning goal now.", "ستظهر الشروحات والأمثلة المحلولة بعد مراجعة المحتوى. يمكنك الآن حفظ المرجع والتخطيط لهدف تعلم."))
         }
-        bank?.mappings?.find { it.sourceId == id }?.let {
-            PrimaryButton(tr("Internal QA practice · 6 draft questions", "تدريب اختبار داخلي · 6 أسئلة مسودة"),
-                { open(if (id == Grade9NatureLesson.LESSON_ID) NaturePracticeGrader.ROUTE else "qa/practice/$id") }, Modifier.testTag("source-qa-practice"))
-        }
-        if (catalog.stage == StudyStage.BAC) BacSourceCatalog.relatedLegacy(id).forEach { demo ->
+        if (StudentContentManifest.allowsInternal(state, StudyStage.BAC)) BacSourceCatalog.relatedLegacy(id).forEach { demo ->
             SourceItemCard(demo.title.text(), tr("Related demo · separate completion", "تجربة ذات صلة · إكمال مستقل"), Modifier.testTag("bac-related-${demo.id}"), Icons.Outlined.Science) { open("lesson/${demo.id}") }
         }
         if (catalog.stage == StudyStage.G9) G9SourceCatalog.lesson(id)?.let { lesson -> G9SourceCatalog.visibleElements(lesson.ref).forEach { ReviewedBookElementCard(it) } }
@@ -241,7 +273,7 @@ import com.ahmadmol.enmath.core.model.*
         StageHero(catalog.stage, tr("My learning evidence", "أدلة تعلّمي"), tr("Indexing, reviewed content and learning are measured separately", "الفهرسة واعتماد المحتوى والتعلّم مؤشرات مستقلة"))
         SourceMetrics(listOf("${catalog.units.size}" to tr("Indexed units", "وحدات مفهرسة"), "${catalog.researches.size}" to tr("Lesson references", "دروس مفهرسة"),
             "${catalog.reviewed}/${catalog.researches.size}" to tr("Published learning", "محتوى معتمد")))
-        if (catalog.stage == StudyStage.G9) Text(tr("One original pilot is available separately. The source catalog's reviewed-textbook coverage is still 0/32.",
+        if (StudentContentManifest.allowsGrade9Activity(state, Grade9Pilot.lessonId)) Text(tr("One original pilot is available separately. The source catalog's reviewed-textbook coverage is still 0/32.",
             "يتوفر درس أصلي تجريبي بصورة مستقلة. تغطية الكتاب المعتمدة في فهرس المصدر ما زالت 0/32."))
         SourcePendingCard(if (catalog.stage == StudyStage.G9) tr("Textbook corpus under preparation", "محتوى الكتاب قيد الإعداد") else tr("Learning evidence is not available yet", "لم تتوفر أدلة تعلّم للمصدر بعد"),
             tr("Browsing all pages is not mastery. Your source references and goals stay saved independently.", "تصفح الصفحات لا يثبت الإتقان. تبقى مراجع المصدر والأهداف محفوظة بصورة مستقلة."))
@@ -254,12 +286,12 @@ import com.ahmadmol.enmath.core.model.*
         }
         com.ahmadmol.enmath.features.planner.PlanSummary(state, planner, open)
         if (catalog.stage == StudyStage.BAC) {
-            SectionTitle(tr("Demo learning · independent evidence", "التعلّم التجريبي · أدلة مستقلة"))
+            if (state.books.isNotEmpty()) SectionTitle(tr("Demo learning · independent evidence", "التعلّم التجريبي · أدلة مستقلة"))
             state.books.forEach { book -> SourceItemCard(book.title.text(),
                 tr("${book.lessons.count { it.id in StudentCatalog.completed(state) }}/${book.lessons.size} demo lessons completed", "${book.lessons.count { it.id in StudentCatalog.completed(state) }}/${book.lessons.size} درسًا تجريبيًا مكتملًا"),
                 icon = Icons.Outlined.Science) { open("demo/book/${book.id}") } }
             StudentCatalog.attempts(state).asReversed().forEach { attempt -> SourceItemCard(
-                state.practiceSets.find { it.id == attempt.setId }?.title?.text().orEmpty(),
+                StudentCatalog.catalog(StudyStage.BAC).sets.find { it.id == attempt.setId }?.title?.text().orEmpty(),
                 tr("${attempt.correct}/${attempt.total} correct · ${attempt.seconds}s", "${attempt.correct}/${attempt.total} صحيحة · ${attempt.seconds} ثانية"),
                 icon = Icons.AutoMirrored.Outlined.FactCheck) { open("practice/${attempt.setId}/result?attempt=${attempt.commandId}") } }
         }
@@ -294,8 +326,20 @@ import com.ahmadmol.enmath.core.model.*
     val dark = isDarkTheme()
     ScreenPage(Modifier.testTag("screen-source-review")) {
         if (catalog == null || (id != "all" && catalog.book(id) == null && catalog.unit(id) == null)) { CatalogUnavailable(); return@ScreenPage }
-        StageHero(catalog.stage, if (laws) tr("Laws and proofs", "القوانين والبراهين") else tr("Review and exam preparation", "المراجعة والاستعداد للامتحان"),
-            catalog.book(id)?.title ?: catalog.unit(id)?.title ?: tr("Your stage's source index", "فهرس مصدر مرحلتك"))
+        StageHero(catalog.stage, if (laws) tr("Laws and proofs", "القوانين والبراهين") else tr("Review and exam preparation", "المراجعة والاستعداد"),
+            catalog.book(id)?.title ?: catalog.unit(id)?.title ?: tr("Your stage's source index", "فهرس مصدر مرحلتك"),
+            compact = catalog.stage == StudyStage.G9)
+        if (catalog.stage == StudyStage.G9 && !laws && catalog.reviewed == 0) {
+            SourcePendingCard(tr("No approved review is published yet", "لا توجد مراجعة معتمدة بعد"),
+                tr("Return to the curriculum, or open mistakes you actually saved.", "ارجع إلى المنهج، أو افتح الأخطاء التي حفظتها فعلًا."))
+            OutlinedButton({ open("study") }, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("review-back-curriculum")) {
+                Text(tr("Back to curriculum", "رجوع إلى المنهج"))
+            }
+            OutlinedButton({ open("review") }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(tr("Saved mistakes", "الأخطاء المحفوظة"))
+            }
+            return@ScreenPage
+        }
         SourcePendingCard(tr("Reviewed material is required", "بانتظار المحتوى المعتمد"),
             if (laws) tr("Verified laws, conditions and proofs will appear with their source references after review.", "تظهر القوانين وشروطها والبراهين بمراجعها المصدرية بعد تدقيقها.")
             else tr("No approved source exam is published. You can browse references, set review goals and revisit actual saved mistakes.", "لم يُنشر نموذج امتحاني معتمد للمصدر بعد. يمكنك تصفح المراجع ووضع أهداف مراجعة والرجوع إلى الأخطاء المحفوظة فعليًا."))
@@ -405,6 +449,5 @@ import com.ahmadmol.enmath.core.model.*
     if (read == SourceWorkspaceRead.StorageError) Text(tr("Saved references could not be read. Previous data is preserved.", "تعذّر قراءة المراجع المحفوظة. البيانات السابقة محفوظة."))
     else if (ids.isEmpty()) Text(tr("Save a research from its details to find it here.", "احفظ درسًا من صفحة تفاصيله ليظهر هنا."))
     ids.mapNotNull { catalog?.research(it) }.forEach { research -> SourceItemCard(research.title,
-        if (catalog?.stage == StudyStage.G9 && research.id == Grade9Pilot.lessonId) tr("Saved reference · original pilot available", "مرجع محفوظ · درس أصلي تجريبي متاح") else
-            tr("Saved reference · content pending review", "مرجع محفوظ · المحتوى قيد المراجعة"), Modifier.testTag("source-saved-${research.id}")) { open(research.route) } }
+        tr("Saved reference", "مرجع محفوظ"), Modifier.testTag("source-saved-${research.id}")) { open(research.route) } }
 }

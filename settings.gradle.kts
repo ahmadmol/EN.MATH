@@ -12,3 +12,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "EN.MATH"
 include(":app")
+include(":macrobenchmark")

@@ -17,7 +17,8 @@ sealed interface SourceWorkspaceRead {
 
 /** Additive browsing/bookmark store; never touches learner, planner, teacher or wallet documents. */
 class SourceWorkspaceRepository internal constructor(private val preferences: (String) -> SharedPreferences,
-    private val current: () -> LearningState) {
+    session: StudentSession? = null, private val current: () -> LearningState) {
+    private val writes = session ?: StudentSession(current)
     private val changed = MutableStateFlow(0L)
     val changes: StateFlow<Long> = changed
     private val poisoned = mutableSetOf<String>()
@@ -71,7 +72,9 @@ class SourceWorkspaceRepository internal constructor(private val preferences: (S
             doc.put("visitedByBook", JSONObject().apply { next.lastVisitedByBook.forEach { (book, id) -> put(book, encode(id)) } })
             if (!StudentCatalog.accepts(current(), scope)) return PlanWrite.OWNER_CHANGED
             val key = key(scope)
-            if (!runCatching { preferences(key).edit().putString("workspace", doc.toString()).commit() }.getOrDefault(false)) {
+            val committed = writes.commit(scope) { preferences(key).edit().putString("workspace", doc.toString()) }
+                ?: return PlanWrite.OWNER_CHANGED
+            if (!committed) {
                 poisoned += key; changed.value += 1; PlanWrite.STORAGE_ERROR
             } else { changed.value += 1; PlanWrite.SAVED }
         } catch (_: Exception) { PlanWrite.STORAGE_ERROR }

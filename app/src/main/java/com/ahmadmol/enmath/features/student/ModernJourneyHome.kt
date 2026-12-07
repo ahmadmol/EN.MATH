@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.rounded.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -18,10 +19,11 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -43,6 +45,7 @@ import com.ahmadmol.enmath.features.planner.PlanSummary
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 @Composable fun rememberModernStudent(state: LearningState, repository: ModernStudentRepository?): ModernRead? {
     val scope = StudentCatalog.scope(state)
@@ -54,7 +57,12 @@ import kotlinx.coroutines.launch
 @Composable fun ModernJourneyHome(state: LearningState, open: (String) -> Unit,
     gems: LocalGemsUiState, repository: LocalDemoRepository?) {
     val catalog = SourceCurricula.forState(state) ?: return
+    val g9Home = catalog.stage == StudyStage.G9
+    val pathHeaders = if (g9Home) 3 else JourneyLayout.headerCount
     val scope = StudentCatalog.scope(state)
+    val stationIndices = remember(catalog) {
+        catalog.researches.mapIndexed { index, research -> research.id to index }.toMap()
+    }
     val store = repository?.studentExperience
     val read = rememberModernStudent(state, store)
     val student = (read as? ModernRead.Ready)?.data
@@ -71,6 +79,7 @@ import kotlinx.coroutines.launch
     val energy = remember { StudentEnergy() }
     val bank = remember(context) { OriginalDraftBank.loadQa(context) }
     val list = key(scope?.ownerId) { rememberLazyListState() }
+    val reduce = LocalReducedMotion.current || student?.reducedMotion == true
     val jobs = rememberCoroutineScope()
     var picker by rememberSaveable(scope?.ownerId) { mutableStateOf(false) }
     var selectedBook by rememberSaveable(scope?.ownerId) { mutableStateOf(catalog.books.first().id) }
@@ -84,139 +93,266 @@ import kotlinx.coroutines.launch
         if (!restored && student != null) {
             restored = true
             student.resumeLesson?.let { id ->
-                val unit = catalog.research(id)?.unitId
-                val base = unit?.let { JourneyLayout.unitIndex(catalog, it) }
-                val offset = catalog.unit(unit.orEmpty())?.researches?.indexOfFirst { it.id == id }
-                if (base != null && offset != null && offset >= 0) list.scrollToItem(base + 1 + offset)
+                JourneyLayout.stationIndex(catalog, id, pathHeaders)?.let { list.scrollToItem(it) }
             }
         }
     }
     LaunchedEffect(scope, list) {
         if (scope != null && store != null) snapshotFlow {
-            list.layoutInfo.visibleItemsInfo.firstNotNullOfOrNull { item ->
+            if (!restored || list.isScrollInProgress) null
+            else if (list.firstVisibleItemIndex < pathHeaders) null
+            else list.layoutInfo.visibleItemsInfo.firstNotNullOfOrNull { item ->
                 (item.key as? String)?.takeIf { it.startsWith("station:") }?.removePrefix("station:")
             }
         }.filterNotNull().distinctUntilChanged().collect { id ->
             if (store.rememberStation(scope, id) !in setOf(ModernWrite.SAVED, ModernWrite.ALREADY_SAVED)) saveError = true
         }
     }
+    val visibleStationKeys by remember(list) {
+        derivedStateOf {
+            list.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? String }
+                .filter { it.startsWith("station:") }.toHashSet()
+        }
+    }
+    val fractionsAvailable = StudentContentManifest.allowsGrade9Activity(state, Grade9Pilot.lessonId)
+    val natureAvailable = StudentContentManifest.allowsGrade9Activity(state, Grade9NatureLesson.LESSON_ID)
     val completed = if (catalog.stage == StudyStage.G9) g9?.attempts?.size else StudentCatalog.attempts(state).size
-    val qaCompleted = student?.results?.size
     val nextRoute = when {
-        catalog.stage == StudyStage.G9 && nature?.draft != null && bank != null -> NaturePracticeGrader.ROUTE
-        catalog.stage == StudyStage.G9 && g9?.draft != null -> "g9/practice"
-        catalog.stage == StudyStage.G9 -> "lesson/${Grade9Pilot.lessonId}"
+        natureAvailable && nature?.draft != null && bank != null -> NaturePracticeGrader.ROUTE
+        fractionsAvailable && g9?.draft != null -> "g9/practice"
+        fractionsAvailable -> "lesson/${Grade9Pilot.lessonId}"
+        !state.internalContentEnabled -> Routes.Study
         else -> catalog.research(workspace?.visitedId.orEmpty())?.route ?: catalog.researches.first().route
     }
+    val currentResearch = catalog.research(
+        when {
+            catalog.stage != StudyStage.G9 -> workspace?.visitedId.orEmpty()
+            nextRoute == NaturePracticeGrader.ROUTE -> Grade9NatureLesson.LESSON_ID
+            fractionsAvailable -> Grade9Pilot.lessonId
+            else -> workspace?.visitedId.orEmpty()
+        }
+    ) ?: catalog.researches.first()
+    fun jumpTo(index: Int) {
+        jobs.launch {
+            if (reduce || abs(index - list.firstVisibleItemIndex) > 12) list.scrollToItem(index)
+            else list.animateScrollToItem(index)
+        }
+    }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(Modifier.widthIn(max = StudentExperienceTokens.contentWidth).fillMaxSize().testTag("screen-home"),
-            state = list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(
+            Modifier.widthIn(max = StudentExperienceTokens.contentWidth).fillMaxSize()
+                .absolutePadding(left = 68.dp)
+                .testTag("screen-home"),
+            state = list,
+            contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 12.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             item("status") {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatusChip(studentStageLabel(catalog.stage)) { open(Routes.Study) }
-                    StatusChip(student?.let { "${LearningStreak.current(it.events, System.currentTimeMillis(), it.zone)}" } ?: "—", Icons.Rounded.LocalFireDepartment, "home-streak") { open(Routes.Streak) }
-                    StatusChip(gemBalanceText(gems, LocalGemsPolicy.owner(state.user), state.language), Icons.Rounded.Diamond, "home-gems-badge") { open("gems/wallet") }
-                    StatusChip(when (energy.mode) { EnergyMode.UNLIMITED -> tr("∞ Energy", "∞ طاقة") }, Icons.Rounded.Bolt, "home-unlimited-energy") { open(Routes.Streak) }
+                val streak = student?.let { LearningStreak.current(it.events, System.currentTimeMillis(), it.zone).toString() } ?: "—"
+                val balance = gemBalanceText(gems, LocalGemsPolicy.owner(state.user), state.language)
+                val colors = MaterialTheme.colorScheme
+                val stage = studentStageLabel(catalog.stage)
+                val streakLabel = tr("Learning streak", "أيام الاستمرارية")
+                val gemsLabel = tr("Gems", "الجواهر")
+                val energyLabel = tr("Unlimited energy", "طاقة غير محدودة")
+                val fontScale = LocalDensity.current.fontScale
+                BoxWithConstraints(Modifier.fillMaxWidth().testTag("home-metrics")) {
+                    val columns = if (maxWidth < (320 * fontScale).dp) 2 else 4
+                    val gap = 6.dp
+                    val chip = Modifier.width((maxWidth - gap * (columns - 1)) / columns - 1.dp)
+                    FlowRow(maxItemsInEachRow = columns, horizontalArrangement = Arrangement.spacedBy(gap),
+                        verticalArrangement = Arrangement.spacedBy(gap)) {
+                        val stageValue = if (catalog.stage == StudyStage.G9) stage else tr("Baccalaureate", "البكالوريا")
+                        StatusChip(stageValue, stage, Icons.AutoMirrored.Rounded.MenuBook, colors.primary,
+                            "home-stage", chip) { open(Routes.Study) }
+                        StatusChip(streak, "$streakLabel: $streak", Icons.Rounded.LocalFireDepartment, colors.error,
+                            "home-streak", chip) { open(Routes.Streak) }
+                        StatusChip(if (balance.any(Char::isDigit)) balance else "—", "$gemsLabel: $balance",
+                            Icons.Rounded.Diamond, colors.tertiary, "home-gems-badge", chip) { open("gems/wallet") }
+                        StatusChip(when (energy.mode) { EnergyMode.UNLIMITED -> "∞" }, energyLabel,
+                            Icons.Rounded.Bolt, colors.secondary, "home-unlimited-energy", chip)
+                    }
                 }
             }
-            item("greeting") {
-                StudentPanel(emphasized = true) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        StudentAvatar(student?.selectedAvatarId, AvatarPose.WELCOME, 64.dp)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(tr("Hello, ", "أهلًا، ") + "\u2068${state.user?.name.orEmpty()}\u2069", style = MaterialTheme.typography.titleLarge)
-                            Text(studentStageLabel(catalog.stage), style = MaterialTheme.typography.bodyMedium)
+            if (!g9Home) item("greeting") {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    student?.selectedAvatarId?.let { avatarId ->
+                        val greetingPose = remember(scope?.ownerId, avatarId, reduce) {
+                            if (!reduce && CompanionSessionMotion.consumeWelcome(scope?.ownerId)) AvatarPose.WELCOME
+                            else AvatarPose.IDLE
+                        }
+                        StudentAvatar(id = avatarId, pose = greetingPose, size = 74.dp, motionEnabled = true)
+                    }
+                    FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FilledTonalButton({ open(nextRoute) }, Modifier.heightIn(min = 48.dp).testTag("student-continue")) {
+                            Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(if (nextRoute == Routes.Study) tr("Open curriculum", "افتح المنهج") else tr("Continue reference", "تابع مرجعك"))
+                        }
+                        if (student?.selectedAvatarId == null) {
+                            TextButton({ open(Routes.Avatar) }, Modifier.heightIn(min = 48.dp)) {
+                                Text(tr("Choose a companion", "اختر رفيقًا"))
+                            }
                         }
                     }
-                    Text(tr("One idea at a time. Every thoughtful attempt counts.", "فكرة واحدة في كل مرة. كل محاولة واعية تقرّبك من الفهم."))
-                    PrimaryButton(if (catalog.stage == StudyStage.G9) tr("Your next learning step", "خطوتك التعليمية التالية") else tr("Continue your reference", "تابع مرجعك"),
-                        { open(nextRoute) }, Modifier.testTag("student-continue"))
-                    if (student?.selectedAvatarId == null) TextButton({ open(Routes.Avatar) }, Modifier.heightIn(min = 48.dp)) { Text(tr("Choose a companion", "اختر رفيق الرحلة")) }
                 }
             }
             item("learning-progress") {
-                StudentPanel(Modifier.testTag("g9-learning-progress-card")) {
-                    Text(tr("Your learning progress", "تقدمك في التعلم"), style = MaterialTheme.typography.titleLarge)
-                    Text(if (completed == null) tr("Saved learning is unavailable", "تعذرت قراءة التعلم المحفوظ")
-                        else tr("$completed saved practice sessions", "جلسات التدريب المحفوظة: $completed"), style = MaterialTheme.typography.headlineSmall)
-                    if (bank != null && qaCompleted != null) Text(tr("$qaCompleted internal QA sessions · separate from published learning", "جلسات الاختبار الداخلي: $qaCompleted · مستقلة عن التعلم المنشور"))
-                    Text(tr("Practice evidence describes available activities. It is not mastery of the whole curriculum.", "تصف أدلة التدريب الأنشطة المتاحة؛ ولا تمثل إتقان المنهج كاملًا."))
-                    if (catalog.stage == StudyStage.G9 && bank != null && nature != null) {
-                        val progress = StudentLearningProgressEngine.computeGrade9Progress(nature)
-                        LinearProgressIndicator(progress = { progress.availablePracticeFraction }, modifier = Modifier.fillMaxWidth().testTag("g9-home-progress-bar"))
-                        Text(progress.availablePracticeProgressText.text(), Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, minLines = 2)
-                    }
+                Column(Modifier.fillMaxWidth().testTag("g9-learning-progress-card")) {
                     if (natureRead == NatureRead.StorageError) NatureProgressReadError()
-                    if (read == ModernRead.StorageError || saveError || g9Read == G9StudyRead.StorageError || workspaceRead == SourceWorkspaceRead.StorageError)
-                        Text(tr("Saved data needs attention. Restart before retrying; your original records are preserved.", "تحتاج البيانات المحفوظة مراجعة. أعد التشغيل قبل المحاولة؛ السجلات الأصلية محفوظة."), color = MaterialTheme.colorScheme.error)
-                    TextButton({ open(Routes.Progress) }, Modifier.heightIn(min = 48.dp)) { Text(tr("Results and review", "النتائج والمراجعة")) }
+                    if (read == ModernRead.StorageError || saveError || g9Read == G9StudyRead.StorageError || workspaceRead == SourceWorkspaceRead.StorageError) {
+                        Text(tr("Saved data needs attention. Restart before retrying.", "تحتاج البيانات المحفوظة مراجعة. أعد التشغيل قبل المحاولة."), color = MaterialTheme.colorScheme.error)
+                    }
                 }
             }
             item("selector") {
-                StudentPanel {
-                    Text(tr("Your whole journey", "رحلتك كاملة"), style = MaterialTheme.typography.titleLarge)
-                    Text(tr("${catalog.books.size} books · ${catalog.units.size} units · ${catalog.researches.size} lessons", "كتابان · ${catalog.units.size} ${if (catalog.units.size in 3..10) "وحدات" else "وحدة"} · ${catalog.researches.size} درسًا"))
-                    catalog.books.forEach { book ->
-                        OutlinedButton({ selectedBook = book.id; picker = true }, Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                            .testTag("journey-select-${book.id}")) {
-                            Icon(Icons.AutoMirrored.Rounded.MenuBook, null); Spacer(Modifier.width(8.dp))
-                            Text(book.title, Modifier.weight(1f))
-                            Icon(Icons.Rounded.ExpandMore, null)
+                if (g9Home) {
+                    OutlinedButton({ picker = true }, Modifier.fillMaxWidth().heightIn(min = 54.dp).testTag("journey-sections")) {
+                        Text(tr("Sections and units", "الأقسام والوحدات"))
+                        Spacer(Modifier.width(6.dp))
+                        Icon(Icons.Rounded.ExpandMore, null, Modifier.size(18.dp))
+                    }
+                } else Column {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        catalog.books.forEachIndexed { index, book ->
+                            OutlinedButton({ selectedBook = book.id; picker = true }, Modifier.heightIn(min = 48.dp)
+                                .testTag("journey-select-${book.id}")) {
+                                val title = if (index == 0) tr("Part 1", "الجزء الأول") else tr("Part 2", "الجزء الثاني")
+                                Text(title)
+                                Spacer(Modifier.width(4.dp))
+                                Icon(Icons.Rounded.ExpandMore, null, Modifier.size(18.dp))
+                            }
                         }
                     }
                 }
             }
-            var stationIndex = 0
             catalog.units.forEach { unit ->
                 item("unit:${unit.id}") {
-                    StudentPanel(Modifier.testTag("home-unit-${unit.id}"), emphasized = true) {
-                        Text(catalog.book(unit.bookId)?.title.orEmpty(), style = MaterialTheme.typography.labelLarge)
-                        Text("${unit.order}. ${unit.title}", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-                        Text(tr("${unit.researches.size} lessons", "${unit.researches.size} دروس"))
+                    Surface(Modifier.fillMaxWidth().testTag("home-unit-${unit.id}"), shape = StudentExperienceTokens.compact,
+                        color = MaterialTheme.colorScheme.primaryContainer) {
+                        Text("${unit.order}. ${unit.title}", Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
                 }
                 unit.researches.forEach { research ->
-                    val index = stationIndex++
+                    val index = stationIndices.getValue(research.id)
                     item("station:${research.id}") {
-                        val available = research.id == Grade9Pilot.lessonId || (bank != null && bank.forLesson(research.id).isNotEmpty())
-                        val done = when {
-                            research.id == Grade9Pilot.lessonId && g9?.attempts?.isNotEmpty() == true -> true
-                            research.id == Grade9NatureLesson.LESSON_ID && bank != null && nature?.attempts?.isNotEmpty() == true -> true
+                        val playable = when (research.id) {
+                            Grade9Pilot.lessonId -> fractionsAvailable
+                            Grade9NatureLesson.LESSON_ID -> natureAvailable
                             else -> false
                         }
-                        val inProgress = student?.drafts?.any { it.lessonId == research.id } == true ||
-                            (research.id == Grade9Pilot.lessonId && g9?.draft != null) ||
-                            (research.id == Grade9NatureLesson.LESSON_ID && bank != null && nature?.draft != null)
-                        val qaSaved = student?.results?.any { it.lessonId == research.id } == true
-                        val status = when {
-                            done -> tr("Practice completed · review available", "اكتمل التدريب · المراجعة متاحة")
-                            inProgress -> tr("Practice in progress", "التدريب قيد التقدم")
-                            qaSaved -> tr("QA session saved · teacher review pending", "جلسة اختبار داخلي محفوظة · مراجعة المعلم معلّقة")
-                            available -> if (research.id == Grade9Pilot.lessonId) tr("Original pilot available", "درس أصلي تجريبي متاح") else tr("Interactive practice available · internal draft", "تدريب تفاعلي متاح · مسودة داخلية")
-                            research.id in workspace?.savedIds.orEmpty() -> tr("Saved source reference", "مرجع مصدر محفوظ")
-                            else -> tr("Content in preparation", "محتوى قيد الإعداد")
+                        val done = playable && when {
+                            research.id == Grade9Pilot.lessonId && g9?.attempts?.isNotEmpty() == true -> true
+                            research.id == Grade9NatureLesson.LESSON_ID && nature?.attempts?.isNotEmpty() == true -> true
+                            else -> false
                         }
-                        JourneyStation(research, index, student?.selectedAvatarId, status, done, inProgress, qaSaved) {
-                            selectedLesson = research.id
+                        val inProgress = playable && (
+                            (research.id == Grade9Pilot.lessonId && g9?.draft != null) ||
+                            (research.id == Grade9NatureLesson.LESSON_ID && nature?.draft != null))
+                        val savedReference = research.id in workspace?.savedIds.orEmpty()
+                        val face = g9StationFace(research.id, Grade9Pilot.lessonId.takeIf { playable }.orEmpty(), done, inProgress, savedReference)
+                        val available = if (g9Home) face == G9StationFace.PracticeReady || face == G9StationFace.AttemptInProgress || face == G9StationFace.Completed
+                            else false
+                        val passed = nature?.draft?.passed?.size
+                        val status = if (!g9Home) {
+                            when {
+                                savedReference -> tr("Saved source reference", "مرجع مصدر محفوظ")
+                                else -> tr("In preparation", "قيد الإعداد")
+                            }
+                        } else when (face) {
+                            G9StationFace.Completed -> tr("Practice completed · review available", "اكتمل التدريب · المراجعة متاحة")
+                            G9StationFace.AttemptInProgress -> if (research.id == Grade9NatureLesson.LESSON_ID && passed != null)
+                                tr("Attempt in progress · $passed of 6", "محاولة جارية · $passed من 6")
+                            else tr("Attempt in progress", "محاولة جارية")
+                            G9StationFace.PracticeReady -> tr("Practice available", "تدريب متاح")
+                            G9StationFace.SavedReference -> tr("Saved reference", "مرجع محفوظ")
+                            G9StationFace.Unavailable -> tr("This activity is not available yet", "هذا النشاط غير متاح بعد")
+                        }
+                        val current = research.id == currentResearch.id
+                        val showCompanion = current || (index != 0 && research == unit.researches.first() && unit.id != currentResearch.unitId)
+                        val stationKey = "station:${research.id}"
+                        val companionVisible = stationKey in visibleStationKeys
+                        JourneyStation(
+                            research, index, student?.selectedAvatarId?.takeIf { showCompanion },
+                            status, done, inProgress, false, available, current,
+                            motionEnabled = companionVisible && (current || !reduce),
+                        ) {
                             if (scope != null) store?.rememberStation(scope, research.id)
+                            val opensPlayer = playable && g9StationOpensPlayer(
+                                research.id, Grade9Pilot.lessonId, Grade9NatureLesson.LESSON_ID,
+                                inProgress, done, bank != null,
+                            )
+                            if (opensPlayer) open("g9/player/${research.id}") else selectedLesson = research.id
                         }
                     }
                 }
             }
-            item("weekly-plan") { PlanSummary(state, repository?.planner, open) }
+            if (!g9Home) item("weekly-plan") { PlanSummary(state, repository?.planner, open) }
+        }
+
+        // Floating Capsule with Up and Down arrows on the side
+        Surface(
+            modifier = Modifier
+                .align(AbsoluteAlignment.BottomLeft)
+                .padding(start = 8.dp, bottom = 12.dp)
+                .size(width = 52.dp, height = 104.dp)
+                .testTag("journey-floating-arrows"),
+            shape = RoundedCornerShape(26.dp),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+            tonalElevation = 6.dp,
+            shadowElevation = 6.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceEvenly
+            ) {
+                IconButton(
+                    onClick = { jumpTo(0) },
+                    modifier = Modifier.size(48.dp).testTag("journey-back-to-top")
+                ) {
+                    Icon(
+                        Icons.Rounded.KeyboardArrowUp,
+                        contentDescription = tr("Back to top", "العودة لبداية المسار"),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+                IconButton(
+                    onClick = {
+                        JourneyLayout.stationIndex(catalog, catalog.researches.last().id, pathHeaders)?.let(::jumpTo)
+                    },
+                    modifier = Modifier.size(48.dp).testTag("journey-last")
+                ) {
+                    Icon(
+                        Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = tr("Go to last station", "اذهب لآخر محطة"),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
         }
     }
     if (picker) ModalBottomSheet(onDismissRequest = { picker = false }, sheetState = pickerSheetState) {
-        val book = catalog.book(selectedBook) ?: catalog.books.first()
-        LazyColumn(Modifier.fillMaxWidth().testTag("journey-unit-picker"), contentPadding = PaddingValues(20.dp)) {
-            item { Text(book.title, style = MaterialTheme.typography.titleLarge) }
-            book.units.forEach { unit -> item(unit.id) {
-                TextButton({ picker = false
-                    JourneyLayout.unitIndex(catalog, unit.id)?.let { index -> jobs.launch {
-                        if (student?.reducedMotion == true) list.scrollToItem(index) else list.animateScrollToItem(index)
+        val books = if (g9Home) catalog.books else listOf(catalog.book(selectedBook) ?: catalog.books.first())
+        val sheetHeight = (LocalConfiguration.current.screenHeightDp * if (g9Home) 0.8f else 0.62f).dp
+        Column(Modifier.fillMaxWidth().height(sheetHeight)) {
+            LazyColumn(Modifier.fillMaxSize().testTag("journey-unit-picker"), contentPadding = PaddingValues(20.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                books.forEach { book ->
+                    item("sheet-book-${book.id}") {
+                        Text(book.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(vertical = 8.dp))
+                    }
+                    book.units.forEach { unit -> item(unit.id) {
+                        TextButton({ picker = false
+                            JourneyLayout.unitIndex(catalog, unit.id, pathHeaders)?.let(::jumpTo)
+                        }, Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("journey-jump-${unit.id}")) {
+                            Text("${unit.order}. ${unit.title}")
+                        }
                     } }
-                }, Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("journey-jump-${unit.id}")) { Text("${unit.order}. ${unit.title}") }
-            } }
+                }
+            }
         }
     }
     selectedLesson?.let(catalog::research)?.let { research ->
@@ -225,77 +361,107 @@ import kotlinx.coroutines.launch
                 Text(research.title, style = MaterialTheme.typography.headlineSmall)
                 Text(catalog.unit(research.unitId)?.title.orEmpty())
                 StudentAvatar(student?.selectedAvatarId, AvatarPose.ENCOURAGING, 64.dp)
-                Text(research.summary.ifBlank { tr("Browse this lesson's reference and available activities.", "تصفّح مرجع هذا الدرس والأنشطة المتاحة له.") })
-                val mapping = bank?.mappings?.find { it.sourceId == research.id }
-                mapping?.let { Text(tr("Learning goal", "هدف التعلم"), fontWeight = FontWeight.Bold); MathProse(it.goal) }
-                val qaDraft = student?.drafts?.find { it.lessonId == research.id }
-                val qaSessions = student?.results.orEmpty().filter { it.lessonId == research.id }
-                if (qaDraft != null) Text(tr("Saved QA question ${qaDraft.position + 1} of 6", "السؤال المحفوظ ${qaDraft.position + 1} من 6 في الاختبار الداخلي"))
-                if (qaSessions.isNotEmpty()) {
-                    Text(tr("${qaSessions.size} saved QA sessions · not official mastery", "${qaSessions.size} جلسات اختبار داخلي محفوظة · لا تمثل إتقانًا رسميًا"))
-                    OutlinedButton({ selectedLesson = null; open("qa/result/${qaSessions.last().id}") }, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("journey-last-qa-result")) { Text(tr("Open last saved QA result", "افتح آخر نتيجة اختبار محفوظة")) }
+                if (catalog.stage == StudyStage.G9) {
+                    Text(tr("This activity is not available yet.", "هذا النشاط غير متاح بعد."))
+                } else {
+                    Text(research.summary.ifBlank { tr("Browse this lesson's reference.", "تصفّح مرجع هذا الدرس.") })
                 }
-                if (research.id == Grade9Pilot.lessonId && g9 != null) Text(tr("${g9.attempts.size} saved original practice attempts", "${g9.attempts.size} محاولات تدريب أصلي محفوظة"))
-                if (research.id == Grade9NatureLesson.LESSON_ID && nature != null && bank != null) Text(StudentLearningProgressEngine.computeGrade9Progress(nature).availablePracticeProgressText.text(), Modifier.fillMaxWidth())
                 Text(tr("Browsing references does not grant completion or gems.", "تصفّح المراجع لا يمنح إكمالًا أو جواهر."))
-                PrimaryButton(tr("Open lesson", "افتح الدرس"), { selectedLesson = null; open(research.route) }, Modifier.testTag("journey-open-lesson"))
-                if (research.id == Grade9Pilot.lessonId) OutlinedButton({ selectedLesson = null; open("g9/practice") }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(tr("Original fractions practice", "تدريب الكسور الأصلي")) }
-                if (mapping != null) OutlinedButton({ selectedLesson = null
-                    open(if (research.id == Grade9NatureLesson.LESSON_ID) NaturePracticeGrader.ROUTE else "qa/practice/${research.id}")
-                }, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("journey-qa-practice")) {
-                    Text(if (qaDraft != null) tr("Resume internal QA session", "تابع جلسة الاختبار الداخلي") else tr("Internal QA: 6 unreviewed questions", "اختبار داخلي: 6 أسئلة غير معتمدة"))
+                PrimaryButton(tr("Open reference", "افتح المرجع"), { selectedLesson = null; open(research.route) }, Modifier.testTag("journey-open-lesson"))
+                OutlinedButton({ selectedLesson = null; open("focus/lesson/${research.id}") },
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("journey-focus-lesson")) {
+                    Text(tr("Study this lesson", "ذاكر هذا الدرس"))
                 }
             }
         }
     }
 }
 
-@Composable private fun StatusChip(label: String, icon: ImageVector? = null, tag: String? = null, click: () -> Unit) {
-    Surface(onClick = click, shape = StudentExperienceTokens.compact, color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).then(if (tag == null) Modifier else Modifier.testTag(tag))) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (icon != null) Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
-            Text(label, Modifier.weight(1f).then(if (tag == null) Modifier else Modifier.testTag("$tag-label")), style = MaterialTheme.typography.bodyLarge)
-        }
+@Composable private fun StatusChip(value: String, description: String, icon: ImageVector, tint: Color, tag: String,
+    modifier: Modifier, click: (() -> Unit)? = null) {
+    val interaction = if (click == null) Modifier else Modifier.clickable(onClick = click)
+    Row(modifier.heightIn(min = 48.dp).then(interaction).testTag(tag)
+        .semantics { contentDescription = description }.padding(horizontal = 3.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Icon(icon, null, Modifier.size(21.dp), tint = tint)
+        Text(value, Modifier.weight(1f).testTag("$tag-label"),
+            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
     }
 }
 
 @Composable private fun JourneyStation(research: SourceResearch, index: Int, avatar: String?, status: String,
-    done: Boolean, started: Boolean, review: Boolean, click: () -> Unit) {
+    done: Boolean, started: Boolean, review: Boolean, available: Boolean, current: Boolean,
+    motionEnabled: Boolean = false, click: () -> Unit) {
     val density = LocalDensity.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val colors = MaterialTheme.colorScheme
+    val connector = colors.outlineVariant
     BoxWithConstraints(Modifier.fillMaxWidth().testTag("journey-row-${research.id}")) {
         val cardWidth = minOf(240.dp, maxWidth * if (density.fontScale > 1.4f) .76f else .64f)
         val widthPx = with(density) { maxWidth.toPx() }
         val cardPx = with(density) { cardWidth.toPx() }
-        val center = JourneyLayout.center(widthPx, cardPx, index, rtl)
-        val previous = JourneyLayout.center(widthPx, cardPx, (index - 1).coerceAtLeast(0), rtl)
-        Canvas(Modifier.matchParentSize()) {
-            val y = 64.dp.toPx()
-            val path = Path().apply { moveTo(previous, 0f); cubicTo(previous, y * .52f, center, y * .48f, center, y) }
-            drawPath(path, colors.outlineVariant, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round))
-            drawLine(colors.outlineVariant, Offset(center, 128.dp.toPx()), Offset(center, size.height), 4.dp.toPx())
+        val center = remember(widthPx, cardPx, index, rtl) { JourneyLayout.center(widthPx, cardPx, index, rtl) }
+        val previous = remember(widthPx, cardPx, index, rtl) {
+            JourneyLayout.center(widthPx, cardPx, (index - 1).coerceAtLeast(0), rtl)
         }
-        val opposite = if (center > widthPx / 2f) AbsoluteAlignment.TopLeft else AbsoluteAlignment.TopRight
-        StudentAvatar(avatar, if (done) AvatarPose.COMPLETED else AvatarPose.ENCOURAGING, 48.dp,
-            Modifier.align(opposite).padding(top = 68.dp))
+        Canvas(Modifier.matchParentSize()) {
+            val y = 22.dp.toPx()
+            val path = Path().apply { moveTo(previous, 0f); cubicTo(previous, y * .52f, center, y * .48f, center, y) }
+            drawPath(path, connector, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+            drawLine(connector, Offset(center, 66.dp.toPx()), Offset(center, size.height), 2.dp.toPx())
+        }
+        val opposite = if (center > widthPx / 2f || (center == widthPx / 2f && !rtl))
+            AbsoluteAlignment.TopLeft else AbsoluteAlignment.TopRight
+        if (avatar != null) {
+            val reserved = if (center == widthPx / 2f) (maxWidth - cardWidth) / 2 else (maxWidth - cardWidth) * .88f
+            val pose = when {
+                current && available && !done -> AvatarPose.ENCOURAGING
+                current -> AvatarPose.IDLE
+                else -> AvatarPose.IDLE
+            }
+            // Animate only the current visible companion; unit markers stay static portraits.
+            StudentAvatar(
+                id = avatar,
+                pose = pose,
+                size = minOf(if (current) 108.dp else 88.dp, reserved),
+                modifier = Modifier.align(opposite).padding(top = 15.dp),
+                motionEnabled = motionEnabled && current,
+            )
+        }
+        val caption = if (current && !done) tr("Current · $status", "الحالية · $status") else status
         Column(Modifier.width(cardWidth).align(Alignment.TopCenter)
-            .absoluteOffset(x = with(density) { (center - widthPx / 2f).toDp() }).padding(top = 64.dp)
+            .absoluteOffset(x = with(density) { (center - widthPx / 2f).toDp() }).padding(top = 22.dp)
             .clickable(onClick = click).testTag("home-research-${research.id}").semantics { stateDescription = status },
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Surface(Modifier.size(64.dp).clickable(onClick = click).testTag("station-${research.id}").semantics { contentDescription = research.title + " · " + status }, CircleShape,
-                color = if (done) colors.secondaryContainer else if (started) colors.primaryContainer else colors.surfaceContainerHigh,
-                contentColor = if (done) colors.onSecondaryContainer else colors.onSurface,
-                border = BorderStroke(2.dp, if (done || started) colors.primary else colors.outlineVariant), shadowElevation = 2.dp) {
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Surface(Modifier.size(56.dp).clickable(onClick = click).testTag("station-${research.id}").semantics { contentDescription = research.title + " · " + caption }, CircleShape,
+                color = when {
+                    done -> colors.tertiary
+                    current -> colors.primary
+                    started || available -> colors.primaryContainer
+                    else -> colors.surfaceContainerHigh
+                },
+                contentColor = when {
+                    done -> colors.onTertiary
+                    current -> colors.onPrimary
+                    started || available -> colors.onPrimaryContainer
+                    else -> colors.onSurfaceVariant
+                },
+                border = BorderStroke(1.dp, if (done) colors.tertiary else if (started || available || current) colors.primary else colors.outlineVariant)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(if (done) Icons.Rounded.Check else if (started) Icons.Rounded.PlayArrow else if (review) Icons.Rounded.History else Icons.AutoMirrored.Rounded.MenuBook, null, Modifier.size(28.dp))
+                    val icon = when {
+                        done -> Icons.Rounded.Check
+                        current -> Icons.Rounded.MyLocation
+                        started || available -> Icons.Rounded.PlayArrow
+                        review -> Icons.Rounded.History
+                        else -> Icons.AutoMirrored.Rounded.MenuBook
+                    }
+                    Icon(icon, null, Modifier.size(20.dp))
                 }
             }
-            Surface(Modifier.clickable(onClick = click).testTag("station-label-${research.id}"), shape = StudentExperienceTokens.compact, color = colors.surface) {
-                Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(research.title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-                    Text(status, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, color = colors.onSurfaceVariant)
+            Surface(Modifier.clickable(onClick = click).testTag("station-label-${research.id}"), shape = StudentExperienceTokens.compact, color = colors.surfaceContainerLow) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(research.title, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+                    Text(caption, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, color = colors.onSurfaceVariant)
                 }
             }
         }

@@ -8,6 +8,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.ahmadmol.enmath.R
 import com.ahmadmol.enmath.core.data.LearningState
 import com.ahmadmol.enmath.core.design.*
 import com.ahmadmol.enmath.core.model.StudyStage
@@ -31,7 +32,11 @@ fun LocalIdentityScreen(state: LearningState, create: (String, StudyStage, Boole
         busy = false
     }
     BackHandler(page != "stage") { page = if (page in setOf("notice", "create", "profiles") && stage != null) "entry" else "stage"; error = false }
-    EntryBackdrop {
+    val currentBg = when (page) {
+        "stage" -> R.drawable.bg_stage_selection
+        else -> R.drawable.bg_dark_base
+    }
+    EntryBackdrop(currentBg) {
         Box(Modifier.fillMaxSize()) {
             ScreenPage(Modifier.testTag("screen-local-identity"), narrow = true) {
                 if (state.storageIssue != null) Text(entryText(com.ahmadmol.enmath.R.string.entry_copy_16), color = MaterialTheme.colorScheme.error)
@@ -60,16 +65,43 @@ fun LocalIdentityScreen(state: LearningState, create: (String, StudyStage, Boole
                     }
                     "create" -> {
                         EntryBrand(); EntryTitle(entryText(com.ahmadmol.enmath.R.string.entry_copy_25))
-                        Text(tr("Step 2 of 3 · Your local profile", "الخطوة 2 من 3 · ملفك المحلي"))
+                        Text(
+                            text = if (stage != null) "${studentStageLabel(stage)} · ${tr("Step 2 of 3", "الخطوة 2 من 3")}" else tr("Step 2 of 3 · Your local profile", "الخطوة 2 من 3 · ملفك المحلي"),
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelLarge
+                        )
                         EducationalInfoBanner(entryText(com.ahmadmol.enmath.R.string.entry_copy_33))
-                        OutlinedTextField(name, { name = it.take(100) }, label = { Text(entryText(com.ahmadmol.enmath.R.string.entry_copy_34)) }, modifier = Modifier.fillMaxWidth().testTag("local-profile-name"), singleLine = true, isError = name.isNotEmpty() && name.isBlank())
-                        Text(entryText(com.ahmadmol.enmath.R.string.entry_copy_35))
-                        PrimaryButton(entryText(com.ahmadmol.enmath.R.string.entry_copy_36), { stage?.let { attempt { create(name.trim(), it, false) } } }, Modifier.testTag("local-create-student"), !busy && name.isNotBlank())
+                        OutlinedTextField(
+                            value = name,
+                            onValueChange = { name = it.take(100) },
+                            label = { Text(entryText(com.ahmadmol.enmath.R.string.entry_copy_34)) },
+                            placeholder = { Text(tr("e.g. Ahmad", "مثال: أحمد")) },
+                            modifier = Modifier.fillMaxWidth().testTag("local-profile-name"),
+                            singleLine = true,
+                            isError = name.isNotEmpty() && name.isBlank()
+                        )
+                        Text(
+                            entryText(com.ahmadmol.enmath.R.string.entry_copy_35),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        PrimaryButton(
+                            entryText(com.ahmadmol.enmath.R.string.entry_copy_36),
+                            { stage?.let { attempt { create(name.trim(), it, false) } } },
+                            Modifier.testTag("local-create-student"),
+                            !busy && name.isNotBlank()
+                        )
                     }
                     "profiles" -> {
                         EntryBrand(); EntryTitle(entryText(com.ahmadmol.enmath.R.string.entry_copy_27))
                         val profiles = state.localProfiles.filter { stage == null || it.stage == stage }
-                        if(profiles.isEmpty()) Text(entryText(com.ahmadmol.enmath.R.string.entry_copy_37))
+                        if (profiles.isEmpty()) {
+                            AppCard {
+                                Text(entryText(com.ahmadmol.enmath.R.string.entry_copy_37), style = MaterialTheme.typography.bodyMedium)
+                                Spacer(Modifier.height(8.dp))
+                                PrimaryButton(entryText(com.ahmadmol.enmath.R.string.entry_copy_25), { page = "create" })
+                            }
+                        }
                         profiles.forEach { profile -> OutlinedButton({ attempt { select(profile.id) } }, Modifier.fillMaxWidth().heightIn(min=56.dp).testTag("local-profile-${profile.id}")) {
                             Text("${profile.name} · ${studentStageLabel(profile.stage)} · ${if(profile.guest) entryText(com.ahmadmol.enmath.R.string.entry_copy_38) else entryText(com.ahmadmol.enmath.R.string.entry_copy_39)}")
                         } }

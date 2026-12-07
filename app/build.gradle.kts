@@ -30,6 +30,20 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
+        val release = getByName("release") {
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+        create("benchmark") {
+            initWith(release)
+            applicationIdSuffix = ".benchmark"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            proguardFiles("proguard-benchmark.pro")
+            testProguardFiles("proguard-instrumentation.pro")
+        }
         create("w1Qa") {
             initWith(getByName("debug"))
             applicationIdSuffix = ".w1qa"
@@ -37,12 +51,15 @@ android {
             matchingFallbacks += listOf("debug")
         }
     }
+    testBuildType = "benchmark"
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
+    sourceSets.getByName("debug").java.srcDir("src/uiFixtures/kotlin")
+    sourceSets.getByName("androidTest").java.srcDir("src/uiFixtures/kotlin")
     if (natureHostQa) {
         testOptions.unitTests.isIncludeAndroidResources = true
         sourceSets.getByName("testDebug").java.srcDir("src/hostQa/kotlin")
@@ -98,6 +115,7 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
+    add("benchmarkImplementation", "androidx.compose.ui:ui-test-manifest")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     debugImplementation("androidx.compose.ui:ui-tooling")
     if (g9Render) add("screenshotTestImplementation", "com.android.tools.screenshot:screenshot-validation-api:0.0.1-alpha16")

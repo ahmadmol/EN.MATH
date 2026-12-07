@@ -32,8 +32,10 @@ data class NatureOperation(val status: PlanWrite, val correct: Boolean? = null, 
 
 class NaturePracticeRepository internal constructor(
     private val preferences: (String) -> SharedPreferences,
+    session: StudentSession? = null,
     private val current: () -> LearningState
 ) {
+    private val writes = session ?: StudentSession(current)
     private val changed = MutableStateFlow(0L)
     val changes: StateFlow<Long> = changed.asStateFlow()
     private val poisoned = mutableSetOf<String>()
@@ -41,6 +43,8 @@ class NaturePracticeRepository internal constructor(
     private fun accepts(scope: StudentScope) = scope.stage == StudyStage.G9 &&
         current().user?.type != AccountType.Teacher && current().catalogAvailable &&
         StudentCatalog.accepts(current(), scope)
+    private fun canWrite(scope: StudentScope) =
+        accepts(scope) && StudentContentManifest.allowsGrade9Activity(current(), Grade9NatureLesson.LESSON_ID)
     private fun key(scope: StudentScope): String {
         UUID.fromString(scope.ownerId)
         return "enmath_g9_nature_pilot_v1_${scope.ownerId}"
@@ -88,8 +92,8 @@ class NaturePracticeRepository internal constructor(
         return NaturePracticeData(d, attempts)
     }
 
-    private fun store(scope: StudentScope, data: NaturePracticeData): Boolean {
-        if (!accepts(scope)) return false // prevent writes from an out-of-date student session
+    private fun store(scope: StudentScope, data: NaturePracticeData): PlanWrite {
+        if (!accepts(scope)) return PlanWrite.OWNER_CHANGED
         val doc = JSONObject().put("version", 1).put("owner", scope.ownerId).put("stage", scope.stage.name)
             .put("edition", scope.edition).put("lesson", NaturePracticeGrader.SOURCE_LESSON)
         data.draft?.let { d -> doc.put("draft", JSONObject().put("id", d.id).put("position", d.position)
@@ -99,29 +103,34 @@ class NaturePracticeRepository internal constructor(
             .put("id", a.id).put("answers", JSONObject(a.answers)).put("missed", JSONObject(a.missed))
             .put("hints", array(a.hints)).put("startedAt", a.startedAt).put("finishedAt", a.finishedAt)) } })
         val key = key(scope)
-        val committed = runCatching { preferences(key).edit().putString("practice", doc.toString()).commit() }.getOrDefault(false)
+        val committed = writes.commit(scope) { preferences(key).edit().putString("practice", doc.toString()) }
+            ?: return PlanWrite.OWNER_CHANGED
         if (!committed) poisoned += key
         changed.value += 1 // Also notify observers to read the fail-closed storage state.
-        return committed
+        return if (committed) PlanWrite.SAVED else PlanWrite.STORAGE_ERROR
     }
 
     @Synchronized fun read(scope: StudentScope): NatureRead = if (!accepts(scope)) NatureRead.OwnerChanged else
         try { NatureRead.Ready(readStored(scope)) } catch (_: Exception) { NatureRead.StorageError }
 
     @Synchronized fun start(scope: StudentScope): NatureRead {
-        if (!accepts(scope)) return NatureRead.OwnerChanged
+        if (!canWrite(scope)) return NatureRead.OwnerChanged
         return try {
             val old = readStored(scope)
             if (old.draft != null) NatureRead.Ready(old) else {
                 val next = old.copy(draft = NatureDraft(UUID.randomUUID().toString()))
-                if (store(scope, next)) NatureRead.Ready(next) else NatureRead.StorageError
+                when (store(scope, next)) {
+                    PlanWrite.SAVED -> NatureRead.Ready(next)
+                    PlanWrite.OWNER_CHANGED -> NatureRead.OwnerChanged
+                    else -> NatureRead.StorageError
+                }
             }
         } catch (_: Exception) { NatureRead.StorageError }
     }
 
     /** Every submit persists locally before UI claims success. Wrong answers remain retryable. */
     @Synchronized fun submit(scope: StudentScope, id: String, response: String): NatureOperation {
-        if (!accepts(scope)) return NatureOperation(PlanWrite.OWNER_CHANGED)
+        if (!canWrite(scope)) return NatureOperation(PlanWrite.OWNER_CHANGED)
         return try {
             val old = readStored(scope)
             val d = old.draft ?: return NatureOperation(PlanWrite.INVALID)
@@ -131,43 +140,42 @@ class NaturePracticeRepository internal constructor(
             val next = d.copy(answers = d.answers + (id to response),
                 passed = if (good) d.passed + id else d.passed,
                 missed = if (!good) d.missed + (id to ((d.missed[id] ?: 0) + 1).coerceAtMost(1000000)) else d.missed)
-            if (store(scope, old.copy(draft = next))) NatureOperation(PlanWrite.SAVED, correct = good)
-            else NatureOperation(PlanWrite.STORAGE_ERROR)
+            val status = store(scope, old.copy(draft = next))
+            NatureOperation(status, correct = good.takeIf { status == PlanWrite.SAVED })
         } catch (_: Exception) { NatureOperation(PlanWrite.STORAGE_ERROR) }
     }
 
     @Synchronized fun hint(scope: StudentScope): PlanWrite {
-        if (!accepts(scope)) return PlanWrite.OWNER_CHANGED
+        if (!canWrite(scope)) return PlanWrite.OWNER_CHANGED
         return try {
             val old = readStored(scope); val d = old.draft ?: return PlanWrite.INVALID
             val id = allIds[d.position]
             if (id in d.hints) return PlanWrite.ALREADY_SAVED
-            if (store(scope, old.copy(draft = d.copy(hints = d.hints + id)))) PlanWrite.SAVED else PlanWrite.STORAGE_ERROR
+            store(scope, old.copy(draft = d.copy(hints = d.hints + id)))
         } catch (_: Exception) { PlanWrite.STORAGE_ERROR }
     }
 
     @Synchronized fun move(scope: StudentScope, nextPosition: Int): PlanWrite {
-        if (!accepts(scope)) return PlanWrite.OWNER_CHANGED
+        if (!canWrite(scope)) return PlanWrite.OWNER_CHANGED
         return try {
             val old = readStored(scope); val d = old.draft ?: return PlanWrite.INVALID
             if (nextPosition !in 0..5 || (nextPosition > d.position && allIds[d.position] !in d.passed) ||
                 nextPosition > d.position + 1) return PlanWrite.INVALID
             if (nextPosition == d.position) return PlanWrite.ALREADY_SAVED
-            if (store(scope, old.copy(draft = d.copy(position = nextPosition)))) PlanWrite.SAVED else PlanWrite.STORAGE_ERROR
+            store(scope, old.copy(draft = d.copy(position = nextPosition)))
         } catch (_: Exception) { PlanWrite.STORAGE_ERROR }
     }
 
     @Synchronized fun finish(scope: StudentScope, finishedAt: Long = System.currentTimeMillis()): NatureOperation {
-        if (!accepts(scope)) return NatureOperation(PlanWrite.OWNER_CHANGED)
+        if (!canWrite(scope)) return NatureOperation(PlanWrite.OWNER_CHANGED)
         return try {
             val old = readStored(scope); val d = old.draft ?: return NatureOperation(PlanWrite.INVALID)
             if (allIds.any { it !in d.passed } || finishedAt < d.startedAt) return NatureOperation(PlanWrite.INVALID)
             val previous = old.attempts.firstOrNull { it.id == d.id }
             if (previous != null) return NatureOperation(PlanWrite.ALREADY_SAVED, resultId = previous.id)
             val record = NatureAttempt(d.id, d.answers, d.missed, d.hints, d.startedAt, finishedAt)
-            if (store(scope, old.copy(draft = null, attempts = old.attempts + record)))
-                NatureOperation(PlanWrite.SAVED, resultId = record.id)
-            else NatureOperation(PlanWrite.STORAGE_ERROR)
+            val status = store(scope, old.copy(draft = null, attempts = old.attempts + record))
+            NatureOperation(status, resultId = record.id.takeIf { status == PlanWrite.SAVED })
         } catch (_: Exception) { NatureOperation(PlanWrite.STORAGE_ERROR) }
     }
 }

@@ -34,7 +34,7 @@ import com.ahmadmol.enmath.features.courses.*
         return
     }
     if (state.user?.studyStage == StudyStage.BAC && state.catalogAvailable && topicId == null && !showDemo) {
-        BacSourceStudyScreen(open); return
+        BacSourceStudyScreen(open, showDemo = StudentContentManifest.allowsInternal(state, StudyStage.BAC)); return
     }
     ScreenPage(Modifier.testTag(if (topicId == null) "screen-study" else "screen-topic")) {
         PageHeading(studentStageLabel(state.user?.studyStage), tr("Demo learning · separate progress", "التجربة التعليمية · تقدم مستقل"))
@@ -159,8 +159,9 @@ fun recordedMistakes(state: LearningState): List<RecordedMistake> = StudentCatal
 }
 
 @Composable fun SavedPracticeResultScreen(state: LearningState, setId: String, open: (String) -> Unit, attemptId: String? = null) {
-    val set = state.practiceSets.find { it.id == setId }
     val attempt = savedPracticeAttempt(state, setId, attemptId)
+    val recordedCatalog = attempt?.let { StudentCatalog.catalog(StudyStage.BAC) }
+    val set = recordedCatalog?.sets?.find { it.id == setId }
     ScreenPage(Modifier.testTag("screen-practice-result")) {
         StageHero(state.user?.studyStage ?: StudyStage.BAC, tr("Demo practice result", "نتيجة التدريب التجريبي"), tr("Saved evidence for this attempt", "أدلة محفوظة لهذه المحاولة"))
         if (attempt == null || set == null) {
@@ -169,14 +170,16 @@ fun recordedMistakes(state: LearningState): List<RecordedMistake> = StudentCatal
             Text(set.title.text(), style=MaterialTheme.typography.titleLarge)
             SourceMetrics(listOf("${attempt.correct}/${attempt.total}" to tr("Correct answers", "إجابات صحيحة"), "${attempt.seconds}" to tr("Seconds", "ثوانٍ")))
             Text(tr("This result describes this attempt. It does not certify mastery.", "هذه النتيجة تصف هذه المحاولة ولا تثبت الإتقان."))
-            set.questionIds.forEach { id -> state.questions.find { it.id == id }?.let { q -> AppCard {
+            set.questionIds.forEach { id -> recordedCatalog?.questions.orEmpty().find { it.id == id }?.let { q -> AppCard {
                 Text(q.prompt.text()); MathLine(q.expression)
                 Text(if(LearningRules.correct(q, attempt.answers[id].orEmpty())) tr("Correct answer", "إجابة صحيحة") else tr("Revisit this answer", "راجع هذه الإجابة"))
                 Text(tr("Your answer: ${attempt.answers[id].orEmpty().ifBlank { "—" }}", "إجابتك: ${attempt.answers[id].orEmpty().ifBlank { "—" }}"))
                 Text(q.explanation.text())
             } } }
-            PrimaryButton(tr("Practice again", "إعادة التدريب"), { open("practice/$setId") }, Modifier.testTag("result-retry"))
-            OutlinedButton({ open("topic/${set.topicId}") }, Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("result-topic")) { Text(tr("Continue learning", "متابعة التعلم")) }
+            if (state.practiceSets.any { it.id == setId }) {
+                PrimaryButton(tr("Practice again", "إعادة التدريب"), { open("practice/$setId") }, Modifier.testTag("result-retry"))
+                OutlinedButton({ open("topic/${set.topicId}") }, Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("result-topic")) { Text(tr("Continue learning", "متابعة التعلم")) }
+            }
         }
         OutlinedButton({ open("review") }, Modifier.fillMaxWidth().heightIn(min=48.dp)) { Text(tr("Mistake review", "مراجعة الأخطاء")) }
         OutlinedButton({ open("progress") }, Modifier.fillMaxWidth().heightIn(min=48.dp)) { Text(tr("View progress", "عرض التقدم")) }

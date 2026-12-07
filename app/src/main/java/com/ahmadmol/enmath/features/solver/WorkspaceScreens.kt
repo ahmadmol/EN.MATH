@@ -1154,8 +1154,12 @@ fun SolverWorkspace(
             text = {
                 Text(
                     tr(
-                        "The current engine supports specific curated Baccalaureate examples. Please choose one of the supported examples below.",
-                        "المحرك الحالي يدعم نماذج واختبارات شهادة البكالوريا الموضحة في الأمثلة أدناه. الرجاء اختيار أحد الأمثلة المدعومة."
+                        if (state.user?.studyStage == StudyStage.G9)
+                            "This operation is not supported by the direct solver. No guessed result is shown."
+                        else "The current engine supports specific curated Baccalaureate examples. Please choose one of the supported examples below.",
+                        if (state.user?.studyStage == StudyStage.G9)
+                            "هذه العملية غير مدعومة في الحل المباشر. لا تُعرض نتيجة تخمينية."
+                        else "المحرك الحالي يدعم نماذج واختبارات شهادة البكالوريا الموضحة في الأمثلة أدناه. الرجاء اختيار أحد الأمثلة المدعومة."
                     )
                 )
             },
@@ -1317,7 +1321,7 @@ fun ProductSolutionScreen(
 
 /** Experimental Camera Scanner Screen matching Image 1 */
 @Composable
-fun SolverScanScreen(onRecognized: (String) -> Unit) {
+fun SolverScanScreen(onClose: () -> Unit) {
     val isDark = SolverColors.isDark()
     val secondaryColor = SolverColors.secondaryText()
     val primaryColor = SolverColors.primaryText()
@@ -1400,8 +1404,8 @@ fun SolverScanScreen(onRecognized: (String) -> Unit) {
                     )
                     Text(
                         text = tr(
-                            "Simulated camera and upload. No image is captured or processed.",
-                            "كاميرا ورُفع ومحاكيات، لا تُلتقط أو تُعالج أي صورة."
+                            "Camera recognition is unavailable. No image is captured or processed.",
+                            "التعرّف بالكاميرا غير متاح. لا تُلتقط صورة ولا تُعالج."
                         ),
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontSize = 12.5.sp,
@@ -1466,7 +1470,7 @@ fun SolverScanScreen(onRecognized: (String) -> Unit) {
                     ) {
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             Text(
-                                text = "2x + 4 = 10",
+                                text = tr("No recognition result", "لا توجد نتيجة تعرّف"),
                                 style = TextStyle(
                                     fontSize = 22.sp,
                                     fontWeight = FontWeight.Bold,
@@ -1480,115 +1484,20 @@ fun SolverScanScreen(onRecognized: (String) -> Unit) {
             }
         }
 
-        // Simulation Action Buttons
-        // Button 1: "محاكاة التصوير"
-        Surface(
-            onClick = { onRecognized("2x + 4 = 10") },
-            modifier = Modifier
-                .fillMaxWidth()
-                .studentMinHeight(56.dp)
-                .testTag("simulate-capture"),
-            shape = RoundedCornerShape(18.dp),
-            color = if (isDark) Color(0xFF10243C) else Color(0xFFFFFFFF),
-            border = BorderStroke(1.5.dp, Color(0xFF60A5FA)),
-            shadowElevation = 2.dp
+        Text(
+            tr(
+                "Camera recognition is not available. No photo is captured and no equation is inferred.",
+                "التعرّف بالكاميرا غير متاح. لا تُلتقط صورة ولا تُستنتج معادلة."
+            ),
+            modifier = Modifier.fillMaxWidth().testTag("scan-unavailable"),
+            textAlign = TextAlign.Center,
+            color = primaryColor
+        )
+        Button(
+            onClick = onClose,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("scan-unavailable-back")
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = Space.md),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                // Left Icon Badge
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(if (isDark) Color(0xFF1E3A60) else Color(0xFFE0F2FE)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.PhotoCamera,
-                        contentDescription = null,
-                        tint = Color(0xFF168BFF),
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                // Center Text
-                Text(
-                    text = tr("Simulate capture", "محاكاة التصوير"),
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp
-                    ),
-                    color = Color(0xFF168BFF)
-                )
-
-                // Right Arrow
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.NavigateNext,
-                    contentDescription = null,
-                    tint = Color(0xFF168BFF),
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-        }
-
-        // Button 2: "محاكاة الرفع والقص"
-        Surface(
-            onClick = { onRecognized("2x + 4 = 10") },
-            modifier = Modifier
-                .fillMaxWidth()
-                .studentMinHeight(56.dp)
-                .testTag("simulate-upload"),
-            shape = RoundedCornerShape(18.dp),
-            color = if (isDark) Color(0xFF10243C) else Color(0xFFFFFFFF),
-            border = BorderStroke(1.5.dp, Color(0xFF60A5FA)),
-            shadowElevation = 2.dp
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = Space.md),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                // Left Icon Badge
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(if (isDark) Color(0xFF1E3A60) else Color(0xFFE0F2FE)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.FileUpload,
-                        contentDescription = null,
-                        tint = Color(0xFF168BFF),
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                // Center Text
-                Text(
-                    text = tr("Simulate upload & crop", "محاكاة الرفع والقص"),
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp
-                    ),
-                    color = Color(0xFF168BFF)
-                )
-
-                // Right Arrow
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.NavigateNext,
-                    contentDescription = null,
-                    tint = Color(0xFF168BFF),
-                    modifier = Modifier.size(22.dp)
-                )
-            }
+            Text(tr("Back to the input pad", "العودة إلى لوحة الإدخال"))
         }
     }
 }

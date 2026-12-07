@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import com.ahmadmol.enmath.core.design.*
 import com.ahmadmol.enmath.core.design.tokens.ResourceDimensions
 import com.ahmadmol.enmath.core.model.*
@@ -45,15 +46,45 @@ private val pages =
 fun SplashScreen(onReady: () -> Unit) {
     val callback by rememberUpdatedState(onReady)
     LaunchedEffect(Unit) { withFrameNanos { }; callback() }
-    EntryBackdrop(com.ahmadmol.enmath.R.drawable.entry_bg_splash) {
-        Column(Modifier.fillMaxSize().testTag("screen-splash").padding(24.dp), horizontalAlignment=Alignment.CenterHorizontally,
-            verticalArrangement=Arrangement.SpaceEvenly) {
-            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.ahmadmol.enmath.R.drawable.ic_enmath), null, Modifier.size(110.dp))
-            Text("EN.MATH", color=entryInk(), fontWeight=FontWeight.ExtraBold, style=MaterialTheme.typography.displaySmall)
-            Text(entryText(com.ahmadmol.enmath.R.string.entry_copy_44), color=entryInk(), textAlign=TextAlign.Center)
-            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.ahmadmol.enmath.R.drawable.entry_student_grade9_cutout), null,
-                Modifier.fillMaxWidth().weight(1f).padding(top=24.dp), contentScale=androidx.compose.ui.layout.ContentScale.Fit)
-            Text(entryText(com.ahmadmol.enmath.R.string.entry_copy_45), Modifier.padding(vertical=20.dp), color=entryInk(), textAlign=TextAlign.Center)
+    EntryBackdrop(com.ahmadmol.enmath.R.drawable.bg_splash_night) {
+        Column(
+            Modifier.fillMaxSize().testTag("screen-splash").padding(horizontal = 24.dp, vertical = 40.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Spacer(Modifier.height(40.dp))
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                androidx.compose.foundation.Image(
+                    androidx.compose.ui.res.painterResource(com.ahmadmol.enmath.R.drawable.ic_enmath),
+                    null,
+                    Modifier.size(120.dp)
+                )
+                Text(
+                    "EN.MATH",
+                    color = Color.White,
+                    fontWeight = FontWeight.ExtraBold,
+                    style = MaterialTheme.typography.displayMedium,
+                    letterSpacing = 1.sp
+                )
+                Text(
+                    entryText(com.ahmadmol.enmath.R.string.entry_copy_44),
+                    color = Color(0xFFB4C2D8),
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+            }
+            Text(
+                entryText(com.ahmadmol.enmath.R.string.entry_copy_45),
+                Modifier.padding(bottom = 24.dp),
+                color = Color(0xFF12D5C7),
+                fontWeight = FontWeight.Medium,
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

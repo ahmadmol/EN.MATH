@@ -64,6 +64,8 @@ class LocalGemsCoordinator(private val storage: LocalGemsStorage, private val sc
     fun deliver(state: LearningState, event: PendingGemEvent, acknowledge: () -> Unit) {
         if (event.owner != LearningRules.commandOwner(state) || event !in state.product.pendingGemEvents) return
         val ticket = ticket(state) ?: return
+        // Pending events were committed under the earlier availability policy.
+        val recordedState = state.copy(internalContentEnabled = true)
         enqueue(ticket) {
             if (active != ticket) return@enqueue
             val account = storage.change(ticket.owner) { old ->
@@ -71,12 +73,12 @@ class LocalGemsCoordinator(private val storage: LocalGemsStorage, private val sc
                 when (event.kind) {
                     "LESSON" -> {
                         val verified = event.answers["checkpoint"]?.let {
-                            LocalLearningGems.lessonVerified(state, event.contentId, it)
-                        } == true || LocalLearningGems.interactiveVerified(state, event.contentId, event.answers)
+                            LocalLearningGems.lessonVerified(recordedState, event.contentId, it)
+                        } == true || LocalLearningGems.interactiveVerified(recordedState, event.contentId, event.answers)
                         if (event.contentId !in state.completed || !verified) old
                         else LocalGemsPolicy.award(old.copy(lessons = old.lessons + event.contentId), GemReward.LESSON, event.contentId, at)
                     }
-                    "PRACTICE" -> LocalLearningGems.practice(old, state, event.contentId, event.answers, at)
+                    "PRACTICE" -> LocalLearningGems.practice(old, recordedState, event.contentId, event.answers, at)
                     "ASSIGNMENT" -> LocalLearningGems.assignment(old, state, event.contentId, event.answers, at)
                     else -> error("Unsupported durable learning event")
                 }

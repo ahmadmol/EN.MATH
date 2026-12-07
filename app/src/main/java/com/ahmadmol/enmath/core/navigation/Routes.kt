@@ -18,6 +18,8 @@ object Routes {
     const val Progress = "progress"
     const val Profile = "profile"
     const val Tools = "tools"
+    const val Focus = "focus"
+    const val FocusLesson = "focus/lesson/{id}"
     const val Avatar = "profile/avatar"
     const val Streak = "progress/streak"
     const val Activity = "progress/activity"
@@ -33,6 +35,9 @@ object Routes {
     const val Grade9Help = "g9/help"
     const val Grade9Activity = "g9/activity"
     const val Grade9Goal = "g9/goal/{id}"
+    const val Grade9Player = "g9/player/{id}"
+    const val AlgebraRace = "g9/algebra-race"
+    const val FractionShip = "g9/fraction-ship"
     val modernStudentTabs = listOf(Study, Tools, Home, Progress, Profile)
     val grade9Tabs = modernStudentTabs
     fun studentTabs(stage: com.ahmadmol.enmath.core.model.StudyStage?) =
@@ -53,12 +58,14 @@ object Routes {
             "solver/scan",
             Solution,
             "solver/solution/{id}",
+            Focus,
+            FocusLesson,
         )
 
     fun selectedTab(route: String?) =
         when {
             route == Progress || route == Streak || route == Activity || route == "review" || route?.startsWith("progress/") == true -> Progress
-            route == Tools || route == Grade9Exercises || route in listOf("planner", "library", "explore", "gems/wallet", "gems/review") || route == Solver || route?.startsWith("solver/") == true -> Tools
+            route == Tools || route == Focus || route == FocusLesson || route == Grade9Exercises || route in listOf("planner", "library", "explore", "gems/wallet", "gems/review") || route == Solver || route?.startsWith("solver/") == true || route?.startsWith("focus/") == true -> Tools
             route == Grade9Algebra || route == Grade9Geometry || route == Grade9Source -> Study
             route == Avatar -> Profile
             route == Book ||

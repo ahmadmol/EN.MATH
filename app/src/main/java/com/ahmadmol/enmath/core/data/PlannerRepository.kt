@@ -39,7 +39,8 @@ object StudyPeriods {
 
 /** Own additive document per UUID/stage. Never writes learner, teacher, or Gems stores. */
 class PlannerRepository internal constructor(private val preferences: (String) -> SharedPreferences,
-    private val current: () -> LearningState) {
+    session: StudentSession? = null, private val current: () -> LearningState) {
+    private val writes = session ?: StudentSession(current)
     private val _changes = kotlinx.coroutines.flow.MutableStateFlow(0L)
     val changes: kotlinx.coroutines.flow.StateFlow<Long> = _changes
     private val poisoned = mutableSetOf<String>()
@@ -142,7 +143,9 @@ class PlannerRepository internal constructor(private val preferences: (String) -
                 })
             if (!StudentCatalog.accepts(current(), scope)) return PlanWrite.OWNER_CHANGED
             val k = key(scope)
-            if (!runCatching { preferences(k).edit().putString("plan", o.toString()).commit() }.getOrDefault(false)) {
+            val committed = writes.commit(scope) { preferences(k).edit().putString("plan", o.toString()) }
+                ?: return PlanWrite.OWNER_CHANGED
+            if (!committed) {
                 poisoned += k; _changes.value += 1; PlanWrite.STORAGE_ERROR
             } else { _changes.value += 1; PlanWrite.SAVED }
         } catch (_: IllegalArgumentException) { PlanWrite.INVALID }

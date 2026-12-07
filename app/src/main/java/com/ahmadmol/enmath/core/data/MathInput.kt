@@ -11,6 +11,7 @@ object MathInput {
                 in '۰'..'۹' -> append('0' + (c - '۰'))
                 '٫' -> append('.')
                 '−' -> append('-')
+                '⁄', '∕' -> append('/')
                 '×', '⋅' -> append('*')
                 '²' -> append("^2")
                 else -> if (!c.isWhitespace()) append(c)

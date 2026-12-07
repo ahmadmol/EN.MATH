@@ -8,17 +8,27 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** Local demo session/preferences only. Never stores passwords or sends network requests. */
-class LocalDemoRepository internal constructor(private val allowDemoAccounts: Boolean = true, private val preferences: (String) -> SharedPreferences) : LearningRepository {
+class LocalDemoRepository internal constructor(
+    private val allowDemoAccounts: Boolean = true,
+    private val internalContentEnabled: Boolean = true,
+    private val preferences: (String) -> SharedPreferences,
+) : LearningRepository {
+    internal constructor(allowDemoAccounts: Boolean, preferences: (String) -> SharedPreferences) :
+        this(allowDemoAccounts, true, preferences)
+
     constructor(context: Context) : this(
+        context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0,
         context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0,
         { name -> context.getSharedPreferences(name, Context.MODE_PRIVATE) })
     private val prefs = preferences("enmath_demo")
     private val local = LocalLearnerStore(preferences)
-    val planner = PlannerRepository(preferences) { state.value }
-    val sourceWorkspace = SourceWorkspaceRepository(preferences) { state.value }
-    val grade9Study = Grade9StudyRepository(preferences) { state.value }
-    val naturePractice = NaturePracticeRepository(preferences) { state.value }
-    val studentExperience = ModernStudentRepository(preferences, { state.value }) {
+    private val studentSession = StudentSession({ state.value }, this)
+    val planner = PlannerRepository(preferences, studentSession) { state.value }
+    val sourceWorkspace = SourceWorkspaceRepository(preferences, studentSession) { state.value }
+    val grade9Study = Grade9StudyRepository(preferences, studentSession) { state.value }
+    val naturePractice = NaturePracticeRepository(preferences, studentSession) { state.value }
+    val focusSessions = FocusSessionRepository(preferences, current = { state.value }, session = studentSession)
+    val studentExperience = ModernStudentRepository(preferences, { state.value }, session = studentSession, evidence = {
         val s = state.value
         buildMap {
             StudentCatalog.attempts(s).filter { it.answers.values.any(String::isNotBlank) }.forEach {
@@ -34,7 +44,7 @@ class LocalDemoRepository internal constructor(private val allowDemoAccounts: Bo
                 }
             }
         }
-    }
+    })
     private val legacyProduct = runCatching { ProductCodec.load(prefs) }
     // New isolated guest scope; unscoped legacy progress is never assigned to it.
     private val guestId = prefs.getString("w1_guest_uuid", null) ?: java.util.UUID.randomUUID().toString().also {
@@ -48,6 +58,7 @@ class LocalDemoRepository internal constructor(private val allowDemoAccounts: Bo
     private val _state =
         MutableStateFlow(
             LearningState(
+                internalContentEnabled = internalContentEnabled,
                 localGuestId = guestId,
                 generation = sessionEpoch,
                 user =
@@ -173,7 +184,7 @@ class LocalDemoRepository internal constructor(private val allowDemoAccounts: Bo
         _state.value = _state.value.copy(acknowledgedGuestStages = local.guestNotices())
     }
 
-    fun reportStorageIssue() { _state.value = _state.value.copy(storageIssue = "LOCAL_STORAGE_UNAVAILABLE") }
+    @Synchronized fun reportStorageIssue() { _state.value = _state.value.copy(storageIssue = "LOCAL_STORAGE_UNAVAILABLE") }
 
     @Synchronized private fun update(transform: (LearningState) -> LearningState) {
         val state = transform(_state.value)
@@ -222,7 +233,7 @@ class LocalDemoRepository internal constructor(private val allowDemoAccounts: Bo
         _state.value = state.copy(studentRecords = studentRecords())
     }
 
-    override fun signIn(user: User) {
+    @Synchronized override fun signIn(user: User) {
         user.localId?.let { id ->
             require(local.profiles().first { it.id == id }.user() == user)
             selectLocalProfile(id); return
@@ -244,7 +255,7 @@ class LocalDemoRepository internal constructor(private val allowDemoAccounts: Bo
             lastLessonId = scoped?.getString("last", "limits-practice") ?: "limits-practice") }
     }
 
-    override fun logout() {
+    @Synchronized override fun logout() {
         if (_state.value.user?.localId != null) {
             local.select(null)
             _state.value = _state.value.copy(user = null, localGuestId = null, completed = emptySet(),
@@ -257,12 +268,12 @@ class LocalDemoRepository internal constructor(private val allowDemoAccounts: Bo
 
     override fun finishOnboarding() = update { it.copy(onboarded = true) }
 
-    override fun completeLesson(id: String) {
+    @Synchronized override fun completeLesson(id: String) {
         if (_state.value.user?.localId == null && _state.value.lesson(id) != null)
             update { it.copy(completed = it.completed + id, lastLessonId = id) }
     }
 
-    override fun openLesson(id: String) {
+    @Synchronized override fun openLesson(id: String) {
         if (_state.value.user?.localId == null && _state.value.lesson(id) != null) update { it.copy(lastLessonId = id) }
     }
 
@@ -270,7 +281,7 @@ class LocalDemoRepository internal constructor(private val allowDemoAccounts: Bo
 
     override fun setLanguage(language: Language) = update { it.copy(language = language) }
 
-    override fun changeProduct(transform: (ProductState) -> ProductState) {
+    @Synchronized override fun changeProduct(transform: (ProductState) -> ProductState) {
         check(_state.value.user?.localId == null) { "A scoped operation is required for a local learner" }
         updateProduct(transform)
     }
@@ -282,11 +293,14 @@ class LocalDemoRepository internal constructor(private val allowDemoAccounts: Bo
 
     @Synchronized override fun recordLearning(owner: String?, command: String, lesson: String?,
         transform: (ProductState) -> ProductState): Boolean {
-        if (_state.value.user?.localId == null) return super<LearningRepository>.recordLearning(owner, command, lesson, transform)
-        if (!LearningRules.acceptsCommand(_state.value, owner) || command.isBlank()) return false
-        val next = transform(_state.value.product)
-        if (command in _state.value.product.learningCommands)
-            return next == _state.value.product // no new effect can hide behind an older receipt
+        val before = state.value
+        if (before.user?.localId == null) return super<LearningRepository>.recordLearning(owner, command, lesson, transform)
+        val scope = StudentCatalog.scope(before) ?: return false
+        if (!StudentCatalog.accepts(before, scope) || !LearningRules.acceptsCommand(before, owner) || command.isBlank()) return false
+        val next = transform(before.product)
+        if (state.value !== before) return false
+        if (command in before.product.learningCommands)
+            return next == before.product // no new effect can hide behind an older receipt
         if (!StudentCatalog.validDelta(_state.value, next) || next.pendingGemEvents.filterNot { it in _state.value.product.pendingGemEvents }.any { it.id != command }) return false
         if (lesson != null && _state.value.lesson(lesson) == null) return false
         update { state -> state.copy(
@@ -303,21 +317,25 @@ class LocalDemoRepository internal constructor(private val allowDemoAccounts: Bo
         update { it.copy(lastLessonId = ref.lessonId) }; return true
     }
     @Synchronized override fun changeScoped(scope: StudentScope, transform: (ProductState) -> ProductState): Boolean {
-        if (!StudentCatalog.accepts(state.value, scope)) return false
-        val next = transform(state.value.product)
+        val before = state.value
+        if (!StudentCatalog.accepts(before, scope)) return false
+        val next = transform(before.product)
+        if (state.value !== before) return false
         if (!StudentCatalog.validDelta(state.value, next) || next.pendingGemEvents != state.value.product.pendingGemEvents) return false
         updateProduct { next }; return true
     }
     @Synchronized override fun recordCommand(scope: StudentScope, ref: ContentRef?, command: String, payload: String,
         transform: (ProductState) -> ProductState): Boolean {
-        if (!StudentCatalog.accepts(state.value, scope) || command.isBlank() || payload.isBlank() ||
-            (ref != null && !StudentCatalog.accepts(state.value, ref))) return false
-        val old = state.value.product
+        val before = state.value
+        if (!StudentCatalog.accepts(before, scope) || command.isBlank() || payload.isBlank() ||
+            (ref != null && !StudentCatalog.accepts(before, ref))) return false
+        val old = before.product
         val digest = java.security.MessageDigest.getInstance("SHA-256").digest("${scope.ownerId}|${scope.stage.name}|${scope.edition}|${ref?.let(StudentCatalog::referenceKey).orEmpty()}|$payload".toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
         old.commandReceipts[command]?.let { return it == digest }
         if (command in old.learningCommands) return false // preserved legacy receipt has no comparable payload
         val next = transform(old)
+        if (state.value !== before) return false
         if (!StudentCatalog.validDelta(state.value, next) || next.pendingGemEvents.filterNot { it in old.pendingGemEvents }.any { it.id != command }) return false
         update { it.copy(completed = if (ref == null) it.completed else it.completed + ref.lessonId,
             lastLessonId = ref?.lessonId ?: it.lastLessonId,

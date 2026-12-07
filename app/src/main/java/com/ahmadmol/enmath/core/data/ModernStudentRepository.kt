@@ -11,13 +11,56 @@ import java.util.UUID
 
 enum class AvatarPose { IDLE, WELCOME, THINKING, CORRECT, TRY_AGAIN, COMPLETED, CELEBRATING, ENCOURAGING, STREAK }
 object StudentAvatars {
-    val ids = listOf("muadh", "waseem", "lama")
+    val displayIds = listOf("sara", "lama", "omar", "waseem")
+    val ids = listOf("muadh", "waseem", "lama", "sara", "omar")
     /**
-     * Saved account ids stay muadh, waseem, and lama. Adam, Yousef, Karim, Sara, Lina, and Noor
-     * exist only as labeled preview boards and are intentionally not mapped onto these ids.
+     * Saved account ids stay muadh, waseem, and lama, with sara and omar added as first-class companions.
+     * Legacy muadh accounts remain fully functional and preserved without reassigning identity.
      * Every pose keeps the saved owner; missing artwork falls back to that same portrait.
      */
     fun poseOwner(id: String?, pose: AvatarPose): String? = id?.takeIf { it in ids }
+
+    fun idleArtwork(id: String): Int = when (id) {
+        "muadh" -> com.ahmadmol.enmath.R.drawable.companion_muadh
+        "waseem" -> com.ahmadmol.enmath.R.drawable.companion_waseem
+        "lama" -> com.ahmadmol.enmath.R.drawable.companion_lama
+        "sara" -> com.ahmadmol.enmath.R.drawable.companion_sara
+        "omar" -> com.ahmadmol.enmath.R.drawable.companion_omar
+        else -> com.ahmadmol.enmath.R.drawable.companion_muadh
+    }
+
+    /** Pose sheets when present; otherwise the idle portrait for that owner. */
+    fun artwork(id: String, pose: AvatarPose): Int {
+        val poseRes = when (id) {
+            "muadh" -> when (pose) {
+                AvatarPose.WELCOME -> com.ahmadmol.enmath.R.drawable.companion_muadh_greeting
+                AvatarPose.THINKING, AvatarPose.TRY_AGAIN -> com.ahmadmol.enmath.R.drawable.companion_muadh_thinking
+                AvatarPose.ENCOURAGING -> com.ahmadmol.enmath.R.drawable.companion_muadh_encouragement
+                AvatarPose.CORRECT, AvatarPose.COMPLETED -> com.ahmadmol.enmath.R.drawable.companion_muadh_success
+                AvatarPose.CELEBRATING -> com.ahmadmol.enmath.R.drawable.companion_muadh_celebration
+                else -> null
+            }
+            "waseem" -> when (pose) {
+                AvatarPose.WELCOME -> com.ahmadmol.enmath.R.drawable.companion_waseem_greeting
+                AvatarPose.THINKING, AvatarPose.TRY_AGAIN -> com.ahmadmol.enmath.R.drawable.companion_waseem_thinking
+                AvatarPose.ENCOURAGING -> com.ahmadmol.enmath.R.drawable.companion_waseem_encouragement
+                AvatarPose.CORRECT, AvatarPose.COMPLETED -> com.ahmadmol.enmath.R.drawable.companion_waseem_success
+                AvatarPose.CELEBRATING -> com.ahmadmol.enmath.R.drawable.companion_waseem_celebration
+                else -> null
+            }
+            "lama" -> when (pose) {
+                AvatarPose.WELCOME -> com.ahmadmol.enmath.R.drawable.companion_lama_greeting
+                AvatarPose.THINKING, AvatarPose.TRY_AGAIN -> com.ahmadmol.enmath.R.drawable.companion_lama_thinking
+                AvatarPose.ENCOURAGING -> com.ahmadmol.enmath.R.drawable.companion_lama_encouragement
+                AvatarPose.CORRECT, AvatarPose.COMPLETED -> com.ahmadmol.enmath.R.drawable.companion_lama_success
+                AvatarPose.CELEBRATING -> com.ahmadmol.enmath.R.drawable.companion_lama_celebration
+                else -> null
+            }
+            "sara", "omar" -> null
+            else -> null
+        }
+        return poseRes ?: idleArtwork(id)
+    }
 }
 data class LearningDayEvent(val id: String, val at: Long, val day: Long)
 data class QaSubmission(val questionId: String, val response: String, val grade: DraftGrade, val at: Long)
@@ -53,7 +96,8 @@ object LearningStreak {
 
 /** Additive UUID-owned storage. Never migrates or writes learner snapshots, planner or Gems. */
 class ModernStudentRepository internal constructor(private val preferences: (String) -> SharedPreferences,
-    private val current: () -> LearningState, private val evidence: () -> Map<String, Long>) {
+    private val current: () -> LearningState, private val evidence: () -> Map<String, Long>,
+    private val session: StudentSession = StudentSession(current)) {
     private val changed = MutableStateFlow(0L)
     val changes: StateFlow<Long> = changed
     private val poisoned = mutableSetOf<String>()
@@ -110,7 +154,8 @@ class ModernStudentRepository internal constructor(private val preferences: (Str
             .put("events", JSONArray().apply { data.events.forEach { put(JSONObject().put("id", it.id).put("at", it.at).put("day", it.day)) } })
             .put("drafts", JSONArray().apply { data.drafts.forEach { put(draftJson(it)) } })
             .put("results", JSONArray().apply { data.results.forEach { put(draftJson(it)) } })
-        val committed = runCatching { preferences(key(scope)).edit().putString("document", o.toString()).commit() }.getOrDefault(false)
+        val committed = session.commit(scope) { preferences(key(scope)).edit().putString("document", o.toString()) }
+            ?: return ModernWrite.OWNER_CHANGED
         if (!committed) poisoned += key(scope)
         changed.value++
         return when { !committed -> ModernWrite.STORAGE_ERROR; !accepts(scope) -> ModernWrite.OWNER_CHANGED; else -> ModernWrite.SAVED }
@@ -145,12 +190,13 @@ class ModernStudentRepository internal constructor(private val preferences: (Str
         } catch (_: Exception) { ModernWrite.STORAGE_ERROR }
     }
     @Synchronized fun startQa(scope: StudentScope, lesson: String, bank: OriginalDraftBank, now: Long = System.currentTimeMillis()) = mutate(scope) {
-        require(scope.stage == com.ahmadmol.enmath.core.model.StudyStage.G9 && bank.forLesson(lesson).size == 6 && now >= 0)
+        require(StudentContentManifest.allowsInternal(current(), com.ahmadmol.enmath.core.model.StudyStage.G9) &&
+            bank.forLesson(lesson).size == 6 && now >= 0)
         if (it.drafts.any { d -> d.lessonId == lesson }) it else it.copy(drafts = it.drafts + QaDraft(UUID.randomUUID().toString(), lesson, startedAt = now))
     }
     private fun editQa(scope: StudentScope, lesson: String, bank: OriginalDraftBank, change: (QaDraft, List<DraftExercise>) -> QaDraft) = mutate(scope) { data ->
         val draft = requireNotNull(data.drafts.find { it.lessonId == lesson }); val qs = bank.forLesson(lesson)
-        require(qs.size == 6 && scope.stage == com.ahmadmol.enmath.core.model.StudyStage.G9)
+        require(qs.size == 6 && StudentContentManifest.allowsInternal(current(), com.ahmadmol.enmath.core.model.StudyStage.G9))
         data.copy(drafts = data.drafts.map { if (it.id == draft.id) change(draft, qs) else it })
     }
     @Synchronized fun answerQa(scope: StudentScope, lesson: String, bank: OriginalDraftBank, response: String) = editQa(scope, lesson, bank) { d, qs ->
@@ -172,7 +218,8 @@ class ModernStudentRepository internal constructor(private val preferences: (Str
     }
     @Synchronized fun finishQa(scope: StudentScope, lesson: String, bank: OriginalDraftBank, now: Long = System.currentTimeMillis()) = mutate(scope) { data ->
         val d = requireNotNull(data.drafts.find { it.lessonId == lesson }); val qs = bank.forLesson(lesson)
-        require(now >= d.startedAt && qs.size == 6 && qs.all { q -> d.last(q.id)?.let { it.grade != DraftGrade.INCORRECT && it.response == d.answers[q.id] } == true })
+        require(StudentContentManifest.allowsInternal(current(), com.ahmadmol.enmath.core.model.StudyStage.G9) &&
+            now >= d.startedAt && qs.size == 6 && qs.all { q -> d.last(q.id)?.let { it.grade != DraftGrade.INCORRECT && it.response == d.answers[q.id] } == true })
         data.copy(drafts = data.drafts.filterNot { it.id == d.id }, results = data.results + d.copy(finishedAt = now))
     }
 }

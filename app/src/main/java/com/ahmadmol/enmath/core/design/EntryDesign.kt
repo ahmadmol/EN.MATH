@@ -24,15 +24,14 @@ import androidx.compose.ui.unit.sp
 import com.ahmadmol.enmath.R
 import com.ahmadmol.enmath.core.model.StudyStage
 
-val EntryTeal = Color(0xFF009F9D)
+val EntryTeal = Color(0xFF12D5C7)
 val EntryIndigo = Color(0xFF414BC6)
-@Composable fun entryInk() = if (MaterialTheme.colorScheme.surface.luminance() > .5f) Color(0xFF0D205E) else MaterialTheme.colorScheme.onSurface
+@Composable fun entryInk() = if (MaterialTheme.colorScheme.surface.luminance() > .5f) Color(0xFF0D205E) else Color(0xFFF7F8FF)
 
-@Composable fun EntryBackdrop(background: Int = R.drawable.entry_bg_stage_picker, content: @Composable BoxScope.() -> Unit) {
-    Surface(Modifier.fillMaxSize()) {
+@Composable fun EntryBackdrop(background: Int = R.drawable.bg_dark_base, content: @Composable BoxScope.() -> Unit) {
+    Surface(Modifier.fillMaxSize(), color = Color(0xFF090F24)) {
         Box(Modifier.fillMaxSize()) {
-            if (MaterialTheme.colorScheme.surface.luminance() > .5f)
-                Image(painterResource(background), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            Image(painterResource(background), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
             Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), content = content)
         }
     }
