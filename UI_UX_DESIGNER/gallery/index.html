@@ -91,7 +91,7 @@ td.mono, .mono { font-family: "Inter"; direction: ltr; unicode-bidi: isolate; }
   const $ = (s) => document.querySelector(s);
   const lvl = () => D.levels.find((l) => l.key === S.level) || { rows: [] };
   const groupName = (g) => GROUPS[g] || g;
-  const variantOf = (r) => (r.fs !== '1' ? 'fs2' : r.font !== 'readex' ? r.font : 'base');
+  const variantOf = (r) => (r.font !== 'readex' ? r.font + (r.fs !== '1' ? '-fs2' : '') : r.fs !== '1' ? 'fs2' : 'base');
 
   function tabs() {
     $('#levels').innerHTML = D.levels.map((l) => `<button class="${l.key === S.level ? 'on' : ''}" data-l="${l.key}">${l.label}</button>`).join('');
@@ -101,7 +101,7 @@ td.mono, .mono { font-family: "Inter"; direction: ltr; unicode-bidi: isolate; }
       f('المرحلة', 'stage', [['all', 'الكل'], ['g9', 'التاسع'], ['bac', 'البكالوريا']]),
       f('الثيم', 'theme', [['all', 'الكل'], ['light', 'فاتح'], ['dark', 'داكن']]),
       f('اللغة', 'lang', [['all', 'الكل'], ['ar', 'عربي'], ['en', 'English']]),
-      f('النسخة', 'variant', [['all', 'الكل'], ['base', 'أساسية'], ['fs2', 'خط 200%'], ['plex', 'خط Plex']]),
+      f('النسخة', 'variant', [['all', 'الكل'], ['base', 'أساسية'], ['fs2', 'خط 200%'], ['plex', 'خط Plex'], ['plex-fs2', 'Plex 200%']]),
     ].join('');
     const L = lvl();
     $('#meta').textContent = L.rows.length ? `${L.rows.length} images · ${new Set(L.rows.map((r) => r.id)).size} screens · ${new Set(L.rows.map((r) => r.id + r.state)).size} states` : '';

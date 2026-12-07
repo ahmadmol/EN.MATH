@@ -90,7 +90,7 @@
   });
 
   register('SCR-PLY-05', {
-    stage: 'g9', group: 'player', title: 'Feedback sheet', variants: ['en', 'fs2'],
+    stage: 'g9', group: 'player', title: 'Feedback sheet', variants: ['en', 'fs2', 'plex', 'plex-fs2', 'plex-dark'],
     states: {
       correct: () => frame(mcqBody(0, { 0: 'right', 1: 'dim', 2: 'dim', 3: 'dim' }), {
         top: pTop(3), overlay: fbSheet('ok', t('صحيح، أحسنت!', 'Correct, well done!'),
@@ -152,7 +152,7 @@
 
   /* station summary (PLY-08) */
   register('SCR-PLY-08', {
-    stage: 'g9', group: 'player', title: 'Station summary', variants: ['en', 'fs2'],
+    stage: 'g9', group: 'player', title: 'Station summary', variants: ['en', 'fs2', 'plex', 'plex-fs2', 'plex-dark'],
     states: {
       default: () => frame(`
         <div style="text-align:center;position:relative">
@@ -161,15 +161,15 @@
           <div class="t-body muted">${t('الكسور المختزلة · الوحدة 1', 'Reduced fractions · Unit 1')}</div>
         </div>
         <div class="card raised" style="margin-top:18px;display:flex;align-items:center;gap:16px">
-          ${ring(65, 76, 8, 'var(--primary)', `<span class="num" style="font-weight:700;font-size:var(--s19)">65%</span>`)}
+          ${ring(65, 76, 8, 'var(--primary)', `<span class="num" style="font-weight:700;font-size:var(--s15)">65%</span>`)}
           <div class="grow"><div class="t-label muted">${t('إتقان المهارة', 'Skill mastery')}</div>
             <div class="t-title">${t('ارتفع من 40% إلى 65%', 'Up from 40% to 65%')}</div>
             <div class="t-label muted" style="margin-top:2px">${t('سؤالان آخران في المراجعة يثبّتانها.', 'Two more review items will lock it in.')}</div></div>
         </div>
-        <div class="row" style="gap:10px;margin-top:12px">
+        <div class="row" style="gap:10px;margin-top:12px;align-items:stretch">
           ${[[t('الدقة', 'Accuracy'), '4/5', 'target', 'var(--correct)'], [t('من أول محاولة', 'First try'), '3', 'bolt', 'var(--xp)'], [t('الوقت', 'Time'), '6:12', 'clock', 'var(--primary)']].map(([l, v, i, c]) => `<div class="card grow" style="padding:12px;text-align:center"><div style="color:${c};display:flex;justify-content:center">${ico(i, 22)}</div><div class="num" style="font-weight:700;font-size:var(--s20);margin-top:4px">${v}</div><div class="t-label muted">${l}</div></div>`).join('')}
         </div>
-        <div class="row between" style="margin-top:12px;padding:12px 16px;border-radius:16px;background:var(--surfaceContainer)">
+        <div class="row between fs-col" style="margin-top:12px;padding:12px 16px;gap:10px;border-radius:16px;background:var(--surfaceContainer)">
           <span class="row" style="gap:8px;color:var(--gem)">${icoFill('gem', 20)}<b class="num">+10</b><span class="t-label muted" style="color:var(--onSurfaceVariant)">${t('جواهر الدرس', 'lesson gems')}</span></span>
           <span class="row" style="gap:8px;color:var(--streak)">${icoFill('flame', 20)}<b class="num">5</b><span class="t-label muted" style="color:var(--onSurfaceVariant)">${t('أيام متتالية', 'day streak')}</span></span>
         </div>`,

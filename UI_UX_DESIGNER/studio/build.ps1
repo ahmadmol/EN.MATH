@@ -65,12 +65,12 @@ $jobs = foreach ($c in $catalog) {
   $vs = @(@{lang = 'ar'; theme = 'light'; fs = 1 }, @{lang = 'ar'; theme = 'dark'; fs = 1 })
   if ($c.variants) {
     foreach ($v in $c.variants) {
-      switch ($v) { 'en' { $vs += @{lang = 'en'; theme = 'light'; fs = 1 } } 'en-dark' { $vs += @{lang = 'en'; theme = 'dark'; fs = 1 } } 'fs2' { $vs += @{lang = 'ar'; theme = 'light'; fs = 2 } } 'plex' { $vs += @{lang = 'ar'; theme = 'light'; fs = 1; font = 'plex' } } }
+      switch ($v) { 'en' { $vs += @{lang = 'en'; theme = 'light'; fs = 1 } } 'en-dark' { $vs += @{lang = 'en'; theme = 'dark'; fs = 1 } } 'fs2' { $vs += @{lang = 'ar'; theme = 'light'; fs = 2 } } 'plex' { $vs += @{lang = 'ar'; theme = 'light'; fs = 1; font = 'plex' } } 'plex-fs2' { $vs += @{lang = 'ar'; theme = 'light'; fs = 2; font = 'plex' } } 'plex-dark' { $vs += @{lang = 'ar'; theme = 'dark'; fs = 1; font = 'plex' } } }
     }
   }
   foreach ($v in $vs) {
     $font = if ($v.font) { $v.font } else { 'readex' }
-    $suffix = if ($v.fs -ne 1) { "__fs$($v.fs)" } elseif ($font -ne 'readex') { "__$font" } else { '' }
+    $suffix = $(if ($v.fs -ne 1) { "__fs$($v.fs)" } else { '' }) + $(if ($font -ne 'readex') { "__$font" } else { '' })
     $name = "$($c.id)__$($c.state)__$($v.lang)__$($v.theme)$suffix.png"
     [pscustomobject]@{ id = $c.id; state = $c.state; stage = $c.stage; group = $c.group; title = $c.title; lang = $v.lang; theme = $v.theme; fs = $v.fs; font = $font; file = $name
       url = "$base`?s=$($c.id)&st=$($c.state)&lang=$($v.lang)&theme=$($v.theme)&fs=$($v.fs)&font=$font" }

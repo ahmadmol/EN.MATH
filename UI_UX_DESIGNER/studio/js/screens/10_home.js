@@ -64,7 +64,7 @@
   ];
 
   register('SCR-HOME-01', {
-    stage: 'g9', group: 'home', title: 'Grade 9 home · path', variants: ['en', 'fs2', 'plex'],
+    stage: 'g9', group: 'home', title: 'Grade 9 home · path', variants: ['en', 'fs2', 'plex', 'plex-fs2', 'plex-dark'],
     states: {
       default: () => frame(`
         ${missionG9()}
@@ -121,5 +121,5 @@
       </div>`,
       { top: header(3, 85, t('البكالوريا العلمية', 'Scientific Bac'), 'waseem'), nav: 'home' });
   };
-  register('SCR-HOME-02', { stage: 'bac', group: 'home', title: 'Bac home', variants: ['en', 'fs2'], states: { default: bacHome } });
+  register('SCR-HOME-02', { stage: 'bac', group: 'home', title: 'Bac home', variants: ['en', 'fs2', 'plex', 'plex-fs2', 'plex-dark'], states: { default: bacHome } });
 })();
