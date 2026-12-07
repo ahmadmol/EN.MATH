@@ -1,6 +1,6 @@
 # Single source of versions. Every change is recorded in ENMATH_PROGRAM/evidence/E01/VERSIONS.md.
 [versions]
-agp = "8.9.2"
+agp = "8.13.2"
 kotlin = "2.1.20"
 compileSdk = "35"
 targetSdk = "35"
