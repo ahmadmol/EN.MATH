@@ -1,0 +1,33 @@
+station_id,subject,unit_order,unit_id,unit_title,lesson_order,lesson_title,source_edition,pdf_pages,activity_type,review_status,math_reviewer,rights_status,release_ready
+G9-ALG-U01-L01,Algebra,1,G9-ALG-U01,الأعداد والكسور,1,طبيعة الأعداد,2025-2026,6-7,multi_interaction_pilot,PENDING_REVIEW,PendingEditorialReview,PENDING_RIGHTS,false
+G9-ALG-U01-L02,Algebra,1,G9-ALG-U01,الأعداد والكسور,2,القواسم المشتركة لعددين صحيحين,2025-2026,8-13,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-ALG-U01-L03,Algebra,1,G9-ALG-U01,الأعداد والكسور,3,كسور مختزلة,2025-2026,14-15,reduced_fraction_pilot,PENDING_REVIEW,PendingEditorialReview,PENDING_RIGHTS,false
+G9-ALG-U01-L04,Algebra,1,G9-ALG-U01,الأعداد والكسور,4,الجذر التربيعي لعدد موجب,2025-2026,16-21,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-ALG-U02-L01,Algebra,2,G9-ALG-U02,قوى الأعداد العادية - الحساب بالرموز,1,قوة عدد عادي,2025-2026,29-31,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-ALG-U02-L02,Algebra,2,G9-ALG-U02,قوى الأعداد العادية - الحساب بالرموز,2,النشر والتحليل,2025-2026,32-33,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-ALG-U02-L03,Algebra,2,G9-ALG-U02,قوى الأعداد العادية - الحساب بالرموز,3,متطابقات شهيرة,2025-2026,34-37,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-ALG-U03-L01,Algebra,3,G9-ALG-U03,معادلات ومتراجحات,1,معادلات الدرجة الأولى بمجهول واحد,2025-2026,44-47,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-ALG-U03-L02,Algebra,3,G9-ALG-U03,معادلات ومتراجحات,2,معادلات - خاصية الجداء الصفري,2025-2026,48-51,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-ALG-U03-L03,Algebra,3,G9-ALG-U03,معادلات ومتراجحات,3,متراجحات الدرجة الأولى بمجهول واحد,2025-2026,52-56,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-ALG-U04-L01,Algebra,4,G9-ALG-U04,جمل المعادلات,1,جملة معادلتين خطيتين بمجهولين,2025-2026,63-67,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-ALG-U04-L02,Algebra,4,G9-ALG-U04,جمل المعادلات,2,معادلة مستقيم,2025-2026,68-69,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-ALG-U04-L03,Algebra,4,G9-ALG-U04,جمل المعادلات,3,حل جملة معادلتين خطيتين بيانياً,2025-2026,70-72,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-ALG-U05-L01,Algebra,5,G9-ALG-U05,التابع,1,مفهوم التابع,2025-2026,79-81,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-ALG-U05-L02,Algebra,5,G9-ALG-U05,التابع,2,طرائق تعريف التابع,2025-2026,82-87,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-ALG-U06-L01,Algebra,6,G9-ALG-U06,مبادئ الاحتمال والإحصاء,1,مفهوم الاحتمال,2025-2026,96-102,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-ALG-U06-L02,Algebra,6,G9-ALG-U06,مبادئ الاحتمال والإحصاء,2,أحداث متنافية وأحداث متعاكسة,2025-2026,103-104,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-ALG-U06-L03,Algebra,6,G9-ALG-U06,مبادئ الاحتمال والإحصاء,3,تجارب عشوائية مركبة,2025-2026,105-107,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-ALG-U06-L04,Algebra,6,G9-ALG-U06,مبادئ الاحتمال والإحصاء,4,الربيعات,2025-2026,108-110,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-GEO-U01-L01,Geometry,1,G9-GEO-U01,النسب المثلثية لزاوية حادة,1,بعض خواص التناسب,2025-2026,4-6,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-GEO-U01-L02,Geometry,1,G9-GEO-U01,النسب المثلثية لزاوية حادة,2,النسب المثلثية لزاوية حادة,2025-2026,7-10,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-GEO-U01-L03,Geometry,1,G9-GEO-U01,النسب المثلثية لزاوية حادة,3,علاقتان مهمتان بين النسب المثلثية,2025-2026,11-12,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-GEO-U01-L04,Geometry,1,G9-GEO-U01,النسب المثلثية لزاوية حادة,4,نسب زوايا شهيرة,2025-2026,13-15,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-GEO-U02-L01,Geometry,2,G9-GEO-U02,مبرهنة النسب الثلاث,1,مبرهنة النسب الثلاث,2025-2026,21-24,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-GEO-U02-L02,Geometry,2,G9-GEO-U02,مبرهنة النسب الثلاث,2,عكس مبرهنة النسب الثلاث,2025-2026,25-28,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-GEO-U02-L03,Geometry,2,G9-GEO-U02,مبرهنة النسب الثلاث,3,التشابه,2025-2026,29-32,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-GEO-U03-L01,Geometry,3,G9-GEO-U03,الزوايا والمضلعات في الدائرة - المضلعات المنتظمة,1,زوايا محيطية وزوايا مركزية,2025-2026,40-46,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-GEO-U03-L02,Geometry,3,G9-GEO-U03,الزوايا والمضلعات في الدائرة - المضلعات المنتظمة,2,الرباعي الدائري,2025-2026,47-50,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-GEO-U03-L03,Geometry,3,G9-GEO-U03,الزوايا والمضلعات في الدائرة - المضلعات المنتظمة,3,المضلعات المنتظمة,2025-2026,51-53,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-GEO-U04-L01,Geometry,4,G9-GEO-U04,مجسمات ومقاطع,1,تذكرة بالمجسمات,2025-2026,62-65,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-GEO-U04-L02,Geometry,4,G9-GEO-U04,مجسمات ومقاطع,2,الكرة,2025-2026,66-69,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
+G9-GEO-U04-L03,Geometry,4,G9-GEO-U04,مجسمات ومقاطع,3,مقاطع مجسمات,2025-2026,70-77,reference_only,REFERENCE_ONLY,PendingEditorialReview,PENDING_RIGHTS,false
