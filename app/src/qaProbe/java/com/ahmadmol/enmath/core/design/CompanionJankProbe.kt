@@ -5,7 +5,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -22,14 +21,6 @@ import kotlin.math.roundToInt
  *   adb shell am broadcast -a com.ahmadmol.enmath.JANK_REPORT --es label after
  * Watch: adb logcat -s ENMATH_JANK
  */
-/**
- * The probe registers an exported broadcast receiver so that `adb shell am broadcast` can drive it.
- * It must never be active in the shipped release package (S00 urgent fix): only debuggable builds
- * and the separate `.benchmark` application id may enable it.
- */
-fun jankProbeEnabledFor(packageName: String, applicationFlags: Int): Boolean =
-    (applicationFlags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 || packageName.endsWith(".benchmark")
-
 object CompanionJankProbe {
     const val TAG = "ENMATH_JANK"
     const val ACTION_RESET = "com.ahmadmol.enmath.JANK_RESET"

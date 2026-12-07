@@ -59,6 +59,8 @@ android {
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
     sourceSets.getByName("debug").java.srcDir("src/uiFixtures/kotlin")
+    // S00: QA-only jank probe (exported receiver) never compiled into release; release has a no-op stub.
+    listOf("debug", "w1Qa", "benchmark").forEach { sourceSets.getByName(it).java.srcDir("src/qaProbe/java") }
     sourceSets.getByName("androidTest").java.srcDir("src/uiFixtures/kotlin")
     if (natureHostQa) {
         testOptions.unitTests.isIncludeAndroidResources = true
