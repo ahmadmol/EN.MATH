@@ -98,6 +98,21 @@ class GemsLedgerTest {
         assertEquals(before, LegacyFixtures.sha256(file))
     }
 
+    @Test fun deletingOneOwnerLeavesEveryOtherOwnerRowForRow() = runBlocking {
+        TestData.install(context, "multi-profile")
+        val gems = ledger()
+        val fixtureOwner = gems.owners().single()
+        val before = rawRows(fixtureOwner)
+        gems.activateAccount("e02-second-owner", emptySet(), 1_767_214_800_000)
+        assertEquals(2, gems.owners().size)
+        gems.deleteAccount("e02-second-owner")
+        assertEquals(listOf(fixtureOwner), gems.owners())
+        assertEquals(before, rawRows(fixtureOwner))
+        gems.deleteAccount(fixtureOwner)
+        assertTrue(gems.owners().isEmpty())
+        assertTrue(rawRows(fixtureOwner).values.all { it.isEmpty() })
+    }
+
     @Test fun upgradeLadderNeverThrows() {
         file.parentFile!!.mkdirs()
         SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
