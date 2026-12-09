@@ -12,10 +12,12 @@ class G9AnswerPolicyTest {
         assertTrue(G9AnswerPolicy.equivalentFractions("6/9", "2/3"))
         assertFalse(G9AnswerPolicy.equivalentFractions("3/2", "2/3"))
     }
+
     @Test fun classifiesIntegersAndRationals() {
         assertEquals(G9NumberKind.INTEGER, G9AnswerPolicy.classify("12/4"))
         assertEquals(G9NumberKind.RATIONAL, G9AnswerPolicy.classify("2/3"))
     }
+
     @Test fun answerMatchesTheTargetFractionInAnyForm() {
         assertTrue(G9AnswerPolicy.equivalentToFraction("6/9", 2, 3))
         assertFalse(G9AnswerPolicy.equivalentToFraction("3/2", 2, 3))

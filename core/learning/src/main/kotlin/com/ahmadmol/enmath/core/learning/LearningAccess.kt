@@ -9,7 +9,7 @@ enum class LearningActivity(val core: Boolean) {
     PRACTICE(true),
     MISTAKE_REVIEW(true),
     CURRICULUM_PATH(true),
-    OPTIONAL_CHALLENGE(false),
+    OPTIONAL_CHALLENGE(false)
 }
 
 object LearningAccess {

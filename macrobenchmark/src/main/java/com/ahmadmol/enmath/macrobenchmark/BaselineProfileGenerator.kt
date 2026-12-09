@@ -37,7 +37,10 @@ class BaselineProfileGenerator {
                 val nodes = device.findObjects(By.text(text))
                 (if (last) nodes.last() else nodes.first()).click()
             }.isSuccess
-            if (ok) { device.waitForIdle(); return true }
+            if (ok) {
+                device.waitForIdle()
+                return true
+            }
         }
         return false
     }
@@ -49,17 +52,29 @@ class BaselineProfileGenerator {
         device.executeShellCommand("input text Profile")
         device.pressEnter()
         tap("إنشاء ملف طالب محلي", last = true)
-        tap("لمى"); tap("احفظ رفيق الرحلة"); tap("الانتقال إلى الرئيسية", 5_000)
+        tap("لمى")
+        tap("احفظ رفيق الرحلة")
+        tap("الانتقال إلى الرئيسية", 5_000)
     }
 
     private fun MacrobenchmarkScope.scrollHomePath() {
         if (!device.wait(Until.hasObject(By.scrollable(true)), 5_000)) return
-        val x = device.displayWidth / 2; val top = device.displayHeight / 4; val bottom = device.displayHeight * 3 / 4
-        repeat(2) { device.swipe(x, bottom, x, top, 12); device.waitForIdle() }
-        device.swipe(x, top, x, bottom, 12); device.waitForIdle()
+        val x = device.displayWidth / 2
+        val top = device.displayHeight / 4
+        val bottom = device.displayHeight * 3 / 4
+        repeat(2) {
+            device.swipe(x, bottom, x, top, 12)
+            device.waitForIdle()
+        }
+        device.swipe(x, top, x, bottom, 12)
+        device.waitForIdle()
     }
 
-    private fun MacrobenchmarkScope.openTab(label: String) { tap(label) }
+    private fun MacrobenchmarkScope.openTab(label: String) {
+        tap(label)
+    }
 
-    companion object { const val PACKAGE = "com.ahmadmol.enmath.benchmark" }
+    companion object {
+        const val PACKAGE = "com.ahmadmol.enmath.benchmark"
+    }
 }

@@ -35,12 +35,10 @@ object LegacyFixtures {
         target.also { dir -> Runtime.getRuntime().addShutdownHook(Thread { dir.deleteRecursively() }) }
     }
 
-    fun sha256(file: File): String =
-        MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
+    fun sha256(file: File): String = MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
 
     /** Relative path -> SHA-256 for every fixture file, sorted, excluding the README. */
-    fun digests(root: File = directory()): Map<String, String> =
-        root.walkTopDown().filter { it.isFile && it.name != "README.md" }
-            .associate { it.relativeTo(root).invariantSeparatorsPath to sha256(it) }
-            .toSortedMap()
+    fun digests(root: File = directory()): Map<String, String> = root.walkTopDown().filter { it.isFile && it.name != "README.md" }
+        .associate { it.relativeTo(root).invariantSeparatorsPath to sha256(it) }
+        .toSortedMap()
 }

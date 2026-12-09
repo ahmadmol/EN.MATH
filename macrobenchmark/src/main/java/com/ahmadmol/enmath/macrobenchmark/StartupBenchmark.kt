@@ -30,7 +30,7 @@ class StartupBenchmark {
             compilationMode = mode,
             iterations = 10,
             startupMode = StartupMode.COLD,
-            setupBlock = { pressHome() },
+            setupBlock = { pressHome() }
         ) {
             startActivityAndWait()
         }

@@ -11,6 +11,7 @@ class LearningAccessTest {
         }
     }
 
-    @Test fun optionalChallengeMayUseEnergy() =
-        assertFalse(LearningAccess.allowed(LearningActivity.OPTIONAL_CHALLENGE, energy = 0, gems = 0))
+    @Test fun optionalChallengeMayUseEnergy() = assertFalse(
+        LearningAccess.allowed(LearningActivity.OPTIONAL_CHALLENGE, energy = 0, gems = 0)
+    )
 }

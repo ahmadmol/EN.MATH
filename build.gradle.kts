@@ -10,15 +10,15 @@ plugins {
     id("enmath.module-boundaries")
 }
 
-// ktlint on every module. Existing violations live in config/ktlint baselines so new code must be clean.
+// ktlint, strict (no baseline), on every module except the legacy :app. E02 moves code out of :app into
+// core/feature modules, where it must arrive clean. A line-keyed baseline over :app broke on every edit.
 val ktlintVersion = libs.versions.ktlint.get()
 subprojects {
-    if (!buildFile.exists()) return@subprojects
+    if (!buildFile.exists() || path == ":app") return@subprojects
     apply(plugin = "org.jlleitschuh.gradle.ktlint")
     configure<org.jlleitschuh.gradle.ktlint.KtlintExtension> {
         version.set(ktlintVersion)
         android.set(true)
-        baseline.set(rootProject.file("config/ktlint/${path.removePrefix(":").replace(':', '-')}.xml"))
         filter { exclude { it.file.path.contains("${File.separator}build${File.separator}") } }
     }
 }

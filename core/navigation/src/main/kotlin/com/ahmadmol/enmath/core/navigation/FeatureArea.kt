@@ -13,5 +13,5 @@ enum class FeatureArea(val modulePath: String) {
     PROGRESS(":feature:progress"),
     PLANNER(":feature:planner"),
     PROFILE(":feature:profile"),
-    TEACHER(":feature:teacher"),
+    TEACHER(":feature:teacher")
 }

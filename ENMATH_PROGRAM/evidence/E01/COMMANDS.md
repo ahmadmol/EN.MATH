@@ -9,7 +9,7 @@ The build cache, parallel execution and the configuration cache are on (`gradle.
 |---|---|---|
 | `:app:testDebugUnitTest` | Unit and Robolectric host tests, legacy-v1 characterization, Roborazzi verify of 9 screen baselines | pass (~90 s warm) |
 | `:app:compileReleaseKotlin` | The release source set compiles; no R8 | pass |
-| `ktlintCheck` | Style on every module; existing findings are baselined in `config/ktlint/*.xml` | pass |
+| `ktlintCheck` | Style, strict with no baseline, on core/*, feature/* and macrobenchmark. Legacy `:app` is exempt until E02 moves its code into modules | pass |
 | `:app:lintDebug` | Android/Compose lint | 0 errors, 34 warnings |
 | `checkModuleBoundaries` | `feature` modules never depend on each other or on `app` (AC-E01-02) | pass |
 

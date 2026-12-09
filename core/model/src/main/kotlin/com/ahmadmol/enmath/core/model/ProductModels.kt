@@ -4,7 +4,7 @@ enum class QuestionKind {
     Choice,
     Numeric,
     Expression,
-    TrueFalse,
+    TrueFalse
 }
 
 data class Question(
@@ -16,16 +16,10 @@ data class Question(
     val options: List<String>,
     val answer: String,
     val hint: Copy,
-    val explanation: Copy,
+    val explanation: Copy
 )
 
-data class PracticeSet(
-    val id: String,
-    val topicId: String,
-    val title: Copy,
-    val questionIds: List<String>,
-    val quiz: Boolean = false,
-)
+data class PracticeSet(val id: String, val topicId: String, val title: Copy, val questionIds: List<String>, val quiz: Boolean = false)
 
 data class Attempt(
     val setId: String,
@@ -36,7 +30,7 @@ data class Attempt(
     val timestamp: Long,
     val edition: String? = null,
     val stage: StudyStage? = null,
-    val commandId: String? = null,
+    val commandId: String? = null
 ) {
     val accuracy
         get() = if (total == 0) 0f else correct.toFloat() / total
@@ -48,32 +42,14 @@ enum class Mastery {
     Learning,
     Practicing,
     Proficient,
-    Mastered,
+    Mastered
 }
 
-data class TopicMastery(
-    val score: Int,
-    val stage: Mastery,
-    val lessons: Int,
-    val accuracy: Float,
-    val quiz: Float,
-)
+data class TopicMastery(val score: Int, val stage: Mastery, val lessons: Int, val accuracy: Float, val quiz: Float)
 
-data class Classroom(
-    val id: String,
-    val name: Copy,
-    val studentIds: List<String>,
-    val code: String,
-    val topicId: String = "derivatives",
-)
+data class Classroom(val id: String, val name: Copy, val studentIds: List<String>, val code: String, val topicId: String = "derivatives")
 
-data class Student(
-    val id: String,
-    val name: Copy,
-    val completed: Set<String>,
-    val practiceAccuracy: Float,
-    val quizAccuracy: Float,
-)
+data class Student(val id: String, val name: Copy, val completed: Set<String>, val practiceAccuracy: Float, val quizAccuracy: Float)
 
 data class Assignment(
     val id: String,
@@ -85,7 +61,7 @@ data class Assignment(
     val points: Int = 100,
     val attempts: Int = 1,
     val hints: Boolean = true,
-    val late: Boolean = true,
+    val late: Boolean = true
 )
 
 data class Submission(
@@ -96,14 +72,14 @@ data class Submission(
     val seconds: Int,
     val timestamp: Long,
     val feedback: Copy = Copy("Review the explanation for each question.", "راجع شرح كل سؤال."),
-    val reviewed: Boolean = false,
+    val reviewed: Boolean = false
 )
 
 enum class ResourceKind {
     LessonNote,
     FormulaSheet,
     PracticeSet,
-    External,
+    External
 }
 
 data class TeacherResource(
@@ -113,29 +89,23 @@ data class TeacherResource(
     val kind: ResourceKind,
     val body: Copy,
     val classIds: Set<String>,
-    val updated: Long,
+    val updated: Long
 )
 
-data class AppNotification(
-    val id: String,
-    val title: Copy,
-    val body: Copy,
-    val target: String,
-    val teacher: Boolean,
-    val timestamp: Long,
-)
+data class AppNotification(val id: String, val title: Copy, val body: Copy, val target: String, val teacher: Boolean, val timestamp: Long)
 
-data class HistoryItem(
-    val id: String,
-    val expression: String,
-    val topicId: String,
-    val timestamp: Long,
-)
+data class HistoryItem(val id: String, val expression: String, val topicId: String, val timestamp: Long)
 
 data class ActivityItem(val id: String, val title: Copy, val timestamp: Long, val minutes: Int)
 
-data class PendingGemEvent(val id: String, val owner: String, val kind: String,
-    val contentId: String, val answers: Map<String, String>, val at: Long)
+data class PendingGemEvent(
+    val id: String,
+    val owner: String,
+    val kind: String,
+    val contentId: String,
+    val answers: Map<String, String>,
+    val at: Long
+)
 
 data class ProductState(
     val questions: List<Question> = emptyList(),
@@ -157,7 +127,7 @@ data class ProductState(
     val completionRefs: Map<String, String> = emptyMap(),
     val commandReceipts: Map<String, String> = emptyMap(),
     val verifiedLessons: Map<String, String> = emptyMap(),
-    val pendingGemEvents: List<PendingGemEvent> = emptyList(),
+    val pendingGemEvents: List<PendingGemEvent> = emptyList()
 )
 
 data class ProductStats(
@@ -166,5 +136,5 @@ data class ProductStats(
     val accuracy: Float,
     val minutes: Int,
     val streak: Int,
-    val week: List<Int>,
+    val week: List<Int>
 )
