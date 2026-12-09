@@ -11,7 +11,9 @@
 
 `enmath.module-boundaries` (root build) fails the build if any `feature` depends on another `feature`, or `core` on `feature`; it reported 27 modules checked.
 
-## What moved (package names unchanged, `git mv`, byte-identical: `R100`)
+## What moved (package names unchanged, `git mv`, byte-identical at the move: `R100`)
+
+The later commit `8e71afe` reformatted three moved files (`LocalGemsPolicy.kt`, `LocalGemCatalog.kt`, `G9CatalogModels.kt`) with ktlint. Only whitespace, wrapping and trailing commas changed, plus one scoped suppression; the independent review compared them token by token. That commit is listed in `.git-blame-ignore-revs`.
 
 | From `:app` | To | Why it can move now |
 |---|---|---|
@@ -57,5 +59,32 @@ Historical docs and the past-delivery scripts in `tools/` keep the old names.
 | `StudentPolishHostTest` | `BacStudyAndFailureStateHostTest` |
 | `Grade9Phase3AccessibilityTest` | `MathInputAccessibilityTest` |
 | `StudentHomeV2Test` | `StudentHomeResponsiveLayoutTest` |
+| `W1UxCriticalUiTest` | `ProfileWalletAndHomeRewardsUiTest` |
+| `FinalStudentRegressionTest` | `StudentAliasIsolationAndSearchTest` |
+| `G9FourHourInspectionTest` | `Grade9NumberClassesAndAnswerPolicyTest` |
+| `NaturePracticeFinalVerificationTest` | `NaturePracticePersistenceAndPresentationTest` |
+| `StudentFinalRepairRegressionTest` | `IndependentGraphAndSolverHistoryTest` |
+| `W1AuthBoundaryTest` | `DemoAuthBoundaryTest` |
+| `W1CompletionIdentityTest` | `LocalProfileIdentityTest` |
+| `W1IdentityIsolationTest` | `GuestAndAccountIsolationTest` |
+| `W1ProductRecoveryTest` | `CorruptStorageRecoveryTest` |
 
 The source-text checks were replaced: `StudentNavigationHostTest` covers history back, item routing and tab restoration, and `NaturePracticeHostRuntimeTest` covers the practice back stack. Both run on the real graph.
+
+## Repository lifetime (composition root)
+
+**Before E01:** one repository per Activity, held by a ViewModel.
+
+**Now:** one per process, owned by `ENMathApplication.graph()`.
+
+**Consequence:** `LocalDemoRepository` init runs once per process, not on every Activity relaunch. That init covers `resumeMigrations` and the corrupt-profile fallback.
+
+**Covered by `AppGraphLifetimeTest`:**
+- The graph is built once and reused.
+- A failed build is never cached, so the recovery screen and the next attempt behave as before.
+
+**Why the in-memory state stays correct:**
+- Every write goes through this repository.
+- `allowBackup=false`.
+- No other process writes the stores.
+

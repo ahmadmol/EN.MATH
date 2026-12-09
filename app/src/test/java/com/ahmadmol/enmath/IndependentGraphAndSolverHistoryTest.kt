@@ -6,7 +6,7 @@ import com.ahmadmol.enmath.core.model.*
 import org.junit.Assert.*
 import org.junit.Test
 
-class StudentFinalRepairRegressionTest {
+class IndependentGraphAndSolverHistoryTest {
     private fun repository(): LocalDemoRepository {
         val files = mutableMapOf<String, FixturePreferences>()
         return LocalDemoRepository(false) { files.getOrPut(it) { FixturePreferences() }.prefs }

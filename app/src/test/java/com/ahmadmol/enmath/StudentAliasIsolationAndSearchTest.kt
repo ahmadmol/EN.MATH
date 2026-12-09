@@ -7,7 +7,7 @@ import com.ahmadmol.enmath.features.explore.getFunctionDescription
 import org.junit.Assert.*
 import org.junit.Test
 
-class FinalStudentRegressionTest {
+class StudentAliasIsolationAndSearchTest {
     private fun student(email: String, name: String = "Ahmed") =
         LearningState(user = User(name, email, AccountType.Student))
 

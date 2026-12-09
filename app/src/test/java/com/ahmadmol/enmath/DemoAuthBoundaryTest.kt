@@ -7,7 +7,7 @@ import com.ahmadmol.enmath.features.auth.AuthViewModel
 import org.junit.Assert.*
 import org.junit.Test
 
-class W1AuthBoundaryTest {
+class DemoAuthBoundaryTest {
     @Test fun productionRejectsDemoValidationVerificationAndRecovery() {
         val vm = AuthViewModel(SavedStateHandle())
         vm.set("email", "fixture@example.test")

@@ -256,7 +256,10 @@ class ModernStudentHostTest {
         assertEquals(1,data.results.size);assertEquals(7,data.results.single().submissions.size)
         assertEquals(3,data.results.single().submissions.count{it.grade==DraftGrade.NEEDS_TEACHER_REVIEW})
         assertEquals(1,data.results.single().hints.size);assertTrue(data.events.isEmpty());assertTrue(repo.state.value.product.pendingGemEvents.isEmpty())
-        ui.runOnIdle { nav.navigate(Routes.Home); nav.navigate("qa/result/${data.results.single().id}") }
+        // The saved result is reopened by tapping it in the activity log (the Home research card that
+        // used to carry it was removed before E01; see S00 BASELINE_HOST_FAILURES).
+        ui.runOnIdle { nav.navigate(Routes.Home); nav.navigate(Routes.Activity) }
+        click("activity-qa-${data.results.single().id}")
         ui.onNodeWithTag("screen-original-qa-result").assertExists()
         ui.runOnIdle { assertEquals(data.results.single().id, nav.currentBackStackEntry?.arguments?.getString("id")) }
         ui.runOnIdle { nav.navigate("qa/review") }

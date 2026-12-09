@@ -9,7 +9,7 @@ import org.junit.Test
 import java.security.MessageDigest
 import java.util.UUID
 
-class W1CompletionIdentityTest {
+class LocalProfileIdentityTest {
     private class Stores {
         val files = mutableMapOf<String, FixturePreferences>()
         var crashOnSnapshot = false

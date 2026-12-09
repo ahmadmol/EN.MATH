@@ -7,7 +7,7 @@ import com.ahmadmol.enmath.core.model.*
 import org.junit.Assert.*
 import org.junit.Test
 
-class W1IdentityIsolationTest {
+class GuestAndAccountIsolationTest {
     private class Stores {
         val files = mutableMapOf<String, FixturePreferences>()
         fun repo() = LocalDemoRepository { name -> files.getOrPut(name) { FixturePreferences() }.prefs }

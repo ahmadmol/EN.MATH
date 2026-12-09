@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import com.ahmadmol.enmath.core.AppViewModel
 import com.ahmadmol.enmath.core.data.LocalDemoRepository
@@ -22,6 +23,7 @@ import com.ahmadmol.enmath.core.model.Language
 import com.ahmadmol.enmath.core.model.StudyStage
 import com.ahmadmol.enmath.core.navigation.Routes
 import com.ahmadmol.enmath.core.navigation.navigateToTab
+import com.ahmadmol.enmath.core.navigation.restoreStudentTabState
 import com.ahmadmol.enmath.core.navigation.showStudentNavigation
 import com.ahmadmol.enmath.core.navigation.studentGraph
 import com.ahmadmol.enmath.core.navigation.visibleScreenRoutes
@@ -63,8 +65,11 @@ class StudentNavigationHostTest {
             ENMathTheme(ThemeMode.Light, Language.Arabic, true, StudyStage.G9) {
                 Surface {
                     nav = rememberNavController()
-                    NavHost(nav, startDestination = start) {
-                        studentGraph(nav, app, solver, { nav.navigate(it) }, {}, { it() }, null)
+                    // Same nesting as production: the student graph lives inside navigation(Routes.Main).
+                    NavHost(nav, startDestination = Routes.Main) {
+                        navigation(startDestination = start, route = Routes.Main) {
+                            studentGraph(nav, app, solver, { nav.navigate(it) }, {}, { it() }, null)
+                        }
                     }
                 }
             }
@@ -73,6 +78,10 @@ class StudentNavigationHostTest {
     }
 
     private fun route() = ui.runOnIdle { nav.currentDestination?.route }
+
+    /** The production tab switch with the production restore rule for a G9 student. */
+    private fun tab(destination: String) =
+        nav.navigateToTab(destination, Routes.Home, restoreStudentTabState(StudyStage.G9, destination, teacher = false))
 
     private fun screens() = ui.runOnIdle { visibleScreenRoutes(nav.visibleEntries.value) }
 
@@ -107,15 +116,15 @@ class StudentNavigationHostTest {
 
     @Test fun eachTabKeepsItsOwnStackAndNeverStacksOnItself() {
         mount(Routes.Home)
-        ui.runOnIdle { nav.navigateToTab(Routes.Tools, Routes.Home, restore = true) }
+        ui.runOnIdle { tab(Routes.Tools) }
         ui.runOnIdle { nav.navigate("solver/history") }
-        ui.runOnIdle { nav.navigateToTab(Routes.Home, Routes.Home, restore = true) }
+        ui.runOnIdle { tab(Routes.Home) }
         assertEquals(Routes.Home, route())
-        ui.runOnIdle { nav.navigateToTab(Routes.Tools, Routes.Home, restore = true) }
+        ui.runOnIdle { tab(Routes.Tools) }
         assertEquals("Tools keeps the history screen it was on", "solver/history", route())
         ui.runOnIdle {
-            nav.navigateToTab(Routes.Home, Routes.Home, restore = true)
-            nav.navigateToTab(Routes.Home, Routes.Home, restore = true)
+            tab(Routes.Home)
+            tab(Routes.Home)
         }
         assertEquals(Routes.Home, route())
         assertNull("Home is never stacked on itself", ui.runOnIdle { nav.previousBackStackEntry })

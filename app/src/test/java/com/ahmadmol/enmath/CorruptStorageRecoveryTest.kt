@@ -55,7 +55,7 @@ internal class FixturePreferences(val file: java.io.File = Files.createTempFile(
     }
 }
 
-class W1ProductRecoveryTest {
+class CorruptStorageRecoveryTest {
     @Test fun absentAndValidStoresRemainDistinctAndReloadFromDisk() {
         val f = FixturePreferences()
         assertEquals(ProductSeed.seed().classes, ProductCodec.load(f.prefs).classes)

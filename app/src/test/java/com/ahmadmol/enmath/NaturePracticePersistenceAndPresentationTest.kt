@@ -6,7 +6,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
 
-class NaturePracticeFinalVerificationTest {
+class NaturePracticePersistenceAndPresentationTest {
     private val disk = mutableMapOf<String, File>()
     private fun reopen() = LocalDemoRepository(false) { key ->
         FixturePreferences(disk.getOrPut(key) { FixturePreferences().file }).prefs

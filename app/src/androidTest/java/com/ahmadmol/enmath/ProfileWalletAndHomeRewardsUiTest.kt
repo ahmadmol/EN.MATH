@@ -14,7 +14,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /** Composable-only fixtures. Does not create, clear or migrate any application data. */
-class W1UxCriticalUiTest {
+class ProfileWalletAndHomeRewardsUiTest {
     @get:Rule val ui = createComposeRule()
     private val student = User("Local", "", AccountType.Student,
         "00000000-0000-4000-8000-000000000021", StudyStage.BAC)

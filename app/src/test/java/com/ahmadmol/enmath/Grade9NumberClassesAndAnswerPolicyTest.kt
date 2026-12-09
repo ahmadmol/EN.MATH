@@ -14,7 +14,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
 
-class G9FourHourInspectionTest {
+class Grade9NumberClassesAndAnswerPolicyTest {
     @Test fun numberClassesDistinguishIntegerRationalIrrationalZeroAndNegatives() {
         assertEquals(G9NumberKind.INTEGER, G9AnswerPolicy.classify("7"))
         assertEquals(G9NumberKind.INTEGER, G9AnswerPolicy.classify("−2"))

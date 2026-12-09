@@ -24,5 +24,9 @@ class ENMathApplication : Application() {
      * dispatcher. A failed build (corrupt or unwritable data) is not cached: the recovery screen
      * behaves exactly as before and the next launch tries again.
      */
-    fun graph(): AppGraph = graph ?: synchronized(this) { graph ?: AppGraph.create(this).also { graph = it } }
+    fun graph(): AppGraph = graph ?: synchronized(this) { graph ?: buildGraph(this).also { graph = it } }
+
+    /** Test seam only. Production always builds with [AppGraph.create]. */
+    @androidx.annotation.VisibleForTesting
+    internal var buildGraph: (ENMathApplication) -> AppGraph = { AppGraph.create(it) }
 }
