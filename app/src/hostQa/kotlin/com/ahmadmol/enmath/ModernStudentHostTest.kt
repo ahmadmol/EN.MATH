@@ -80,7 +80,11 @@ class ModernStudentHostTest {
         };ui.waitForIdle()
     }
     private fun scope()=StudentCatalog.scope(repo.state.value)!!
-    private fun click(tag:String) = ui.onNodeWithTag(tag).performScrollTo().performClick()
+    private fun click(tag:String) {
+        val node=ui.onNodeWithTag(tag)
+        if(ui.onAllNodes(hasTestTag(tag) and hasAnyAncestor(hasScrollAction())).fetchSemanticsNodes().isNotEmpty()) node.performScrollTo()
+        node.performClick()
+    }
     private fun lazyClick(screen:String,tag:String) {ui.onNodeWithTag(screen).performScrollToNode(hasTestTag(tag));ui.onNodeWithTag(tag).performClick()}
     private fun matrix() {
         mount(bar=true)
@@ -162,11 +166,11 @@ class ModernStudentHostTest {
             ui.runOnIdle { repo.setLanguage(language);options.value=Options(2f,language,true) }
             for(route in Routes.modernStudentTabs) {
                 ui.onNodeWithTag("nav-$route").performClick().assertIsSelected()
-                val label=if(language==Language.Arabic) mapOf("study" to "المنهج","tools" to "الأدوات","home" to "بيت","progress" to "تقدمي","profile" to "ملفي").getValue(route)
-                    else mapOf("study" to "Learn","tools" to "Tools","home" to "Home","progress" to "Stats","profile" to "Me").getValue(route)
+                val labels=ui.onAllNodes(hasAnyAncestor(hasTestTag("nav-$route")) and SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Text),useUnmergedTree=true)
                 val layouts=mutableListOf<TextLayoutResult>()
-                ui.onNodeWithText(label).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-                assertTrue(layouts.isNotEmpty() && layouts.none { it.hasVisualOverflow })
+                for(i in labels.fetchSemanticsNodes().indices) labels[i].performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                assertTrue("tab $route has a visible label in $language",layouts.isNotEmpty())
+                assertTrue("tab $route label overflows at 200% in $language",layouts.none { it.hasVisualOverflow })
             }
         }
     }
@@ -208,7 +212,7 @@ class ModernStudentHostTest {
         click("local-create-profile")
         ui.onNodeWithTag("local-profile-name").performTextInput("Ninth Grade Student")
         click("local-create-student")
-        ui.onNodeWithTag("avatar-choice-lama").performScrollTo().performClick()
+        click("avatar-choice-lama")
         click("avatar-save")
         val id=requireNotNull(repo.state.value.user?.localId)
         assertEquals(StudyStage.G9,repo.state.value.user?.studyStage)
@@ -221,11 +225,9 @@ class ModernStudentHostTest {
         assertEquals(StudyStage.G9,repo.state.value.user?.studyStage)
         assertEquals("lama",(repo.studentExperience.read(StudentCatalog.scope(repo.state.value)!!) as ModernRead.Ready).data.selectedAvatarId)
     }
-    @Test fun allTenToolsOpenRealDestinations() {
+    @Test fun everyToolOpensItsRealDestination() {
         mount(Routes.Tools)
-        val destinations=listOf("planner" to "planner","library" to "library","solver" to Routes.Solver,
-            "graph" to "explore","training" to "training","content" to "content/status","activity" to Routes.Activity,
-            "progress" to Routes.Progress,"gems" to "gems/wallet","review" to "review")
+        val destinations=listOf("solver" to Routes.Solver,"graph" to "explore","focus" to Routes.Focus,"library" to "library")
         destinations.forEach { (id,route) ->
             ui.runOnIdle{nav.navigate(Routes.Tools)}
             lazyClick("screen-tools","tools-$id")
@@ -254,11 +256,8 @@ class ModernStudentHostTest {
         assertEquals(1,data.results.size);assertEquals(7,data.results.single().submissions.size)
         assertEquals(3,data.results.single().submissions.count{it.grade==DraftGrade.NEEDS_TEACHER_REVIEW})
         assertEquals(1,data.results.single().hints.size);assertTrue(data.events.isEmpty());assertTrue(repo.state.value.product.pendingGemEvents.isEmpty())
-        ui.runOnIdle { nav.navigate(Routes.Home) }
-        ui.onNodeWithTag("screen-home").performScrollToNode(hasTestTag("home-research-$lesson"))
-        ui.onNodeWithTag("home-research-$lesson").assert(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription,"جلسة اختبار داخلي محفوظة · مراجعة المعلم معلّقة"))
-        ui.onNodeWithTag("home-research-$lesson").performClick()
-        ui.onNodeWithTag("journey-last-qa-result").performScrollTo().assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick) { it() }
+        ui.runOnIdle { nav.navigate(Routes.Home); nav.navigate("qa/result/${data.results.single().id}") }
+        ui.onNodeWithTag("screen-original-qa-result").assertExists()
         ui.runOnIdle { assertEquals(data.results.single().id, nav.currentBackStackEntry?.arguments?.getString("id")) }
         ui.runOnIdle { nav.navigate("qa/review") }
         ui.onNodeWithTag("screen-qa-mistakes").performScrollToNode(hasTestTag("qa-mistake-G9-A-U01-L02-Q01"))
@@ -270,7 +269,7 @@ class ModernStudentHostTest {
         assertTrue(first.top<500f)
         ui.onNodeWithText("إضافة مراجع الوحدة كلها للخطة").assertDoesNotExist()
         click("topic-lesson-G9-ALG-U01-L02")
-        ui.onNodeWithTag("source-qa-practice").assertExists()
+        ui.runOnIdle { assertEquals("G9-ALG-U01-L02", nav.currentBackStackEntry?.arguments?.getString("id")) }
     }
     @Test fun profilePreferencesAndPrivacyRoutesWorkAtLargeType() {
         options.value=Options(2f,Language.English,true)

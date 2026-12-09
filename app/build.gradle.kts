@@ -12,7 +12,6 @@ plugins {
 }
 
 val g9Render = providers.gradleProperty("g9Render").orNull == "true"
-val natureHostQa = providers.gradleProperty("natureHostQa").orNull == "true"
 // Keep verification usable on a full workspace drive without deleting existing artifacts.
 providers.gradleProperty("qaBuildDir").orNull?.let { layout.buildDirectory.set(file(it)) }
 
@@ -52,11 +51,10 @@ android {
     // S00: QA-only jank probe (exported receiver) never compiled into release; release has a no-op stub.
     listOf("debug", "w1Qa", "benchmark").forEach { sourceSets.getByName(it).java.srcDir("src/qaProbe/java") }
     sourceSets.getByName("androidTest").java.srcDir("src/uiFixtures/kotlin")
-    if (natureHostQa) {
-        testOptions.unitTests.isIncludeAndroidResources = true
-        sourceSets.getByName("testDebug").java.srcDir("src/hostQa/kotlin")
-        sourceSets.getByName("testRelease").java.srcDir("src/hostQaRelease/kotlin")
-    }
+    // E01 (B-01): the Robolectric host journeys are part of the normal `test` task; no flag needed.
+    testOptions.unitTests.isIncludeAndroidResources = true
+    sourceSets.getByName("testDebug").java.srcDir("src/hostQa/kotlin")
+    sourceSets.getByName("testRelease").java.srcDir("src/hostQaRelease/kotlin")
     bundle { language { enableSplit = false } }
 }
 
