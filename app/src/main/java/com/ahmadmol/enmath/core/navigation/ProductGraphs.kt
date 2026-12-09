@@ -22,14 +22,12 @@ import com.ahmadmol.enmath.features.assignments.*
 import com.ahmadmol.enmath.features.courses.*
 import com.ahmadmol.enmath.features.courses.interactive.*
 import com.ahmadmol.enmath.features.explore.*
-import com.ahmadmol.enmath.features.home.*
 import com.ahmadmol.enmath.features.library.*
 import com.ahmadmol.enmath.features.localgems.*
 import com.ahmadmol.enmath.core.localgems.LocalGemsUiState
 import com.ahmadmol.enmath.features.notifications.*
 import com.ahmadmol.enmath.features.practice.*
 import com.ahmadmol.enmath.features.profile.*
-import com.ahmadmol.enmath.features.progress.*
 import com.ahmadmol.enmath.features.reference.*
 import com.ahmadmol.enmath.features.search.*
 import com.ahmadmol.enmath.features.solver.*
