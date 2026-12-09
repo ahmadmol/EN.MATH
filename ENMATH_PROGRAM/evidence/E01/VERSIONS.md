@@ -20,7 +20,7 @@
 | Robolectric | 4.14.1 | **4.18.1** | 4.18.1 | يدعم SDK 36 (منذ 4.16، مع JDK 21) | https://github.com/robolectric/robolectric/releases |
 | Roborazzi (مكتبة وإضافة `io.github.takahirom.roborazzi`) | — | **1.81.0** | 1.81.0 | بناء Roborazzi نفسه يستخدم AGP 8.13.2 وKotlin 2.3.21 وRobolectric 4.18.1، وهي التركيبة المختارة هنا بالضبط | https://github.com/takahirom/roborazzi/releases ، https://repo1.maven.org/maven2/io/github/takahirom/roborazzi/roborazzi/maven-metadata.xml |
 | benchmark-macro-junit4 | 1.3.4 | **1.5.0** | 1.5.0 | — | https://developer.android.com/jetpack/androidx/releases/benchmark |
-| androidx.baselineprofile (إضافة) | — | **1.5.0** | 1.5.0 | يتطلب AGP 8.0 أو أعلى | https://developer.android.com/topic/performance/baselineprofiles/configure-baselineprofiles |
+| androidx.baselineprofile (إضافة) | — | **غير مستخدمة** | 1.5.0 | AGP يضمّن `src/main/baseline-prof.txt` مباشرة، ويثبّته profileinstaller. يُنسخ الملف من مخرجات المولّد يدويًا، فلا حاجة للإضافة | — |
 | profileinstaller | — | **1.4.1** | 1.4.1 | — | maven-metadata |
 | androidx.test (ext-junit / runner / uiautomator) | 1.2.1 / 1.6.2 / — | **1.3.0 / 1.7.0 / 2.4.1** | نفسها | — | maven-metadata |
 | junit | 4.13.2 | 4.13.2 | 4.13.2 | — | maven-metadata |
@@ -41,7 +41,7 @@ ARCHITECTURE_PLAN §12 يستهدف AGP 9.5 وGradle 9.6 وKotlin 2.5. التح�
 3. **أحدث مكتبات Jetpack** (Compose 1.12+، وlifecycle 2.11، وnavigation 2.10) تتطلب compileSdk 37 وAGP 9.1+. هذا يعني أن قفزة Compose الكبيرة لا تنفصل عن قفزة AGP 9.
 4. **صاحب المنتج يفضّل الاستقرار على الجِدّة.** AGP 8.13 ما زال مدعومًا في Android Studio الحالي.
 
-**الخطة:** ترقية AGP 9 وKotlin 2.5 وBOM 2026.12 وcompileSdk 37 في خطوة مستقلة لاحقة، عندما يصبح Kotlin 2.5 مختبرًا مع AGP 9.5، وعندما تنتقل Roborazzi إليه. البند مسجل في `BACKLOG.md` (E01-B01). **الخطر:** AGP 8.13 يتوقف عند API 36.1، فعندما ترفع Play الحد إلى 37 تصبح هذه الترقية إلزامية.
+**الخطة:** ترقية AGP 9 وKotlin 2.5 وBOM 2026.12 وcompileSdk 37 في خطوة مستقلة لاحقة، عندما يصبح Kotlin 2.5 مختبرًا مع AGP 9.5، وعندما تنتقل Roborazzi إليه. البند مسجل في `BACKLOG.md` (B-12). **الخطر:** AGP 8.13 يتوقف عند API 36.1، فعندما ترفع Play الحد إلى 37 تصبح هذه الترقية إلزامية.
 
 ## 3. ما لم يُرقَّ عمدًا
 - **Navigation 3** (`AD-05`): ليس ترقية أدوات. الانتقال إليه يغيّر بنية التنقل، فهو عمل I-scripts أو E-script مستقل، ويحتاج AGP 9 لأحدث إصداراته.

@@ -94,6 +94,7 @@ dependencies {
     implementation(project(":core:gamification"))
     testImplementation(project(":core:testing")) // legacy-v1 fixtures (B-04)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.profileinstaller) // installs src/main/baseline-prof.txt on sideloaded installs
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)

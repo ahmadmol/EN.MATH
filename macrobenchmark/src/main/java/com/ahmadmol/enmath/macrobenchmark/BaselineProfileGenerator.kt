@@ -45,20 +45,24 @@ class BaselineProfileGenerator {
         return false
     }
 
+    /** A step that cannot find its target fails the run, so a broken walk never yields a partial profile. */
+    private fun MacrobenchmarkScope.must(text: String, timeout: Long = 3_000, last: Boolean = false) =
+        check(tap(text, timeout, last)) { "Baseline Profile walk: \"$text\" not found" }
+
     private fun MacrobenchmarkScope.onboardIfNeeded() {
-        if (!tap("الصف التاسع")) return
-        tap("إنشاء ملف طالب محلي")
-        tap("اسم الطالب")
+        if (!tap("الصف التاسع")) return // already onboarded
+        must("إنشاء ملف طالب محلي")
+        must("اسم الطالب")
         device.executeShellCommand("input text Profile")
         device.pressEnter()
-        tap("إنشاء ملف طالب محلي", last = true)
-        tap("لمى")
-        tap("احفظ رفيق الرحلة")
-        tap("الانتقال إلى الرئيسية", 5_000)
+        must("إنشاء ملف طالب محلي", last = true)
+        must("لمى")
+        must("احفظ رفيق الرحلة")
+        must("الانتقال إلى الرئيسية", 5_000)
     }
 
     private fun MacrobenchmarkScope.scrollHomePath() {
-        if (!device.wait(Until.hasObject(By.scrollable(true)), 5_000)) return
+        check(device.wait(Until.hasObject(By.scrollable(true)), 5_000)) { "Baseline Profile walk: home path not scrollable" }
         val x = device.displayWidth / 2
         val top = device.displayHeight / 4
         val bottom = device.displayHeight * 3 / 4
@@ -70,9 +74,7 @@ class BaselineProfileGenerator {
         device.waitForIdle()
     }
 
-    private fun MacrobenchmarkScope.openTab(label: String) {
-        tap(label)
-    }
+    private fun MacrobenchmarkScope.openTab(label: String) = must(label)
 
     companion object {
         const val PACKAGE = "com.ahmadmol.enmath.benchmark"
