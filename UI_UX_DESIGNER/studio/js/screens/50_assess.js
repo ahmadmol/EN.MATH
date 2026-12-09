@@ -28,6 +28,10 @@
       .asm-caret { display: inline-block; width: 2px; height: 1.1em; background: var(--primary); margin-inline-start: 2px; vertical-align: middle; }
       .asm-timer { display: inline-flex; align-items: center; gap: 6px; height: 48px; padding: 0 12px 0 14px; border-radius: 24px; background: var(--surfaceContainer); color: var(--onSurface); direction: ltr; flex: none; }
       .asm-timer .num { font-size: var(--s16); }
+      /* 200%: each part row becomes label on top, bar and score on their own line */
+      body.fs-large .asm-sum { flex-wrap: wrap; padding: 8px 0; row-gap: 6px; }
+      body.fs-large .asm-sum > .grow { flex: 1 1 calc(100% - 70px); }
+      body.fs-large .asm-sum > span:first-child + .grow ~ span:not(.num) { flex: 1 1 auto !important; width: auto !important; min-width: 120px; }
       .asm-keys { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; direction: ltr; }
       body.fs-large .asm-keys > span { font-size: min(var(--s19), 28px); }
       .asm-keys > span { height: 48px; border-radius: 12px; background: var(--surfaceContainer); display: grid; place-items: center; font-family: var(--font-math); font-size: var(--s19); color: var(--onSurface); }
@@ -392,7 +396,7 @@
         </div>
         <div class="asm-sec"><span>${t('الدرجات حسب الأجزاء', 'Marks by part')}</span></div>
         <div class="card raised" style="padding:0 14px">
-          ${PR.map((r, i) => `<div class="row" style="gap:10px;min-height:52px;${i ? 'border-top:1px solid var(--outlineVariant)' : ''}">${pl(...r.p)}<span class="grow t-label" style="font-size:var(--s14)">${r.d}</span>${bar(r.got)}<span class="num" style="width:44px;text-align:end;direction:ltr;${r.got < 20 ? 'color:var(--secondary)' : ''}">${r.got}/20</span></div>`).join('')}
+          ${PR.map((r, i) => `<div class="row asm-sum" style="gap:10px;min-height:52px;${i ? 'border-top:1px solid var(--outlineVariant)' : ''}">${pl(...r.p)}<span class="grow t-label" style="font-size:var(--s14)">${r.d}</span>${bar(r.got)}<span class="num" style="min-width:44px;text-align:end;direction:ltr;${r.got < 20 ? 'color:var(--secondary)' : ''}">${r.got}/20</span></div>`).join('')}
         </div>
         <div class="asm-sec"><span>${t('أين خسرت الدرجات', 'Where the marks went')}</span></div>
         ${[[[1, 'b'], '−6', `${t('ذكرتَ أن', 'You stated')} ${M.m(vv('C'))} ${t('فوق', 'is above')} ${M.m('Δ')} ${t('دون دراسة إشارة', 'without studying the sign of')} ${M.m(`${vv('f(x)')}${op('−')}${vv('(x−1)')}${op('=')}${M.frac('4', vv('x') + '+1')}`)}`],

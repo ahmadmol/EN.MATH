@@ -51,7 +51,7 @@
         <span style="width:44px;height:44px;border-radius:22px;background:var(--primaryContainer);overflow:hidden;display:block;flex:none">${companion('lama', '', 88, 'margin:-4px auto 0;width:66px;object-fit:cover;object-position:top')}</span>
         <div><div class="t-label muted">${t('الصف التاسع', 'Grade 9')}</div><div class="t-title" style="font-family:var(--font-display)">${t('أهلًا بك من جديد', 'Welcome back')}</div></div>
       </div>
-      <div class="row" style="gap:6px">${pill('flame', 4, 'var(--streak)')}${pill('gem', 120, 'var(--gem)')}</div>
+      <div class="row" style="gap:6px">${pill('flame', 5, 'var(--streak)')}${pill('gem', 120, 'var(--gem)')}</div>
     </div>`;
   const path = (nodes) => {
     const xs = [176, 252, 176, 100, 176, 252].map((x) => (AR ? x : 353 - x));

@@ -48,7 +48,7 @@
       <span class="iconbtn tonal" style="width:48px;height:48px">${ico('pause', 22)}</span>
       <div class="grow"><div class="row between" style="gap:6px"><span class="t-label-l">${o.label}</span>${o.right || ''}</div>${segs(o.segs)}</div>
       ${o.calm ? `<span style="width:48px;height:48px;border-radius:24px;display:grid;place-items:center;flex:none;background:var(--primaryContainer);color:var(--onPrimaryContainer)">${ico('moon', 22)}</span>`
-        : ring(o.pct, 48, 5, 'var(--primary)', `<span class="num" style="font-size:var(--s15)">${o.sec}</span>`)}
+        : ring(o.pct, 48, 5, 'var(--primary)', `<span class="num" style="font-size:min(var(--s15), 20px)">${o.sec}</span>`)}
     </div>${o.calm ? `<div class="gm-calm">${ico('moon', 18)}<span>${t('الوضع الهادئ: بلا مؤقت، وحركة مخففة. خذ وقتك.', 'Calm mode: no timer, reduced motion. Take your time.')}</span></div>` : ''}`;
   const speed = (n, down) => `<span class="row t-label" style="gap:5px;color:var(--onSurfaceVariant)">${t('السرعة', 'Speed')}<span style="display:inline-flex;align-items:flex-end;gap:2px;height:16px;direction:ltr">${[0, 1, 2, 3, 4].map((i) => `<i style="width:4px;height:${6 + i * 2.5}px;border-radius:2px;background:${i < n ? (down ? 'var(--secondary)' : 'var(--correct)') : 'var(--surfaceContainerHigh)'}"></i>`).join('')}</span></span>`;
 

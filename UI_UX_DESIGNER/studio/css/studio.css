@@ -222,3 +222,7 @@ body.fs-large svg.ic[width="22"] { width: 33px; height: 33px; }
 
 /* two-column lists become one column at large text sizes */
 body.fs-large .fs-1col { grid-template-columns: 1fr !important; }
+
+/* Dark: a dialog must separate from the page behind it (a deeper scrim, a raised surface) */
+body.theme-dark .scrim { background: rgba(0, 0, 0, .66); }
+body.theme-dark .dialog { background: var(--surfaceContainerHigh); box-shadow: 0 0 0 1px var(--outlineVariant); }

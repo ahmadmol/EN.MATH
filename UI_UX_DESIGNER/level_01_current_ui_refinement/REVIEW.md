@@ -119,6 +119,7 @@ The first score of 85 came from the reviewer who had already seen the earlier ro
 |---|---:|---|---|
 | Fresh reviewer 1 | 80 | FAIL | Accessibility 11/15 |
 | Fresh reviewer 2 (after the fixes in b5581e2) | 79.5 | FAIL | Identity 7/10 (70%, at the floor) |
+| Fresh reviewer 3 (after round 3, 13b907f) | 79 | FAIL | Identity 7/10 (70%, at the floor) |
 
 The second reviewer's top five issues, all fixed in this round:
 1. ASM-07 ten-left at 200%: the warning and the problem text become one-line chips, and the active line stays above the keypad.
@@ -128,3 +129,7 @@ The second reviewer's top five issues, all fixed in this round:
 5. PRG-09 level-up: a solid scrim, and the new level shown large on the notebook grid. Design notes removed from TOL-03 and HOME-05.
 
 Still open, by the reviewer's reading: identity still reads as Material 3, and the Home path as Duolingo-like. A distinctive identity is the job of a later level (new visual identity); L1 only makes the notebook-grid motif more visible.
+
+Round 4, fixes from fresh reviewer 3: ASM-08 rows stack at 200% (label, then bar and score); dark dialogs get a deeper scrim and a raised surface (PRF-04, PRG-09); one set of fixture data (streak 5 everywhere; geometry unit 2 named as on Home on the progress map and the plan); «بكالوريا» instead of the Latin "Bac" on Arabic screens; TOL-04 at 200% shows the two fixes before the explanation; logical padding for the PRF-01 title; the G1 timer number capped inside its ring.
+
+Pattern across three fresh reviewers (80, 79.5, 79): each fixes round removes the issues named, and the next reviewer finds a similar number of new, smaller ones. Identity stays at 7/10 every time. What remains structural: a visual identity of our own (planned for a later level), one Curriculum root and one Me hub, and one keypad component with modes across the player, solver and exam.

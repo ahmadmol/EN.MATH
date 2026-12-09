@@ -375,7 +375,7 @@
         <div class="tl-ed err" style="margin-top:6px"><div class="tl-edm">${mm(`2${sq(x)}${o('−')}5${x}${o('+')}<span class="tl-slot bad" style="margin:0 .1em"></span>${o('=')}0`)}</div></div>
         <div class="row" style="gap:8px;margin-top:10px;color:var(--incorrect)">${ico('info', 18)}<span class="t-label-l">${t('ينقص حدّ بعد الإشارة', 'A term is missing after')} ${mm('+')}</span></div>
         ${readCard(`
-          <div class="t-body">${t('بعد كل إشارة جمع يأتي حدّ. أكمل الخانة المحدّدة (مثلًا', 'Every plus sign needs a term after it. Fill the marked slot (for example')} ${mm('3')}${t(')، أو احذف الإشارة.', '), or delete the sign.')}</div>
+          <div class="t-body fs-hide">${t('بعد كل إشارة جمع يأتي حدّ. أكمل الخانة المحدّدة (مثلًا', 'Every plus sign needs a term after it. Fill the marked slot (for example')} ${mm('3')}${t(')، أو احذف الإشارة.', '), or delete the sign.')}</div>
           <div class="row fs-wrap" style="gap:8px;margin-top:10px"><span class="tl-act">${ic('pencil', 18)}${t('انتقل إلى الخانة', 'Go to the slot')}</span><span class="tl-act ghost">${ic('backspace', 18)}${t('احذف', 'Delete')} ${mm('+')}</span></div>`)}`,
       { top: solverTop(), bottom: mathKb('num', { enterDim: true }) }),
     },

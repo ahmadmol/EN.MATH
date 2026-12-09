@@ -20,7 +20,7 @@
   .ent-stage.on { background: var(--primaryContainer); box-shadow: inset 0 0 0 3px var(--primary); }
   .ent-radio { width: 26px; height: 26px; border-radius: 13px; flex: none; box-shadow: inset 0 0 0 2px var(--outline); display: grid; place-items: center; background: var(--surface); }
   .ent-radio.on { background: var(--primary); box-shadow: none; color: var(--onPrimary); }
-  .ent-badge { min-width: 44px; padding: 0 8px; min-height: 44px; border-radius: 14px; display: grid; place-items: center; font: 700 ${S(15)} "Inter", sans-serif; color: #fff; flex: none; }
+  .ent-badge { min-width: 44px; padding: 0 8px; min-height: 44px; border-radius: 14px; display: grid; place-items: center; font: 700 ${S(15)} var(--font-text), sans-serif; color: #fff; flex: none; }
   .ent-pick { flex: 1; min-width: 0; position: relative; border-radius: 22px; padding: 10px 6px 12px; text-align: center; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--outline); overflow: hidden; }
   .ent-pick.on { background: var(--primaryContainer); box-shadow: inset 0 0 0 3px var(--primary); }
   .ent-pick .ent-tick { position: absolute; top: 8px; inset-inline-start: 8px; width: 26px; height: 26px; border-radius: 13px; background: var(--primary); color: var(--onPrimary); display: grid; place-items: center; }
@@ -172,7 +172,7 @@
     return `<div class="ent-stage ${on ? 'on' : ''}" style="min-height:218px">
       <div class="fs-hide" style="position:absolute;bottom:-10px;${AR ? 'left' : 'right'}:-2px">${companion(g9 ? 'muadh' : 'waseem', g9 ? 'greeting' : '', 164)}</div>
       <div class="row" style="gap:12px;position:relative">
-        <span class="ent-badge" style="background:${accent}">${g9 ? '9' : 'Bac'}</span>
+        <span class="ent-badge" style="background:${accent}">${g9 ? '9' : `<span style="font-size:${S(AR ? 12 : 15)}">${t('بكالوريا', 'Bac')}</span>`}</span>
         <div class="grow"><div class="t-title-l" style="font-size:${S(20)}">${g9 ? t('الصف التاسع', 'Grade 9') : t('البكالوريا العلمية', 'Scientific Bac')}</div>
           <div class="t-label muted">${g9 ? t('مختبر الاكتشاف', 'The discovery lab') : t('غرفة الاستعداد', 'The exam-prep room')}</div></div>
         <span class="ent-radio ${on ? 'on' : ''}">${on ? icoFill('check', 16) : ''}</span>

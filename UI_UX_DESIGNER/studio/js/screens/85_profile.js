@@ -109,7 +109,7 @@
     </div>`;
   const nour = { who: 'lama', name: t('نور', 'Nour'), stage: t('الصف التاسع', 'Grade 9'), since: t('منذ 3 كانون الأول', 'since 3 Dec'), streak: 5, gems: 120, mastered: 3 };
   const sami = { who: 'waseem', name: t('سامي', 'Sami'), stage: t('البكالوريا العلمية', 'Scientific Bac'), since: t('منذ 15 أيلول', 'since 15 Sep'), streak: 3, gems: 85, mastered: 5 };
-  const profTop = () => `<div class="topbar" style="padding:0 8px 0 20px"><div class="tb-title" style="font-size:${S(22)}">${t('ملفي', 'Me')}</div><span class="iconbtn">${ico('gear')}</span></div>`;
+  const profTop = () => `<div class="topbar" style="padding-block:0;padding-inline:20px 8px"><div class="tb-title" style="font-size:${S(22)}">${t('ملفي', 'Me')}</div><span class="iconbtn">${ico('gear')}</span></div>`;
 
   /* decorate sheet: gems only buy looks (R-PRD-06) */
   const ITEMS = [['book', t('مكتبة صغيرة', 'Bookshelf'), 'own', 'var(--primary)'], ['star', t('أضواء نجوم', 'Star lights'), 60, 'var(--tertiary)'], ['globe', t('مجسّم الأرض', 'Globe'), 90, 'var(--gem)'],

@@ -94,13 +94,13 @@
         ['s4', t('اختزال كسر إلى أبسط صورة', 'Reduce a fraction fully'), 'fam'],
         ['s5', t('مقارنة الكسور وترتيبها', 'Compare and order fractions'), 'att'],
         ['s6', t('حساب الجذر التربيعي', 'Find square roots'), 'none']] },
-      { id: 'u2', k: t('الوحدة 2 · الجبر', 'Unit 2 · Algebra'), n: t('القوى والصيغة العلمية', 'Powers & scientific notation'), short: t('القوى', 'Powers'), skills: [
+      { id: 'u2', k: t('الوحدة 2 · الجبر', 'Unit 2 · Algebra'), n: t('قوى الأعداد العادية · الحساب بالرموز', 'Powers · symbolic calculation'), short: t('القوى', 'Powers'), skills: [
         ['p1', t('قوى العدد 10', 'Powers of 10'), 'att'], ['p2', t('ضرب القوى', 'Multiplying powers'), 'none'], ['p3', t('قسمة القوى', 'Dividing powers'), 'none'],
         ['p4', t('الأسس السالبة', 'Negative exponents'), 'none'], ['p5', t('الصيغة العلمية', 'Scientific notation'), 'none']] },
       { id: 'u3', k: t('الوحدة 3 · الجبر', 'Unit 3 · Algebra'), n: t('المعادلات والمتراجحات', 'Equations & inequalities'), short: t('المعادلات', 'Equations'), skills: [
         ['e1', t('معادلة من الدرجة الأولى', 'Linear equations'), 'none'], ['e2', t('معادلة الجداء المعدوم', 'Zero-product equations'), 'none'], ['e3', t('حل متراجحة', 'Solve an inequality'), 'none'],
         ['e4', t('تمثيل الحلول على مستقيم', 'Graph solutions on a line'), 'none'], ['e5', t('مسائل تؤول إلى معادلة', 'Word problems'), 'none'], ['e6', t('جملة معادلتين', 'Systems of two equations'), 'none']] },
-      { id: 'u4', k: t('الوحدة 4 · الهندسة', 'Unit 4 · Geometry'), n: t('مبرهنة تالس', "Thales' theorem"), short: t('تالس', 'Thales'), skills: [
+      { id: 'u4', k: t('الهندسة · الوحدة 2', 'Geometry · Unit 2'), n: t('مبرهنة النسب الثلاث · التشابه', 'Three-ratio theorem · similarity'), short: t('النسب الثلاث', 'Three ratios'), skills: [
         ['g1', t('تطبيق مبرهنة تالس', "Apply Thales' theorem"), 'none'], ['g2', t('عكس مبرهنة تالس', 'Converse of Thales'), 'none'], ['g3', t('حساب أطوال مجهولة', 'Find unknown lengths'), 'none'],
         ['g4', t('التكبير والتصغير', 'Enlargement & reduction'), 'none'], ['g5', t('المثلثات المتشابهة', 'Similar triangles'), 'none']] },
     ];

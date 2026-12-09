@@ -446,7 +446,7 @@
         ${ring(p, 52, 6, 'var(--primary)', `<span class="num" style="font-size:var(--s13)">${p}%</span>`)}
         <div class="grow"><div class="t-label muted">${k}</div><div class="t-label-l">${n}</div><div class="t-label muted" style="margin-top:2px">${s}</div></div>${chevEnd()}</div>`).join('')}
     <div class="section-title">${t('الهندسة', 'Geometry')}</div>
-    <div class="card" style="display:flex;gap:14px;align-items:center">${ring(0, 52, 6, 'var(--primary)', `<span class="num" style="font-size:var(--s13)">0%</span>`)}<div class="grow"><div class="t-label muted">${t('الوحدة 4', 'Unit 4')}</div><div class="t-label-l">${t('مبرهنة تالس', "Thales' theorem")}</div></div>${chevEnd()}</div>`;
+    <div class="card" style="display:flex;gap:14px;align-items:center">${ring(0, 52, 6, 'var(--primary)', `<span class="num" style="font-size:var(--s13)">0%</span>`)}<div class="grow"><div class="t-label muted">${t('الهندسة · الوحدة 2', 'Geometry · Unit 2')}</div><div class="t-label-l">${t('مبرهنة النسب الثلاث · التشابه', 'Three-ratio theorem · similarity')}</div></div>${chevEnd()}</div>`;
   const pill = (mode) => {
     const S = {
       running: { bg: 'var(--onSurface)', fg: 'var(--surface)', col: 'var(--primaryContainer)', pct: 73.6, time: '18:24', label: t('تركيز · الكسور المختزلة', 'Focus · Reduced fractions'), act: ['pause', t('إيقاف مؤقت', 'Pause')] },
