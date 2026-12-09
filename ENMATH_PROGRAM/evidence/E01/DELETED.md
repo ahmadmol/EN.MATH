@@ -40,3 +40,26 @@ avatar_bac.png, avatar_g9.png, bac_hero_background.png, bac_ready.png, bac_singl
 **Follow-up (independent review):** `tools/vendor_assets.py` would have downloaded KaTeX again. Its KaTeX section is removed, along with the KaTeX entries in `docs/vendor-assets.json` and `docs/licenses/KaTeX-MIT.txt`. The fonts it vendors are unchanged.
 
 **Approval note:** PROJECT_AUDIT UI6 named `CurriculumScreen.kt`, `StudentHomeV2.kt` and `features/reference/*`. Section 1 also removes other files that nothing reaches (teacher dashboards, `ProductProgressScreen`, `Grade9SearchScreen`, `SolverExperienceContract`, `StudentHomeScreen`, `SourcePathStation`). The spec asks for owner approval before deleting outside the audit list. These deletions are each a single revertable commit (`b885530`) and are listed for owner confirmation at the E01 close.
+
+## Function audit of section 1 (owner request: lose nothing we may need, especially the teacher role)
+
+None of these files was reachable before deletion: no route, import or reflection led to them. So no user lost any function. The table records what each held, where that function lives now, and whether it is worth reusing later.
+
+| Deleted file | What it held | Where it lives now | Worth reusing? |
+|---|---|---|---|
+| `teacher/TeacherDashboard.kt` | Teacher dashboard with links to classes, a class, a student in it, a new assignment and a student's response | Live teacher graph: `TeacherHome`, `teacher/classes/{id}/students/{student}`, `teacher/assignments/new`, `.../responses/{student}` | No. Every destination is still reachable through classes and assignments |
+| `teacher/TeacherWorkspace.kt` + `TeacherAccount` | Teacher workspace (solver, study, lab, settings, notifications) | `TeacherReferenceRoutes` (Solver, Study, Lab), `teacher/settings`, `teacher/notifications`, `ProductProfileScreen(teacher = true)` | No |
+| `teacher/TeacherReferenceDashboard.kt` | A demo screen with hard-coded classes (`ClassPreview`) and a preview dialog | Real data in `ClassesScreen` and `TeacherResultsScreen` | Visual reference only for redesigning the teacher screens (D-009) |
+| `reference/DemoRoleSwitch.kt` | Debug-only role-switch card | `switchDemoRole` in `ENMathApp` and `ProductProfileScreen` | No |
+| `reference/SessionExit.kt` | Sign-out confirmation | Sign-out in the live profile screens | No |
+| `reference/ReferenceSolver/Graph/Profile.kt` | Older solver, graph and profile designs | `SolverScreens`, `ExploreScreen`, `ModernProfile*` | No |
+| `progress/ProductProgressScreen.kt` | Old progress screen | `ModernProgressScreen` | No |
+| `home/StudentHomeScreen.kt`, `student/StudentHomeBeforeApproved.kt`, `student/SourcePathStation.kt` | Old home screens and a descriptive path station | `ModernJourneyHome` | No |
+| `search/Grade9SearchScreen.kt` | Grade 9 index search screen (33 lines) | The search logic remains in `G9SourceCatalog.search`. Grade 9 has no search screen today; the top bar hides search for G9 | **Yes, as a reference**: D01 designed a curriculum search (SCR-CUR-06), to be built from the approved design |
+| `solver/SolverExperienceContract.kt` | Empty enum for a future "learn the solution" mode | Not implemented anywhere | Design idea only; recorded here |
+
+## Recovery
+
+- **Kept in:** local branch `archive/e01-before-deletions` (the commit before the deletion). The deletion is a single commit, `b885530`.
+- **Restore everything:** `git revert b885530`
+- **Restore one file:** `git checkout archive/e01-before-deletions -- app/src/main/java/com/ahmadmol/enmath/<path>`
