@@ -9,7 +9,11 @@ buildscript {
 plugins {
     id("enmath.android.application")
     id("enmath.compose")
+    alias(libs.plugins.roborazzi)
 }
+
+// E01: baselines live in the repo; `test` verifies them, -Proborazzi.test.record=true re-records.
+roborazzi { outputDir.set(file("src/test/screenshots")) }
 
 val g9Render = providers.gradleProperty("g9Render").orNull == "true"
 // Keep verification usable on a full workspace drive without deleting existing artifacts.
@@ -101,6 +105,9 @@ dependencies {
     testImplementation(libs.org.json)
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.junit.rule)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.ext.junit)
