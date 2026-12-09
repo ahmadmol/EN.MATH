@@ -78,8 +78,11 @@ def audit(level, workers=6):
     def run(i_job):
         i, (c, fs) = i_job
         url = f"{base}?s={c['id']}&st={c['state']}&lang=ar&theme=light&fs={fs}&font=readex&audit=1"
-        dom = chrome_dump(url, str(tmp / f"enmath-qa-{os.getpid()}-{i % workers}"))
-        m = re.search(r'<pre id="audit">(.*?)</pre>', dom, re.S)
+        m = None
+        for attempt in range(2):  # headless Chrome occasionally drops a dump under load; a second miss stays a FAIL
+            dom = chrome_dump(url, str(tmp / f"enmath-qa-{os.getpid()}-{i % workers}"))
+            m = re.search(r'<pre id="audit">(.*?)</pre>', dom, re.S)
+            if m: break
         return c, fs, (json.loads(html.unescape(m.group(1))) if m else None)
     with cf.ThreadPoolExecutor(workers) as ex:
         results = list(ex.map(run, enumerate(jobs)))

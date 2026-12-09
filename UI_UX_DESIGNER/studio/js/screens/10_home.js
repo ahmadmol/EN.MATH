@@ -19,7 +19,7 @@
     nodes.forEach((n, i) => {
       if (n.unit) {
         html += `<div style="position:absolute;top:${y}px;left:0;right:0" class="row between">
-          <div class="row" style="gap:10px">${ring(n.pct, 52, 5, 'var(--primary)', `<span class="num" style="font-size:var(--s12)">${n.done}/${n.total}</span>`)}
+          <div class="row" style="gap:10px">${ring(n.pct, 52, 5, 'var(--primary)', `<span class="num fs-hide" style="font-size:var(--s12)">${n.done}/${n.total}</span>`)}<span class="num fs-show" style="font-size:var(--s12)">${n.done}/${n.total}</span>
           <div><div class="t-label muted">${n.kicker}</div><div class="t-title" style="font-family:var(--font-display)">${n.unit}</div></div></div>
           <span class="iconbtn tonal">${ico('layers', 20)}</span></div>`;
         y += 84; return;
@@ -99,16 +99,16 @@
         <svg width="353" height="170" style="position:absolute;inset:0;opacity:.18">${Array.from({ length: 26 }, (_, i) => `<circle cx="${(i * 67) % 353}" cy="${(i * 41) % 170}" r="${1 + (i % 3)}" fill="#fff"/>`).join('')}<path d="M10 150 C 90 140, 140 60, 340 30" stroke="#fff" stroke-width="1.5" fill="none" stroke-dasharray="4 6"/></svg>
         <div class="row between fs-wrap" style="position:relative">
           <div><div class="t-label" style="opacity:.8">${t('جاهزيتك للامتحان', 'Exam readiness')}</div>
-            <div class="row" style="gap:8px;align-items:baseline"><span class="num" style="font-size:var(--s44);line-height:1.1;font-weight:700">38%</span><span class="t-label" style="opacity:.8">${t('+6 هذا الأسبوع', '+6 this week')}</span></div>
+            <div class="row" style="gap:8px;align-items:baseline"><span class="num" style="font-size:var(--s44);line-height:1.1;font-weight:700">38%</span><span class="t-label" style="opacity:.8">${t('<span class="ltr">+6</span> هذا الأسبوع', '+6 this week')}</span></div>
             <div class="t-label" style="opacity:.85;margin-top:2px">${t('تقدير من إتقانك الفعلي للمهارات', 'Estimated from real skill mastery')}</div></div>
-          <div style="text-align:center"><div class="num" style="font-size:var(--s30);font-weight:700;line-height:1">164</div><div class="t-label" style="opacity:.8">${t('يومًا للامتحان', 'days to exam')}</div></div>
+          <div style="text-align:center"><div class="num" style="font-size:var(--s30);font-weight:700;line-height:1">163</div><div class="t-label" style="opacity:.8">${t('يومًا للامتحان', 'days to exam')}</div></div>
         </div>
         <div style="position:relative;margin-top:14px">${progress(38, 'thick', 'var(--onPrimary)').replace('class="progress thick"', 'class="progress thick" style="background:rgba(255,255,255,.22)"')}</div>
       </div>
       <div class="section-title">${t('الخطوة الأهم الآن', 'Most important next step')}</div>
       <div class="card raised" style="display:flex;gap:14px;align-items:center">
         <span class="lr-icon" style="width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--secondaryContainer);color:var(--onSecondaryContainer);flex:none">${ico('target', 26)}</span>
-        <div class="grow"><div class="t-title">${t('النهايات عند اللانهاية', 'Limits at infinity')}</div>
+        <div class="grow"><div class="t-title">${t('العمليات على النهايات', 'Operations on limits')}</div>
           <div class="t-label muted" style="margin-top:2px">${t('وزنها عالٍ في الامتحان · إتقانك 20%', 'High exam weight · your mastery 20%')}</div>
           <div class="t-body" style="margin-top:6px">${M.m(`${M.lim(`${M.v('x')}→+∞`)}${M.frac(`2${M.v('x')}+1`, `${M.v('x')}−3`)}`)}</div></div>
       </div>
@@ -117,7 +117,7 @@
       <div class="row between" style="padding:0 4px">${days.map(([a, e, f]) => `<div style="display:flex;flex-direction:column;align-items:center;gap:6px"><span style="width:38px;height:38px;border-radius:19px;display:grid;place-items:center;background:${f === 1 ? 'var(--primary)' : f ? 'var(--primaryContainer)' : 'var(--surfaceContainer)'};color:${f === 1 ? 'var(--onPrimary)' : 'var(--onSurfaceVariant)'}">${f === 1 ? icoFill('check', 18) : f ? ico('clock', 18) : ''}</span><span class="t-label muted">${t(a, e)}</span></div>`).join('')}</div>
       <div class="row fs-col" style="gap:12px;margin-top:22px;align-items:stretch">
         <div class="card grow" style="padding:14px"><div class="row" style="gap:8px;color:var(--secondary)">${ico('refresh', 20)}<span class="t-label-l">${t('مراجعة مستحقة', 'Review due')}</span></div><div class="num" style="font-size:var(--s26);font-weight:700;margin-top:6px">6</div><div class="t-label muted">${t('أسئلة من مهارات بدأت تُنسى', 'items from fading skills')}</div></div>
-        <div class="card grow" style="padding:14px"><div class="row" style="gap:8px;color:var(--primary)">${ico('exam', 20)}<span class="t-label-l">${t('امتحان تجريبي', 'Mock exam')}</span></div><div class="t-title" style="margin-top:6px">${t('الجمعة', 'Friday')}</div><div class="t-label muted">${t('دورة 2024 · 3 ساعات', '2024 session · 3 h')}</div></div>
+        <div class="card grow" style="padding:14px"><div class="row" style="gap:8px;color:var(--primary)">${ico('exam', 20)}<span class="t-label-l">${t('امتحان تجريبي', 'Mock exam')}</span></div><div class="t-title" style="margin-top:6px">${t('الجمعة', 'Friday')}</div><div class="t-label muted">${t('التجريبي 3 · 3 ساعات', 'Mock 3 · 3 h')}</div></div>
       </div>`,
       { top: header(3, 85, t('البكالوريا العلمية', 'Scientific Bac'), 'waseem'), nav: 'home' });
   };

@@ -15,3 +15,5 @@ These are deliberate scope limits and open items. None of them is hidden in the 
 6. **Font choice is still open.** Readex Pro is the display face; IBM Plex Sans Arabic is rendered as the `__plex` alternative for comparison. The decision belongs to G-D1.
 7. **Teacher screens (SCR-TCH-\*) are not redesigned** (D-009, debug only).
 8. **Not every legacy state is drawn.** The 226-row `SCREEN_INVENTORY.csv` maps each legacy screen to a target ID. L1 draws the states that change the design; states that are pure data variations are covered by the component rules.
+9. **The shared student fixture is applied by hand, screen by screen.** L1 corrected every contradiction the independent review found (REVIEW.md), but each screen file still carries its own copy of the data. Two items wait for a single generated fixture in L2: what Nour did "today" across PLN-01, PRG-04 and PRG-07 (REVIEW #11), and the number of progress segments in one lesson (REVIEW #20).
+10. **Search results (CUR-06) are illustrative.** The filter counts and percentages are not generated from an index (REVIEW #32).

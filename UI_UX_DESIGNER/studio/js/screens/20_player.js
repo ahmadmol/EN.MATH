@@ -70,7 +70,7 @@
               <rect x="${pos(4 / 6) - 30}" y="0" width="60" height="24" rx="12" fill="var(--primaryContainer)"/><text x="${pos(4 / 6)}" y="17" text-anchor="middle" font-family="Inter" font-weight="600" font-size="13" fill="var(--onPrimaryContainer)">4 / 6</text>
             </svg>
             <svg width="${W}" height="54" style="display:block;margin:6px auto 0">${[0, 1, 2].map((i) => `<rect x="${pos(i / 3) + 2}" y="6" width="${(x1 - x0) / 3 - 4}" height="34" rx="8" fill="${i < 2 ? 'color-mix(in srgb, var(--primary) 26%, transparent)' : 'transparent'}" stroke="var(--primary)" stroke-width="2"/>`).join('')}</svg>
-            <div class="t-label muted" style="text-align:center;margin-top:2px">${t('النموذج: ثلثان من الوحدة', 'Model: two thirds of one whole')} · <span style="color:var(--primary);font-weight:600">${t('إخفاء', 'Hide')}</span></div>
+            <div class="t-label muted" style="text-align:center;margin-top:2px">${t('النموذج: الوحدة مقسومة أجزاءً متساوية', 'Model: one whole in equal parts')} · <span style="color:var(--primary);font-weight:600">${t('إخفاء', 'Hide')}</span></div>
             <div class="row between t-label muted" style="margin-top:12px;padding:0 8px"><span>${t('الخطوة', 'Step')} ${M.m(M.frac('1', '6'))}</span><span>${t('يمكنك استخدام الأسهم أيضًا', 'Arrow keys work too')}</span></div>
           </div>`,
           { top: pTop(4), bottom: dock(btn(t('تحقّق', 'Check'), 'primary block')) });
@@ -102,7 +102,7 @@
           `${btn(t('أكمل الاختصار', 'Finish reducing'), 'primary grow').replace('class="btn primary grow', 'style="background:var(--hint);color:var(--surface)" class="btn primary grow')}`) }),
       wrong: () => frame(mcqBody(2, { 2: 'wrong', 0: 'dim', 1: 'dim', 3: 'dim' }), {
         top: pTop(2), overlay: fbSheet('bad', t('ليس بعد، الكسر انقلب', 'Not yet, the fraction flipped'),
-          `${t('البسط', 'The numerator')} <b class="num">12</b> ${t('أصغر من المقام', 'is smaller than')} <b class="num">18</b>${t('، فالناتج أصغر من 1. أمّا', ', so the result is below 1. But')} ${F('3', '2')} ${t('أكبر من 1.', 'is greater than 1.')}`,
+          `${t('البسط', 'The numerator')} <b class="num">12</b> ${t('أصغر من المقام', 'is smaller than')} <b class="num">18</b>${t('، فالناتج أصغر من 1. أمّا', ', so the result is below 1. But')} ${F('3', '2')} ${t('فأكبر من 1.', 'is greater than 1.')}`,
           `${btn(t('حاول مجددًا', 'Try again'), 'primary grow').replace('class="btn primary grow', 'style="background:var(--incorrect);color:var(--surface)" class="btn primary grow')}${btn(t('أرني الحل', 'Show me'), 'outline')}`) }),
     },
   });
@@ -118,7 +118,7 @@
           <div class="bubble" style="margin-top:8px;background:var(--hintContainer);box-shadow:none">${body}</div>
         </div>
       </div>
-      <div class="t-label muted row" style="gap:6px;margin-top:14px">${ico('info', 16)}<span>${t('التلميحات لا تُنقص جواهرك؛ تُسجَّل فقط كـ«حلّ بمساعدة».', 'Hints never cost gems; the answer is logged as “with help”.')}</span></div>
+      <div class="t-label muted row" style="gap:6px;margin-top:14px">${ico('info', 16)}<span>${t('التلميحات لا تُنقص جواهرك؛ تُسجَّل فقط على أنها «حلّ بمساعدة».', 'Hints never cost gems; the answer is logged as “with help”.')}</span></div>
       <div class="row fs-col" style="gap:10px;margin-top:14px">${btn(t('عُد للسؤال', 'Back to question'), 'primary grow')}${cta ? btn(cta, 'outline') : ''}</div>
     </div>`;
   register('SCR-PLY-06', {
@@ -174,7 +174,7 @@
           <span class="row" style="gap:8px;color:var(--streak)">${icoFill('flame', 20)}<b class="num">5</b><span class="t-label muted" style="color:var(--onSurfaceVariant)">${t('أيام متتالية', 'day streak')}</span></span>
         </div>`,
         { top: `<div class="row" style="padding:6px 16px"><span class="iconbtn">${ico('x', 24)}</span></div>`,
-          bottom: dock(`<div class="row fs-col" style="gap:10px">${btn(t('راجع خطأك', 'Review my mistake'), 'outline')}${btn(t('المحطة التالية', 'Next station'), 'primary grow')}</div>`) }),
+          bottom: dock(`<div class="row fs-col" style="gap:10px">${btn(t('راجع إجابتين', 'Review two answers'), 'outline')}${btn(t('المحطة التالية', 'Next station'), 'primary grow')}</div>`) }),
     },
   });
 })();
