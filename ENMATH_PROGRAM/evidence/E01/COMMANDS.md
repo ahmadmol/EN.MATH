@@ -16,7 +16,7 @@ The build cache, parallel execution and the configuration cache are on (`gradle.
 ## Checkpoints only (phase close, before a gate)
 | Command | What it adds |
 |---|---|
-| `ciCheck` | All of the above, plus every module's `check` (incl. release unit tests), the build-logic tests and `:app:assembleRelease` (R8). This is the local gate for AC-G-01 and QA_STRATEGY section 5. |
+| `ciCheck` | All of the above, plus every module's `check` (incl. release unit tests), `lintRelease`, the build-logic tests, a compile of the device tests and macrobenchmark, and `:app:assembleRelease` (R8). This is the local gate for AC-G-01 and QA_STRATEGY section 5. |
 | `:macrobenchmark:connectedBenchmarkAndroidTest` with `-Pandroid.testInstrumentationRunnerArguments.class=…BaselineProfileGenerator` | Collects the Baseline Profile on the USB phone (`.benchmark` app id only) |
 | `:macrobenchmark:connectedBenchmarkAndroidTest` with `…class=…StartupBenchmark` | Cold start with the profile vs `CompilationMode.None` |
 

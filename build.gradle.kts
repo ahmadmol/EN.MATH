@@ -27,7 +27,14 @@ subprojects {
 // module boundaries, build-logic tests and the R8 release build. Run at checkpoints, not on every commit.
 tasks.register("ciCheck") {
     group = "verification"
-    description = "ktlint, lint, all unit and screenshot tests, module boundaries, assembleRelease"
-    dependsOn("checkModuleBoundaries", gradle.includedBuild("build-logic").task(":convention:test"), ":app:assembleRelease")
+    description = "ktlint, lint (debug+release), all unit and screenshot tests, module boundaries, device-test compile, assembleRelease"
+    dependsOn(
+        "checkModuleBoundaries",
+        gradle.includedBuild("build-logic").task(":convention:test"),
+        ":app:assembleRelease",
+        ":app:lintRelease",
+        ":app:compileBenchmarkAndroidTestKotlin",
+        ":macrobenchmark:assembleBenchmark",
+    )
     subprojects.filter { it.buildFile.exists() }.forEach { dependsOn("${it.path}:check") }
 }
