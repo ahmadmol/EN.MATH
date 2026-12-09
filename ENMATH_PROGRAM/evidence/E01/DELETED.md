@@ -30,3 +30,9 @@ Kept on purpose:
 ## 2. Unused KaTeX bundle: `app/src/main/assets/katex/`, 22 files, ~600 KB
 
 `katex.min.js`, `katex.min.css` and 20 fonts. No Kotlin, XML, HTML, JS, Gradle or ProGuard file outside the folder names it; math renders natively in Compose. Debug tests and Roborazzi baselines are unchanged.
+
+## 3. Unreferenced images: 40 files in `app/src/main/res/drawable-nodpi/`, ~1.25 MB
+
+No Kotlin, XML or Gradle file in any module (app, core, feature, test, hostQa, androidTest, benchmark, macrobenchmark) names them, and nothing resolves drawables by name (`getIdentifier` or built strings). Release compiles; debug tests and Roborazzi baselines are unchanged.
+
+avatar_bac.png, avatar_g9.png, bac_hero_background.png, bac_ready.png, bac_single_unit_path_segment.png, bac_soft_roadmap_background.png, calculus_curve.png, entry_bg_onboarding_03.png, entry_bg_splash.png, entry_bg_stage_picker.png, g9_hero_background.png, g9_ready.png, g9_single_unit_path_segment.png, g9_soft_roadmap_background.png, geometry_triangle.png, icon_arrow.png, icon_book.png, icon_chart.png, icon_check.png, icon_chest.png, icon_flame.png, icon_gem.png, icon_geometry.png, icon_graduation.png, icon_headphones.png, icon_home.png, icon_lock.png, icon_notifications.png, icon_planner.png, icon_play.png, icon_profile.png, icon_quiz.png, icon_review.png, icon_search.png, icon_solver.png, icon_star.png, icon_trophy.png, milestone.png, sparkles_overlay.png, student_bac_transparent.png 
