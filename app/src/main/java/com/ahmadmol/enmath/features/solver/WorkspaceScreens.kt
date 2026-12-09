@@ -1214,7 +1214,7 @@ fun ProductSolutionScreen(
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
-                    MathText(solution.answer, MaterialTheme.typography.headlineLarge)
+                    MathText(requireNotNull(solution.answer), MaterialTheme.typography.headlineLarge) // else-branch of answer == null
                 }
             }
             if (solution.methods.isNotEmpty())

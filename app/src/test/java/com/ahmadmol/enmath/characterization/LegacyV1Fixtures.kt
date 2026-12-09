@@ -23,10 +23,9 @@ import java.io.File
 /**
  * S00 shared helpers for the legacy-v1 storage fixtures.
  *
- * Fixtures live in app/src/test/resources/fixtures/legacy-v1/<scenario>/ with the exact on-device
+ * Fixtures live in core/testing/src/main/resources/fixtures/legacy-v1/<scenario>/ (moved in E01, B-04) with the exact on-device
  * layout (shared_prefs/<name>.xml and databases/enmath_local_gems_v1.db). They are produced by
  * [LegacyV1FixtureGenerator] and are read-only for every other test.
- * E01 will move them to core/testing/fixtures/legacy-v1/.
  */
 internal object LegacyV1 {
     const val ROOT = "fixtures/legacy-v1"
@@ -69,12 +68,10 @@ internal object LegacyV1 {
     fun prefs(context: Context): (String) -> SharedPreferences =
         { name -> context.getSharedPreferences(name, Context.MODE_PRIVATE) }
 
-    fun fixtureDir(scenario: String): File {
-        val url = requireNotNull(LegacyV1::class.java.classLoader!!.getResource("$ROOT/$scenario")) {
-            "Missing fixture $ROOT/$scenario; regenerate with ENMATH_REGEN_FIXTURES=true"
+    fun fixtureDir(scenario: String): File =
+        File(com.ahmadmol.enmath.core.testing.LegacyFixtures.directory(), scenario).also {
+            require(it.isDirectory) { "Missing fixture $ROOT/$scenario; regenerate with ENMATH_REGEN_FIXTURES=true" }
         }
-        return File(url.toURI())
-    }
 
     /** Copies a scenario into a fresh app data dir. Must run before any getSharedPreferences call. */
     fun install(context: Context, scenario: String) {

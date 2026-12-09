@@ -86,6 +86,11 @@ androidComponents.onVariants(androidComponents.selector().withBuildType("w1Qa"))
 }
 
 dependencies {
+    // Pure code moved out of :app in E01 (packages unchanged).
+    implementation(project(":core:model"))
+    implementation(project(":core:math"))
+    implementation(project(":core:gamification"))
+    testImplementation(project(":core:testing")) // legacy-v1 fixtures (B-04)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)

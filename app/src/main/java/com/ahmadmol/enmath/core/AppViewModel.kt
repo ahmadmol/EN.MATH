@@ -64,8 +64,9 @@ class AppViewModel(
 
     private fun pending(p: ProductState, command: String, kind: String, content: String, answers: Map<String,String>): ProductState {
         val user = state.value.user
-        return if (user?.localId != null && user.type == AccountType.Student)
-            p.copy(pendingGemEvents = p.pendingGemEvents + PendingGemEvent(command, user.localId, kind, content, answers.toMap(), System.currentTimeMillis()))
+        val localId = user?.localId
+        return if (localId != null && user.type == AccountType.Student)
+            p.copy(pendingGemEvents = p.pendingGemEvents + PendingGemEvent(command, localId, kind, content, answers.toMap(), System.currentTimeMillis()))
         else p
     }
 

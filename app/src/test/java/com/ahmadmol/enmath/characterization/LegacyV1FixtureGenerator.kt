@@ -32,7 +32,7 @@ import java.util.TimeZone
  *
  * Uses only the current production storage code (LocalDemoRepository and its repositories,
  * AppViewModel, LocalGemsCoordinator + SQLiteLocalGems) on a Robolectric app data dir, then copies
- * shared_prefs/ *.xml and databases/enmath_local_gems_v1.db to app/src/test/resources/fixtures/legacy-v1/.
+ * shared_prefs/ *.xml and databases/enmath_local_gems_v1.db to core/testing/src/main/resources/fixtures/legacy-v1/.
  * All names are synthetic. Varying fields are listed in the fixtures README.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -48,7 +48,7 @@ class LegacyV1FixtureGenerator {
 
     private fun outputDir(scenario: String): File {
         val root = System.getProperty("enmath.fixturesOut")?.let(::File)
-            ?: LegacyV1.repoFile("app/src/test/resources/${LegacyV1.ROOT}")
+            ?: LegacyV1.repoFile("core/testing/src/main/resources/${LegacyV1.ROOT}")
         return File(root, scenario).apply { deleteRecursively(); mkdirs() }
     }
 

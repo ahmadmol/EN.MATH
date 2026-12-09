@@ -9,4 +9,6 @@ dependencies {
     val bom = platform(libs.findLibrary("androidx-compose-bom").get())
     add("implementation", bom)
     add("testImplementation", bom)
+    // The Compose compiler needs the runtime on every module it compiles (E01: empty library modules have no other Compose dependency).
+    add("implementation", libs.findLibrary("androidx-compose-runtime").get())
 }

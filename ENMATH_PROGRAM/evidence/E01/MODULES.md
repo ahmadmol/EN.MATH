@@ -1,0 +1,39 @@
+# E01 — Module skeleton and first moves
+
+**Date:** 2026-12-09 · **Branch:** `program/e01-foundation` · **Rule:** strangler (AD-10): screens stay in `:app` until G-D3.
+
+## Modules in the build
+
+`settings.gradle.kts` includes 23 new modules next to `:app`:
+
+- **core:** common, content, data, designsystem, gamification, learning, math, model, navigation, testing, ui
+- **feature:** assessment, curriculum, entry, games, home, planner, player, profile, progress, review, teacher, tools
+
+`enmath.module-boundaries` (root build) fails the build if any `feature` depends on another `feature`, or `core` on `feature`; it reported 27 modules checked.
+
+## What moved (package names unchanged, `git mv`, byte-identical: `R100`)
+
+| From `:app` | To | Why it can move now |
+|---|---|---|
+| `core/model/{Models,ProductModels,G9CatalogModels,DemoRolePolicy}.kt` | `:core:model` | Plain Kotlin data and enums, no Android imports |
+| `core/data/{G9AnswerPolicy,MathInput}.kt` | `:core:math` | Exact BigInteger arithmetic, depends only on the model |
+| `core/localgems/{LocalGemsPolicy,LocalGemCatalog}.kt` | `:core:gamification` | Gem rules (10 / 5, caps 40/day and 120/week), no Android imports |
+| `app/src/test/resources/fixtures/legacy-v1/` (22 files) | `:core:testing` resources | Backlog B-04; `FixtureIntegrityTest` checks every SHA-256 |
+
+Each new module has a test of its own: `DemoRolePolicyTest`, `G9AnswerPolicyTest` (exact fraction equivalence) and `LocalGemsPolicyTest` (the 40-gem daily cap).
+
+## Deliberately not moved
+
+- **`LearningRules`:** it is declared inside `ProductRepository.kt` and reads `StudentCatalog`, `SharedPreferences` and `org.json`. It moves with the catalog in E02, once `:core:content` owns the catalog.
+- **All screens:** these stay in `:app` until the G-D3 design approval; the feature modules are empty shells until then.
+
+## Side effects handled
+
+- **Smart casts:** Kotlin refuses smart casts on properties declared in another module. There were three call sites:
+  - `AppViewModel.kt:68`
+  - `ProductProfileScreens.kt:265`
+  - `WorkspaceScreens.kt:1217`
+
+  Each now holds a local `val` or a `requireNotNull` that sits inside the existing null check. The logic is unchanged.
+- **Compose runtime:** `enmath.compose` now adds `androidx.compose.runtime`. Without it, the Compose compiler fails on library modules that have no Compose dependency yet.
+- **Fixture loading:** `:app` tests take the fixtures through `testImplementation(project(":core:testing"))`. They are still loaded from the classpath under `fixtures/legacy-v1`, so the characterization tests are unchanged. `.gitattributes` keeps `-text` on the new path.

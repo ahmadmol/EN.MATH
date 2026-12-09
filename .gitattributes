@@ -1,3 +1,4 @@
 
 # S00: legacy storage fixtures must stay byte-exact for migration tests
 app/src/test/resources/fixtures/** -text
+core/testing/src/main/resources/fixtures/** -text

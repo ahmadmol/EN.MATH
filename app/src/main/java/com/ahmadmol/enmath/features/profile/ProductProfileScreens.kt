@@ -262,7 +262,7 @@ private fun ProfileHeroCard(
 ) {
     if (!teacher && state.user?.studyStage != null) {
         val catalog = SourceCurricula.forState(state)
-        val stage = state.user?.studyStage
+        val stage = requireNotNull(state.user?.studyStage) // checked by the enclosing if
         if (catalog != null) {
             StageHero(stage, state.user?.name.orEmpty(), if (state.user?.type == AccountType.Guest)
                 tr("Guest · saved locally", "زائر · محفوظ محليًا") else tr("Local student file · no cloud account", "ملف طالب محلي · دون حساب سحابي"))
