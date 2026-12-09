@@ -16,13 +16,18 @@ import org.junit.runner.RunWith
 class StartupBenchmark {
     @get:Rule val benchmark = MacrobenchmarkRule()
 
-    @Test
-    fun coldStartup() {
+    /** With the app's Baseline Profile (fails if the APK has none). */
+    @Test fun coldStartup() = cold(CompilationMode.Partial(baselineProfileMode = BaselineProfileMode.Require))
+
+    /** E01 "before": the same start with no ahead-of-time compilation at all. */
+    @Test fun coldStartupNoProfile() = cold(CompilationMode.None())
+
+    private fun cold(mode: CompilationMode) {
         check(Build.VERSION.SDK_INT >= 31) { "Frame overrun requires Android 12 or later" }
         benchmark.measureRepeated(
             packageName = "com.ahmadmol.enmath.benchmark",
             metrics = listOf(StartupTimingMetric(), FrameTimingMetric()),
-            compilationMode = CompilationMode.Partial(baselineProfileMode = BaselineProfileMode.Require),
+            compilationMode = mode,
             iterations = 10,
             startupMode = StartupMode.COLD,
             setupBlock = { pressHome() },
