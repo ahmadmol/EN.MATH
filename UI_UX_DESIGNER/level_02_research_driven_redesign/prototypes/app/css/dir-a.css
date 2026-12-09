@@ -1,0 +1,40 @@
+/* ===== Direction A · الدفتر الحي (The living notebook) =====
+   The squared exercise book every Syrian student owns, alive: grid paper, ballpoint ink, highlighter, washi tape,
+   the teacher's stamp. Dark = a chalkboard, not "black mode". G9 warm and playful; Bac on finer graph paper, denser. */
+body[data-dir="A"] #viewport {
+  --font-display: "Readex Pro", "Plex Arabic", sans-serif; --font-body: "Plex Arabic", "Inter", sans-serif;
+  --bg: #FBF8F1; --paper: #FFFDF8; --ink: #1D2742; --ink-2: #5A6378; --line: rgba(37, 84, 214, .16);
+  --pri: #2350D0; --on-pri: #fff; --pri-2: #1A3FA8; --hl: #FFE36B; --hl-2: #A8EBCD; --red: #C93A28; --ok: #17805A; --ok-bg: #DDF5E9; --bad-bg: #FDE7E2;
+  --tape: rgba(255, 210, 120, .78); --math-ink: #1D2742; --grid: 22px; --radius: 14px 18px 13px 17px;
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+}
+body[data-dir="A"][data-stage="bac"] #viewport { --pri: #183A86; --pri-2: #0F2A66; --hl: #FFC56B; --grid: 14px; --line: rgba(24, 58, 134, .13); }
+body[data-dir="A"][data-theme="dark"] #viewport {
+  --bg: #1E2926; --paper: #26332F; --ink: #EEF0E6; --ink-2: #B5BFB5; --line: rgba(238, 240, 230, .09);
+  --pri: #9CC2FF; --on-pri: #10213F; --pri-2: #C9DCFF; --hl: #EAD96A; --hl-2: #8ED9B5; --red: #FF9C8A; --ok: #8ED9B5; --ok-bg: rgba(142, 217, 181, .14); --bad-bg: rgba(255, 156, 138, .14);
+  --tape: rgba(234, 217, 106, .35); --math-ink: #F4F5EE;
+}
+body[data-dir="A"][data-theme="dark"][data-stage="bac"] #viewport { --bg: #1A2230; --paper: #222C3D; --pri: #A9C4FF; --line: rgba(220, 230, 255, .08); }
+body[data-dir="A"] .scr { background: transparent; }
+body[data-dir="A"] #viewport { background-size: var(--grid) var(--grid); }
+
+/* components */
+body[data-dir="A"] .btn { border-radius: var(--radius); }
+body[data-dir="A"] .btn.primary { background: var(--pri); color: var(--on-pri); box-shadow: 0 3px 0 var(--pri-2); }
+body[data-dir="A"] .btn.primary:active { box-shadow: 0 1px 0 var(--pri-2); transform: translateY(2px); }
+body[data-dir="A"] .btn.quiet { background: var(--paper); color: var(--pri); box-shadow: inset 0 0 0 1.5px var(--pri), 0 2px 0 var(--line); }
+body[data-dir="A"] .btn.ghost { color: var(--pri); text-decoration: underline wavy color-mix(in srgb, var(--pri) 40%, transparent); text-underline-offset: 6px; }
+body[data-dir="A"] .iconbtn { background: var(--paper); box-shadow: 0 0 0 1.5px var(--line); }
+body[data-dir="A"] .card { background: var(--paper); border-radius: 6px 10px 8px 12px; box-shadow: 0 1px 0 var(--line), 0 8px 22px rgba(29, 39, 66, .07); position: relative; padding: 16px; }
+body[data-dir="A"] .card.taped::before { content: ""; position: absolute; top: -9px; inset-inline-start: 22px; width: 64px; height: 18px; background: var(--tape); transform: rotate(-4deg); border-radius: 2px; }
+body[data-dir="A"] .ruled { background-image: linear-gradient(transparent calc(100% - 1px), var(--line) 0); background-size: 100% 30px; border-inline-start: 2px solid color-mix(in srgb, var(--red) 55%, transparent); padding-inline-start: 14px; }
+body[data-dir="A"] .hl { background: linear-gradient(transparent 52%, var(--hl) 52% 90%, transparent 90%); padding: 0 .15em; }
+body[data-dir="A"] .chip { border-radius: 10px; background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--line); }
+body[data-dir="A"] .chip.on { background: var(--hl); color: #1D2742; box-shadow: none; }
+body[data-dir="A"] .ring-bg { stroke: var(--line); } body[data-dir="A"] .ring-fg { stroke: var(--pri); }
+body[data-dir="A"] .nav { background: var(--paper); border-top: 1.5px dashed var(--line); }
+body[data-dir="A"] .nv { color: var(--ink-2); } body[data-dir="A"] .nv.on { color: var(--pri); }
+body[data-dir="A"] .nv.on .nv-i { background: var(--hl); color: #1D2742; border-radius: 6px 12px 8px 10px; }
+body[data-dir="A"] .sheet { background: var(--paper); border-radius: 22px 22px 0 0; background-image: linear-gradient(transparent calc(100% - 1px), var(--line) 0); background-size: 100% 30px; }
+body[data-dir="A"] .stamp { font: 700 15px var(--font-display); color: var(--red); border: 2.5px solid var(--red); border-radius: 50%; padding: 10px; transform: rotate(-12deg); display: inline-grid; place-items: center; text-align: center; mix-blend-mode: multiply; }
+body[data-dir="A"][data-theme="dark"] .stamp { mix-blend-mode: normal; }

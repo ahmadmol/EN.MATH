@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>EN.MATH D02 · الشاشات البطلة</title>
+<style>body{font-family:system-ui,sans-serif;background:#EEEAF3;margin:0;padding:24px}h1{margin:0 0 4px}p{color:#555;margin:0 0 18px}
+.dir{margin-bottom:34px}.dir h2{margin:0 0 10px}.row{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:12px}
+figure{margin:0}img{width:100%;border-radius:18px;box-shadow:0 6px 20px rgba(0,0,0,.15);display:block;cursor:zoom-in}figcaption{font-size:12px;color:#555;margin-top:4px;text-align:center}
+.big{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;place-items:center}.big.on{display:grid}.big img{height:94vh;width:auto;cursor:zoom-out}</style></head>
+<body><h1>EN.MATH · D02 · الجولة 1</h1><p>ست شاشات بطلة لكل اتجاه، فاتح وداكن. هذه لقطات من النموذج التفاعلي نفسه (prototypes/app/index.html)، لا رسوم منفصلة.</p>
+<div id="g"></div><div class="big" onclick="this.classList.remove('on')"><img></div>
+<script>
+const D={A:'A · الدفتر الحي',B:'B · هندسة دمشقية',C:'C · كوكبة المهارات'},S=[['1-home-g9','رئيسية التاسع'],['2-home-bac','رئيسية البكالوريا'],['3-correct','صواب'],['4-wrong','خطأ'],['5-result','النتيجة'],['6-game','لعبة']];
+const T=['A','B','C'].map(d=>['light','dark'].map(th=>`<figure><img loading="lazy" src="../style_tiles/${d}/tile-${th}.png"><figcaption>${D[d]} · ${th==='light'?'فاتح':'داكن'}</figcaption></figure>`).join('')).join('');
+const X=[['tools-A-light','الأدوات'],['solver-B-light','المحلّل: حلّ معي'],['graphlab-C-dark','مختبر الدوال'],['ladder-A-dark','سلّم التمارين'],['lesson-bac-A-graph','اكتشاف: المماس'],['lesson-bac-B-sign','جدول الإشارة'],['lesson-g9-A-try','اكتشاف: الكسور'],['map-bac-C-dark','خريطة الإتقان'],['plan-bac-A-light','الخطة العكسية'],['splash-B-light','البداية'],['welcome-C-light','الترحيب'],['stage-A-light','اختيار المرحلة'],['profile-B-dark','الملف والرفيق'],['accounts-C-dark','الحسابات (مستقبلًا)'],['lab-A-light','مختبر الرفيق'],['lab-C-dark-nuqta','نقطة: ثلاث صيغ'],['lesson-g9-B-hint','بطاقة التلميحات'],['calc-g9-B-light','حاسبة التاسع'],['check-home-B-en','إنجليزي'],['check-lesson-C-fs2','نص 200%'],['fs2-home-A','المسار كقائمة 200%'],['fs2-home-B-bac','البكالوريا 200%']];
+const XH=`<section class="dir"><h2>لوحات الأسلوب</h2><div class="row">${T}</div></section><section class="dir"><h2>رحلات وأدوات</h2><div class="row">${X.map(([f,l])=>`<figure><img loading="lazy" src="${f}.png"><figcaption>${l}</figcaption></figure>`).join('')}</div></section>`;
+document.getElementById('g').innerHTML=Object.entries(D).map(([d,n])=>`<section class="dir"><h2>${n}</h2>${['light','dark'].map(th=>`<div class="row">${S.map(([k,l])=>`<figure><img loading="lazy" src="hero/${d}-${th}-${k}.png"><figcaption>${l} · ${th==='light'?'فاتح':'داكن'}</figcaption></figure>`).join('')}</div>`).join('')}</section>`).join('') + XH;
+document.querySelectorAll('img').forEach(i=>i.onclick=()=>{const b=document.querySelector('.big');b.querySelector('img').src=i.src;b.classList.add('on')});
+</script></body></html>
