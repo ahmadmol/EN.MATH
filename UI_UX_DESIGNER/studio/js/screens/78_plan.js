@@ -97,10 +97,15 @@
     stage: 'g9', group: 'plan', title: 'G9 weekly plan', variants: ['en', 'fs2'],
     states: {
       default: () => frame(`
-        <div class="card" style="padding:14px 14px 12px">
+        <div class="card fs-hide" style="padding:14px 14px 12px">
           ${weekHead(t('3 من 5 أيام · اليوم حُسب بعد المراجعة', '3 of 5 days · today counted after your review'))}
           <div style="margin-top:12px">${dayStrip(['done', 'shield', 'done', 'today', 'plan', 'plan', 'rest'], 3)}</div>
           ${dayKey(KEY)}
+        </div>
+        <div class="card fs-show" style="padding:12px 14px">
+          <div class="row" style="gap:12px;min-height:48px"><span style="width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--primaryContainer);color:var(--onPrimaryContainer)">${ico('flag', 22)}</span>
+            <div class="grow"><div class="t-title">${t('هذا الأسبوع: <span class="ltr">3/5</span> أيام', 'This week: 3/5 days')}</div><div class="t-label muted">${t('اليوم: <span class="ltr">2/3</span>', 'Today: 2/3')}</div></div>
+            <span class="iconbtn tonal" aria-label="${t('عرض الأسبوع', 'Show the week')}">${ico('chevL', 20).replace('<svg', '<svg style="transform:rotate(-90deg)"')}</span></div>
         </div>
         ${secTitle(t('اليوم · الثلاثاء', 'Today · Tuesday'), `<span class="t-label muted">${t('16 دقيقة', '16 min')}</span>`)}
         <div class="card raised" style="padding:0 14px">
@@ -296,7 +301,9 @@
     states: {
       create: () => frame(goalForm({}), { top: goalTop(false), bottom: dock(btn(t('حفظ الهدف', 'Save goal'), 'primary block')) }),
       edit: () => frame(goalForm({ edit: true }), { top: goalTop(true), bottom: dock(btn(t('حفظ التغييرات', 'Save changes'), 'primary block')) }),
-      'too-tight': () => frame(goalForm({ tight: true }), { top: goalTop(false), bottom: dock(btn(t('حفظ الهدف', 'Save goal'), 'primary block')) }),
+      // The warning stays visible next to the decision: the safer date is the main action, saving as-is is explicit.
+      'too-tight': () => frame(goalForm({ tight: true }), { top: goalTop(false), bottom: dock(`<div class="row t-label" style="gap:8px;color:var(--onSecondaryContainer);background:var(--secondaryContainer);border-radius:12px;padding:8px 12px;margin-bottom:10px">${ico('info', 18)}<span class="grow">${t('الموعد ضيّق · نقترح 24 كانون الأول', 'Tight date · we suggest 24 Dec')}</span></div>
+        <div class="row fs-col" style="gap:10px">${btn(t('احفظ على أي حال', 'Save anyway'), 'outline')}${btn(t('استخدم 24 كانون الأول', 'Use 24 Dec'), 'primary grow')}</div>`) }),
       'delete-confirm': () => frame(goalForm({ edit: true }), { top: goalTop(true), bottom: dock(btn(t('حفظ التغييرات', 'Save changes'), 'primary block')),
         overlay: `<div class="scrim"></div><div class="dialog">
           <div style="width:48px;height:48px;border-radius:24px;display:grid;place-items:center;background:var(--incorrectContainer);color:var(--incorrect)">${ico('trash', 24)}</div>

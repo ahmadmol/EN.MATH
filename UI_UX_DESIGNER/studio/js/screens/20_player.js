@@ -49,12 +49,7 @@
           </div>
         </div>
         <div class="t-label muted" style="text-align:center;margin-top:14px">${t('اكتب البسط ثم المقام. الكسر يُحفظ كما تكتبه.', 'Numerator, then denominator. Saved exactly as typed.')}</div>`,
-        { top: pTop(3), flush: false, bottom: `<div class="keypad" style="direction:ltr">
-          ${['7', '8', '9'].map((k) => `<span class="k">${k}</span>`).join('')}<span class="k fn">${M.m(M.frac('▫', '▫'))}</span><span class="k fn">${ico('backspace', 22)}</span>
-          ${['4', '5', '6'].map((k) => `<span class="k">${k}</span>`).join('')}<span class="k fn">−</span><span class="k fn">${ico('chevL', 20)}</span>
-          ${['1', '2', '3'].map((k) => `<span class="k">${k}</span>`).join('')}<span class="k fn">√</span><span class="k fn">${ico('chevR', 20)}</span>
-          <span class="k wide">0</span><span class="k">.</span><span class="k eq wide" style="font:600 var(--s16) var(--font-text)">${t('تحقّق', 'Check')}</span>
-        </div>` }),
+        { top: pTop(3), flush: false, bottom: K.mathPad() }),
       'number-line': () => {
         const W = 330, x0 = 16, x1 = W - 16, pos = (v) => x0 + (x1 - x0) * v;
         const ticks = Array.from({ length: 7 }, (_, i) => `<line x1="${pos(i / 6)}" y1="${i % 6 ? 48 : 42}" x2="${pos(i / 6)}" y2="${i % 6 ? 64 : 70}" stroke="var(--onSurfaceVariant)" stroke-width="2"/>`).join('');
@@ -131,7 +126,7 @@
 
   /* faded worked example (PLY-03): first steps shown, the learner completes the last one */
   register('SCR-PLY-03', {
-    stage: 'g9', group: 'player', title: 'Faded worked example', variants: ['en'],
+    stage: 'g9', group: 'player', title: 'Faded worked example', variants: ['en', 'fs2'],
     states: {
       default: () => {
         const step = (n, label, math, state) => `<div class="row" style="gap:12px;align-items:flex-start;padding:12px 0;${n > 1 ? 'border-top:1px dashed var(--gridLine)' : ''}">

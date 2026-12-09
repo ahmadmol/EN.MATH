@@ -82,7 +82,7 @@
     }[lv];
     return `<svg class="p75-glyph" width="${s}" height="${s}" viewBox="0 0 24 24" role="img" aria-label="${lvName(lv)}">${inner}</svg>`;
   };
-  const legend = (counts) => `<div class="p75-legend">${ORDER.map((k) => `<span>${glyph(k, 18)}${counts ? `<b class="num">${counts[k]}</b>` : ''}${lvName(k)}</span>`).join('')}</div>`;
+  const legend = (counts) => `<div class="p75-legend">${ORDER.map((k) => `<span>${glyph(k, 22)}${counts ? `<b class="num">${counts[k]}</b>` : ''}${lvName(k)}</span>`).join('')}</div>`;
 
   /* ---------- the G9 skill map (single source for all counts) ---------- */
   const UNITS = (over = {}) => {

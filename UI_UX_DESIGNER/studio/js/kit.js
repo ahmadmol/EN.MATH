@@ -93,7 +93,15 @@
   const companion = (name = 'lama', pose = '', h = 140, style = '') => `<img class="comp" src="assets/companions/companion_${name}${pose ? '_' + pose : ''}.png" style="height:${h}px;${style}" alt="">`;
   const compName = (n) => t(COMP[n][0], COMP[n][1]);
 
-  window.K = { P, AR, t, register, SCREENS, ico, icoFill, M, frame, topbar, btn, pill, chip, progress, listrow, ring, navbar, companion, compName, statusbar };
+  /* L1-27: one player keypad. The core grid never moves (digits, fraction, minus, arrows, backspace,
+     decimal point, Check); only the context key changes. Extra actions (e.g. "Not sure") sit above it. */
+  const mathPad = ({ ctx = '√', action = t('تحقّق', 'Check'), above = '' } = {}) => `${above}<div class="keypad" style="direction:ltr">
+    ${['7', '8', '9'].map((k) => `<span class="k">${k}</span>`).join('')}<span class="k fn">${M.m(M.frac('▫', '▫'))}</span><span class="k fn" aria-label="${t('حذف', 'Delete')}">${ico('backspace', 22)}</span>
+    ${['4', '5', '6'].map((k) => `<span class="k">${k}</span>`).join('')}<span class="k fn">−</span><span class="k fn" aria-label="${t('يسار', 'Left')}">${ico('chevL', 20)}</span>
+    ${['1', '2', '3'].map((k) => `<span class="k">${k}</span>`).join('')}<span class="k fn">${ctx}</span><span class="k fn" aria-label="${t('يمين', 'Right')}">${ico('chevR', 20)}</span>
+    <span class="k wide">0</span><span class="k">.</span><span class="k eq wide" style="font:600 var(--s16) var(--font-text)">${action}</span>
+  </div>`;
+  window.K = { P, AR, t, register, mathPad, SCREENS, ico, icoFill, M, frame, topbar, btn, pill, chip, progress, listrow, ring, navbar, companion, compName, statusbar };
 
   /* ---------- boot ---------- */
   window.addEventListener('DOMContentLoaded', () => {

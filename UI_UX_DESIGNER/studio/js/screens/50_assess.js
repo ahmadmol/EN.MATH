@@ -29,6 +29,7 @@
       .asm-timer { display: inline-flex; align-items: center; gap: 6px; height: 48px; padding: 0 12px 0 14px; border-radius: 24px; background: var(--surfaceContainer); color: var(--onSurface); direction: ltr; flex: none; }
       .asm-timer .num { font-size: var(--s16); }
       .asm-keys { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; direction: ltr; }
+      body.fs-large .asm-keys > span { font-size: min(var(--s19), 28px); }
       .asm-keys > span { height: 48px; border-radius: 12px; background: var(--surfaceContainer); display: grid; place-items: center; font-family: var(--font-math); font-size: var(--s19); color: var(--onSurface); }
       .asm-pchip { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 58px; height: 52px; border-radius: 14px; background: var(--surfaceContainer); flex: 1; }
       .asm-pchip .mk { font-size: var(--s12); color: var(--onSurfaceVariant); font-weight: 500; line-height: 1; }
@@ -315,10 +316,12 @@
       running: () => frame(`
         ${partChips(['d', 'd', 'c', '', ''])}
         <div class="fs-hide">${stem(false)}</div><div class="fs-show"><span class="chip" style="min-height:48px">${ico('file', 18)}${t('نص المسألة', 'Problem text')}${ico('chevL', 16).replace('<svg', '<svg style="transform:rotate(-90deg)"')}</span></div>
-        ${partHead(2, 'a', `${t('أثبت أنّ', 'Show that')} ${M.m(`${vv('f′(x)')}${op('=')}${M.frac(vv('(x−1)(x+3)'), vv('(x+1)') + '<sup>2</sup>')}`)} ${t('أيًّا كان', 'for every')} ${M.m(vv('x'))} ${t('من المجال.', 'in the domain.')}`)}
+        <div class="fs-hide">${partHead(2, 'a', `${t('أثبت أنّ', 'Show that')} ${M.m(`${vv('f′(x)')}${op('=')}${M.frac(vv('(x−1)(x+3)'), vv('(x+1)') + '<sup>2</sup>')}`)} ${t('أيًّا كان', 'for every')} ${M.m(vv('x'))} ${t('من المجال.', 'in the domain.')}`)}</div>
+        <div class="fs-show" style="margin-top:10px"><span class="chip" style="min-height:48px">${pl(2, 'a')}${t('نص الجزء', 'Part text')}${ico('chevL', 16).replace('<svg', '<svg style="transform:rotate(-90deg)"')}</span></div>
         <div class="row between" style="margin:14px 0 8px"><span class="t-label-l">${t('حلّك', 'Your working')}</span><span class="t-label muted">${t('يُحفظ كل سطر تلقائيًا', 'Each line autosaves')}</span></div>
-        ${line(1, `${vv('f′(x)')}${op('=')}1${op('−')}${M.frac('4', vv('(x+1)') + '<sup>2</sup>')}`)}
-        ${line(2, `${op('=')}${M.frac(vv('(x+1)') + '<sup>2</sup>' + op('−') + '4', vv('(x+1)') + '<sup>2</sup>')}`)}
+        <div class="fs-hide">${line(1, `${vv('f′(x)')}${op('=')}1${op('−')}${M.frac('4', vv('(x+1)') + '<sup>2</sup>')}`)}
+        ${line(2, `${op('=')}${M.frac(vv('(x+1)') + '<sup>2</sup>' + op('−') + '4', vv('(x+1)') + '<sup>2</sup>')}`)}</div>
+        <div class="fs-show t-label muted" style="margin-bottom:6px">${t('سطران محفوظان فوق', '2 saved lines above')}</div>
         ${line(3, `${op('=')}${M.frac(vv('(x+1−2)(x+1+2)'), vv('(x+1)') + '<sup>2</sup>')}`, true)}`,
         { top: exTop('2:14:36'),
           bottom: dock(`${keys()}<div class="row" style="gap:10px;margin-top:10px">${btn(t('سطر جديد', 'New line'), 'outline', 'plus')}${btn(t('التالي:', 'Next:') + ' ' + pl(2, 'b', 'inh'), 'primary grow')}</div>`) }),
@@ -382,7 +385,7 @@
               <div class="row" style="gap:6px;align-items:baseline;direction:ltr;justify-content:${AR ? 'flex-end' : 'flex-start'}"><span class="num" style="font-size:var(--s44);font-weight:700;line-height:1.1">79</span><span class="num" style="font-size:var(--s20);opacity:.8">/ 100</span></div></div>
             <div class="t-label fs-full" style="opacity:.9;max-width:150px">${t('خسرت 21 درجة في 3 مواضع، وكلها قابلة للاسترداد.', 'You lost 21 marks in 3 places, all recoverable.')}</div>
           </div>
-          <div class="row" style="gap:3px;margin-top:12px;direction:ltr">${PR.map((r) => `<span style="flex:1;height:10px;border-radius:5px;background:rgba(255,255,255,.22);overflow:hidden"><i style="display:block;height:100%;width:${r.got * 5}%;background:var(--onPrimary)"></i></span>`).join('')}</div>
+          <div class="row" style="gap:3px;margin-top:12px" aria-hidden="true">${PR.map((r) => `<span style="flex:1;height:10px;border-radius:5px;background:rgba(255,255,255,.22);overflow:hidden"><i style="display:block;height:100%;width:${r.got * 5}%;background:var(--onPrimary)"></i></span>`).join('')}</div>
         </div>
         <div class="asm-sec"><span>${t('الدرجات حسب الأجزاء', 'Marks by part')}</span></div>
         <div class="card raised" style="padding:0 14px">

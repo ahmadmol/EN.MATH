@@ -65,6 +65,7 @@
         ${group(t('كسور مختزلة', 'Reduced fractions'), 3)}
         ${mistake(`${t('ما الشكل المختزل للكسر', 'Reduced form of')} ${F('12', '18')}${t('؟', '?')}`, F('3', '2'), t('قلب الكسر', 'Flipped fraction'), dueTag(t('اليوم', 'Today'), true))}
         ${mistake(`${t('اختصر', 'Reduce')} ${F('24', '36')} ${t('إلى أبسط صورة', 'fully')}`, F('6', '9'), t('اختزال غير مكتمل', 'Stopped reducing early'), dueTag(t('اليوم', 'Today'), true))}
+        ${mistake(`${t('أيهما أكبر:', 'Which is larger:')} ${F('2', '3')} ${t('أم', 'or')} ${F('4', '6')}${t('؟', '?')}`, F('4', '6'), t('الأعداد الأكبر لا تعني كسرًا أكبر', 'Bigger numbers ≠ bigger fraction'), dueTag(t('اليوم', 'Today'), true))}
         ${group(t('القواسم المشتركة', 'Common divisors'), 2)}
         ${mistake(`${t('القاسم المشترك الأكبر للعددين', 'GCD of')} ${M.m('24')} ${t('و', 'and')} ${M.m('36')}`, M.m('6'), t('قاسم مشترك لا الأكبر', 'A common divisor, not the greatest'), dueTag(t('بعد يومين', 'In 2 days')))}`,
         { top: notebookTop() }),

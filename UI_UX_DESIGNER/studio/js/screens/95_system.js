@@ -188,7 +188,7 @@
         card: `<div class="card" style="display:flex;gap:14px;align-items:center;padding:14px 16px;opacity:.9">
             <span style="width:44px;height:44px;border-radius:14px;flex:none;display:grid;place-items:center;background:var(--surfaceContainerHigh);color:var(--onSurfaceVariant);font:700 ${S(13)} Inter">Bac</span>
             <div class="grow"><div class="t-label-l">${t('النهايات عند اللانهاية', 'Limits at infinity')}</div><div class="t-label muted" style="margin-top:2px">${t('البكالوريا العلمية · الوحدة 1', 'Scientific Bac · Unit 1')}</div></div>
-            <span style="font-size:${S(16)};opacity:.75">${M.m(M.lim(`${M.v('x')}→+∞`) + M.frac(`2${M.v('x')}+1`, `${M.v('x')}−3`))}</span></div>
+            <span class="fs-hide" style="font-size:${S(16)};opacity:.75">${M.m(M.lim(`${M.v('x')}→+∞`) + M.frac(`2${M.v('x')}+1`, `${M.v('x')}−3`))}</span></div>
           ${`<div class="row" style="gap:12px;margin-top:10px;padding:12px 16px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--outlineVariant)">${av('waseem', 40, 'var(--surfaceContainerHigh)')}<div class="grow"><div class="t-label-l">${t('سامي يدرس البكالوريا', 'Sami studies Bac')}</div><div class="t-label muted" style="margin-top:2px">${t('على هذا الجهاز', 'on this device')}</div></div>${btn(t('بدّل إليه', 'Switch'), 'outline').replace('class="btn outline', 'style="padding:0 14px" class="btn outline')}</div>`}`,
         primary: t('عُد إلى مساري', 'Back to my path'),
       }),

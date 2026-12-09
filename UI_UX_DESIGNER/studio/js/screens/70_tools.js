@@ -326,7 +326,7 @@
   { top: topbar({ title: t('المحلّل', 'Solver'), actions: ib('clock') }), bottom: mathKb(tab, opts) });
 
   register('SCR-TOL-03', {
-    stage: 'g9', group: 'tools', title: 'Math keyboard · contexts', variants: ['en', 'en-dark'],
+    stage: 'g9', group: 'tools', title: 'Math keyboard · contexts', variants: ['en', 'en-dark', 'fs2'],
     states: {
       numbers: () => kbHost(t('معادلة خطية', 'Linear equation'), `3(${x}${o('−')}2)${o('=')}2${x}${o('+')}5<span class="tl-cur"></span>`,
         t('الأقواس والكسر والجذر قوالب: تكتب داخلها، والأسهم تنقلك بين خاناتها.', 'Brackets, fraction and root are templates: type inside, arrows move between slots.'), 'num'),

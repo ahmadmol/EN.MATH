@@ -176,7 +176,7 @@
       ${open ? `<div style="margin-top:8px;padding-top:4px;border-top:1px solid var(--outlineVariant)">${sk.join('')}</div>
         <div class="row fs-col" style="gap:10px;margin-top:10px">${btn(t('تدرّب على هذا القسم', 'Practise this section'), 'primary grow', 'play')}${btn(t('المرجع', 'Reference'), 'outline', 'book')}</div>` : ''}
     </div>`;
-  const legend = () => `<div class="row fs-wrap" style="gap:14px;margin-top:12px">${[[1, LV[1]], [2, LV[2]], [4, LV[4]]].map(([n, l]) => `<span class="row t-label muted" style="gap:6px">${meter(n)}${l}</span>`).join('')}</div>`;
+  const legend = () => `<div class="row" style="flex-wrap:wrap;gap:8px 14px;margin-top:12px">${[1, 2, 3, 4].map((n) => [n, LV[n]]).map(([n, l]) => `<span class="row t-label muted" style="gap:6px">${meter(n)}${l}</span>`).join('')}</div>`;
   const unitHero = (kicker, title, done, total, m) => `
     <div class="card hero" style="background:var(--primaryContainer);color:var(--onPrimaryContainer);padding:16px 18px">
       <div class="row" style="gap:14px">
@@ -341,7 +341,7 @@
       <div class="t-label muted" style="margin-top:6px">${src}</div></div>`;
   };
   register('SCR-CUR-07', {
-    stage: 'g9', group: 'curriculum', title: 'Saved items', variants: ['en', 'en-dark'],
+    stage: 'g9', group: 'curriculum', title: 'Saved items', variants: ['en', 'en-dark', 'fs2'],
     states: {
       filled: () => frame(`
         <div class="cu-chips" style="margin-top:2px">${[[t('الكل · 7', 'All · 7'), 1], [t('أقسام · 2', 'Sections · 2')], [t('أسئلة · 3', 'Questions · 3')], [t('قوانين · 2', 'Rules · 2')]].map(([l, on]) => `<span class="chip ${on ? 'sel' : ''}">${l}</span>`).join('')}</div>

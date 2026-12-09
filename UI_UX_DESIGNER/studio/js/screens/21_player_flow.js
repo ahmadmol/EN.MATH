@@ -70,11 +70,7 @@
       <span class="fs-hide" style="width:8px"></span>
       ${fracInput('6', '9', true)}
     </div>`;
-  const keypad = () => `<div class="keypad" style="direction:ltr">
-    ${['7', '8', '9'].map((k) => `<span class="k">${k}</span>`).join('')}<span class="k fn">${ico('chevL', 20)}</span><span class="k fn">${ico('backspace', 22)}</span>
-    ${['4', '5', '6'].map((k) => `<span class="k">${k}</span>`).join('')}<span class="k fn">${ico('chevR', 20)}</span><span class="k fn">−</span>
-    ${['1', '2', '3'].map((k) => `<span class="k">${k}</span>`).join('')}<span class="k fn">${M.m(M.frac('▫', '▫'))}</span><span class="k">.</span>
-    <span class="k wide">0</span><span class="k" style="font:600 var(--s14) var(--font-text);color:var(--primary);background:var(--surfaceContainer);white-space:normal;line-height:1.1;text-align:center;padding:0 4px">${t('لا أعرف', 'Not sure')}</span><span class="k eq wide" style="font:600 var(--s16) var(--font-text)">${t('تحقّق', 'Check')}</span></div>`;
+  const keypad = () => K.mathPad({ ctx: '÷', above: `<div class="row" style="justify-content:center;padding:8px 12px 0;background:var(--surfaceContainer)"><span class="btn text" style="min-height:48px;color:var(--primary)">${ico('help', 18)} ${t('لا أعرف بعد · أرني فكرة', 'Not sure yet · show me an idea')}</span></div>` });
   register('SCR-PLY-01', {
     stage: 'g9', group: 'player', title: 'Context card + try first', variants: ['en', 'fs2'],
     states: {
@@ -126,9 +122,10 @@
       </div>
     </div>`;
   };
-  const groupPicker = (sel) => `<div class="t-label-l" style="margin-top:18px">${t('اجمع القطع في مجموعات من', 'Group the pieces in sets of')}</div>
-    <div class="row fs-wrap" style="gap:10px;margin-top:10px">${[2, 3, 4, 6].map((n) => `<span class="pf-gchip ${n === sel ? 'on' : n === 4 ? 'off' : ''}">${n}</span>`).join('')}</div>
-    <div class="t-label muted row" style="gap:6px;margin-top:8px">${ico('info', 16)}<span>${t('4 لا تصلح: لا تقسم 18 دون باقٍ.', '4 won’t work: it doesn’t divide 18.')}</span></div>`;
+  /* Every size stays tappable: the student discovers that 4 fails by trying it, the note appears only after. */
+  const groupPicker = (sel, tried4 = false) => `<div class="t-label-l" style="margin-top:18px">${t('اجمع القطع في مجموعات من', 'Group the pieces in sets of')}</div>
+    <div class="row fs-wrap" style="gap:10px;margin-top:10px">${[2, 3, 4, 6].map((n) => `<span class="pf-gchip ${n === sel ? 'on' : ''}">${n}</span>`).join('')}</div>
+    ${tried4 ? `<div class="t-label muted row" style="gap:6px;margin-top:8px">${ico('info', 16)}<span>${t('جرّبت 4: تبقى قطعتان بلا مجموعة، لأن 4 لا تقسم 18.', 'You tried 4: two pieces are left over, because 4 doesn’t divide 18.')}</span></div>` : ''}`;
   /* limit explorer (Bac): f(x) = (2x+1)/(x−3) = 2 + 7/(x−3) */
   const limitGraph = () => {
     const w = 313, h = 170, X = (x) => 24 + (x / 40) * (w - 34), Y = (y) => h - 22 - (y / 5) * (h - 34);
@@ -148,13 +145,13 @@
     </svg>`;
   };
   register('SCR-PLY-02', {
-    stage: 'g9', group: 'player', title: 'Interactive concept card', variants: ['en', 'en-dark'],
+    stage: 'g9', group: 'player', title: 'Interactive concept card', variants: ['en', 'en-dark', 'fs2'],
     states: {
       explore: () => frame(`${qHead(t('استكشف · حرّك وراقب', 'Explore · move and watch'), t('الحصة نفسها بقطع أكبر', 'The same share, bigger pieces'))}
         ${conceptCard(1)}${groupPicker(0)}`,
         { top: pTop(2, 7, `<span class="iconbtn tonal">${ico('sound', 22)}</span>`), bottom: dock(btn(t('اختر حجم مجموعة', 'Pick a group size'), 'primary block').replace('class="btn', 'style="opacity:.45" class="btn')) }),
       grouped: () => frame(`${qHead(t('استكشف · حرّك وراقب', 'Explore · move and watch'), t('الحصة نفسها بقطع أكبر', 'The same share, bigger pieces'))}
-        ${conceptCard(6)}${groupPicker(6)}
+        ${conceptCard(6)}${groupPicker(6, true)}
         <div class="pf-box row" style="gap:12px;margin-top:14px;background:var(--primaryContainer);color:var(--onPrimaryContainer);align-items:flex-start">${ico('bulb', 22)}<span class="t-body grow">${t('6 أكبر عدد يقسم 12 و18 معًا، لذا صارت القطع أكبر ما يمكن. هذا هو القاسم المشترك الأكبر.', '6 is the largest number dividing both 12 and 18, so the pieces are as big as they can be: the GCD.')}</span></div>`,
         { top: pTop(2, 7, `<span class="iconbtn tonal">${ico('sound', 22)}</span>`), bottom: dock(btn(t('فهمت، تابع', 'Got it, continue'), 'primary block')) }),
       'bac-limit': () => bac(frame(`${qHead(t('استكشف · اسحب x أو استخدم الزرّين', 'Explore · drag x or use the buttons'), `${t('إلامَ تقترب', 'What does')} ${M.m(`${v('f')}(${v('x')})<span class="op">=</span>${M.frac(`2${v('x')}+1`, `${v('x')}−3`)}`)}${t('؟', ' approach?')}`)}

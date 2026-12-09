@@ -31,7 +31,7 @@
       const icon = { done: icoFill('check', 30), current: icoFill(n.icon || 'play', 30), ready: ico(n.icon || 'book', 30), locked: ico('lock', 28), soon: ico('clock', 26) }[n.state];
       html += `<div style="position:absolute;top:${y}px;left:${x - 80}px;width:160px;z-index:${n.state === 'current' ? 2 : 1};display:flex;flex-direction:column;align-items:center">
         ${n.state === 'current' ? (() => { const side = x <= 176 ? 'left' : 'right', away = side === 'left' ? 'right' : 'left';
-          return `<div class="bubble t-label-l" style="position:absolute;top:${size / 2 - 21}px;${side}:calc(50% + ${size / 2 + 16}px);white-space:nowrap;background:var(--secondary);color:#fff;box-shadow:none;padding:8px 14px;z-index:2">${n.cta}<span style="position:absolute;top:50%;margin-top:-7px;${side}:-6px;border:7px solid transparent;border-${side}:0;border-${away}-color:var(--secondary)"></span></div>`; })() : ''}
+          return `<div class="bubble t-label-l" style="position:absolute;top:${size / 2 - 21}px;${side}:calc(50% + ${size / 2 + 16}px);white-space:nowrap;background:var(--surface);color:var(--secondary);box-shadow:inset 0 0 0 1.5px var(--secondary);font-weight:600;padding:6px 12px;z-index:2">${t('أنت هنا', 'You are here')}<span style="position:absolute;top:50%;margin-top:-7px;${side}:-6px;border:7px solid transparent;border-${side}:0;border-${away}-color:var(--secondary)"></span></div>`; })() : ''}
         <div class="node ${n.state}">${icon}${n.badge ? `<span class="badge" style="${n.due ? 'background:var(--secondary);color:#fff;box-shadow:none' : ''}">${ico(n.badge)}</span>` : ''}</div>
         <div class="node-label" style="${n.state === 'locked' || n.state === 'soon' ? 'color:var(--onSurfaceVariant)' : ''}">${n.label}</div>
         ${n.sub ? `<div class="node-sub" style="${n.due ? 'color:var(--secondary);font-weight:600' : ''}">${n.sub}</div>` : ''}</div>`;
@@ -104,14 +104,14 @@
             <div class="t-label fs-hide" style="opacity:.85;margin-top:2px">${t('تقدير من إتقانك الفعلي للمهارات', 'Estimated from real skill mastery')}</div></div>
           <div style="text-align:center"><div class="num" style="font-size:var(--s30);font-weight:700;line-height:1">163</div><div class="t-label" style="opacity:.8">${t('يومًا للامتحان', 'days to exam')}</div></div>
         </div>
-        <div class="fs-hide" style="position:relative;margin-top:14px">${progress(38, 'thick', 'var(--onPrimary)').replace('class="progress thick"', 'class="progress thick" style="background:rgba(255,255,255,.22)"')}</div>
+        <div style="position:relative;margin-top:14px">${progress(38, 'thick', 'var(--onPrimary)').replace('class="progress thick"', 'class="progress thick" style="background:rgba(255,255,255,.22)"')}</div>
       </div>
       <div class="section-title">${t('الخطوة الأهم الآن', 'Most important next step')}</div>
       <div class="card raised" style="display:flex;gap:14px;align-items:center">
         <span class="lr-icon fs-hide" style="width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--secondaryContainer);color:var(--onSecondaryContainer);flex:none">${ico('target', 26)}</span>
         <div class="grow"><div class="t-title">${t('العمليات على النهايات', 'Operations on limits')}</div>
           <div class="t-label muted" style="margin-top:2px">${t('وزنها عالٍ في الامتحان · إتقانك <span class="ltr">20%</span>', 'High exam weight · your mastery 20%')}</div>
-          <div class="t-body fs-hide" style="margin-top:6px">${M.m(`${M.lim(`${M.v('x')}→+∞`)}${M.frac(`2${M.v('x')}+1`, `${M.v('x')}−3`)}`)}</div></div>
+          <div class="t-body" style="margin-top:6px">${M.m(`${M.lim(`${M.v('x')}→+∞`)}${M.frac(`2${M.v('x')}+1`, `${M.v('x')}−3`)}`)}</div></div>
       </div>
       <div style="margin-top:12px">${btn(t('ابدأ جلسة 20 دقيقة', 'Start a 20-min session'), 'primary block', 'play')}</div>
       <div class="section-title row between"><span>${t('إيقاع الأسبوع', 'This week')}</span><span class="t-label muted">${t('3 من 5 أيام', '3 of 5 days')}</span></div>
