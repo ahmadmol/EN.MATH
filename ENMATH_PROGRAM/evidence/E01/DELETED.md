@@ -26,3 +26,7 @@ Kept on purpose:
 | `features/solver/SolverExperienceContract.kt` | 12 |
 
 **Not covered here:** dead functions inside live files. The S00 estimate (B-11) of about 6.8k lines counts them too. Removing them means editing live files, so that goes with E02's refactor of each file. This commit removes only whole files with nothing pointing at them.
+
+## 2. Unused KaTeX bundle: `app/src/main/assets/katex/`, 22 files, ~600 KB
+
+`katex.min.js`, `katex.min.css` and 20 fonts. No Kotlin, XML, HTML, JS, Gradle or ProGuard file outside the folder names it; math renders natively in Compose. Debug tests and Roborazzi baselines are unchanged.
