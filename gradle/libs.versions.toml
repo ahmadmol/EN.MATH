@@ -1,5 +1,7 @@
 # Single source of versions. Every change is recorded in ENMATH_PROGRAM/evidence/E01/VERSIONS.md.
 [versions]
+ktlintGradle = "14.2.0"
+ktlint = "1.5.0"
 agp = "8.13.2"
 kotlin = "2.3.21"
 compileSdk = "36"
@@ -51,6 +53,7 @@ kotlin-gradle-plugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-p
 compose-compiler-gradle-plugin = { group = "org.jetbrains.kotlin", name = "compose-compiler-gradle-plugin", version.ref = "kotlin" }
 
 [plugins]
+ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintGradle" }
 roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }

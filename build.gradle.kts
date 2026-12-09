@@ -6,5 +6,28 @@ plugins {
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.roborazzi) apply false
+    alias(libs.plugins.ktlint) apply false
     id("enmath.module-boundaries")
+}
+
+// ktlint on every module. Existing violations live in config/ktlint baselines so new code must be clean.
+val ktlintVersion = libs.versions.ktlint.get()
+subprojects {
+    if (!buildFile.exists()) return@subprojects
+    apply(plugin = "org.jlleitschuh.gradle.ktlint")
+    configure<org.jlleitschuh.gradle.ktlint.KtlintExtension> {
+        version.set(ktlintVersion)
+        android.set(true)
+        baseline.set(rootProject.file("config/ktlint/${path.removePrefix(":").replace(':', '-')}.xml"))
+        filter { exclude { it.file.path.contains("${File.separator}build${File.separator}") } }
+    }
+}
+
+// One local gate (QA_STRATEGY section 5, AC-G-01): style, lint, every unit test incl. Roborazzi verify,
+// module boundaries, build-logic tests and the R8 release build. Run at checkpoints, not on every commit.
+tasks.register("ciCheck") {
+    group = "verification"
+    description = "ktlint, lint, all unit and screenshot tests, module boundaries, assembleRelease"
+    dependsOn("checkModuleBoundaries", gradle.includedBuild("build-logic").task(":convention:test"), ":app:assembleRelease")
+    subprojects.filter { it.buildFile.exists() }.forEach { dependsOn("${it.path}:check") }
 }

@@ -121,10 +121,11 @@ class StudentPolishHostTest {
         ui.activity.applicationInfo.flags = ui.activity.applicationInfo.flags or android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE
         repo = LocalDemoRepository(false) { files.getOrPut(it) { FixturePreferences() }.prefs }
         repo.createLocalProfile("طالب · Student", StudyStage.G9, false)
+        val learning = repo.state.value // snapshot outside composition; the section takes plain state
         ui.setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f, 2f)) {
                 ENMathTheme(ThemeMode.Light, language, true, StudyStage.G9) {
-                    Surface { com.ahmadmol.enmath.features.student.Grade9NatureEvidenceSection(repo.state.value, repo.naturePractice, {}) }
+                    Surface { com.ahmadmol.enmath.features.student.Grade9NatureEvidenceSection(learning, repo.naturePractice, {}) }
                 }
             }
         }
