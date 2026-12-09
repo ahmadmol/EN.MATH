@@ -67,7 +67,7 @@
     const st = {
       done: ['background:var(--primary);color:var(--onPrimary)', icoFill('check', 18)],
       shield: ['background:color-mix(in srgb, var(--gem) 14%, var(--surface));color:var(--gem);box-shadow:inset 0 0 0 1.5px var(--gem)', icoFill('shield', 18)],
-      today: ['background:var(--primaryContainer);color:var(--onPrimaryContainer);box-shadow:inset 0 0 0 2.5px var(--primary)', `<span class="num fs-hide" style="font-size:var(--s13)">2/3</span><span class="p78-fsonly">${ico('clock', 18)}</span>`],
+      today: ['background:var(--primaryContainer);color:var(--onPrimaryContainer);box-shadow:inset 0 0 0 2.5px var(--primary)', ico('clock', 18)],
       plan: ['background:var(--surface);color:var(--primary);box-shadow:inset 0 0 0 1.5px var(--outline)', ico('book', 18)],
       moved: ['background:var(--secondaryContainer);color:var(--onSecondaryContainer)', ico('book', 18)],
       rest: ['background:var(--surfaceContainer);color:var(--onSurfaceVariant)', ico('moon', 18)],
@@ -92,7 +92,7 @@
       <div><div class="t-label muted">${t('5 – 11 كانون الأول', '5 – 11 Dec')}</div><div class="t-title" style="font-family:var(--font-display)">${t('5 أيام تعلّم · نحو 20 دقيقة يوميًا', '5 learning days · about 20 min a day')}</div></div>
       <span class="iconbtn tonal" aria-label="${t('تعديل الإيقاع', 'Edit rhythm')}">${ico('pencil', 20)}</span></div>
       <div class="t-label muted" style="margin-top:4px">${sub}</div>`;
-  const KEY = [['check', true, 'var(--primary)', t('تم', 'Done')], ['book', false, 'var(--primary)', t('مخطط', 'Planned')], ['moon', false, 'var(--onSurfaceVariant)', t('راحة', 'Rest')], ['shield', true, 'var(--gem)', t('درع', 'Shield')]];
+  const KEY = [['clock', false, 'var(--primary)', t('اليوم: <span class="ltr">2/3</span>', 'Today: 2/3')], ['check', true, 'var(--primary)', t('تم', 'Done')], ['book', false, 'var(--primary)', t('مخطط', 'Planned')], ['moon', false, 'var(--onSurfaceVariant)', t('راحة', 'Rest')], ['shield', true, 'var(--gem)', t('درع', 'Shield')]];
   register('SCR-PLN-01', {
     stage: 'g9', group: 'plan', title: 'G9 weekly plan', variants: ['en', 'fs2'],
     states: {
@@ -141,7 +141,7 @@
         <div class="card" style="padding:14px 14px 12px">
           ${weekHead(t('الخميس اليوم · 3 من 5', 'Today is Thursday · 3 of 5'))}
           <div style="margin-top:12px">${dayStrip(['done', 'shield', 'done', 'done', 'shield', 'moved', 'moved'], 5)}</div>
-          ${dayKey([['check', true, 'var(--primary)', t('تم', 'Done')], ['shield', true, 'var(--gem)', t('غطّاه درع', 'Shield')], ['book', false, 'var(--onSecondaryContainer)', t('نُقل إليه', 'Moved here')]])}
+          ${dayKey([['clock', false, 'var(--primary)', t('اليوم: <span class="ltr">2/3</span>', 'Today: 2/3')], ['check', true, 'var(--primary)', t('تم', 'Done')], ['shield', true, 'var(--gem)', t('غطّاه درع', 'Shield')], ['book', false, 'var(--onSecondaryContainer)', t('نُقل إليه', 'Moved here')]])}
         </div>
         <div class="card" style="margin-top:12px;background:var(--secondaryContainer);color:var(--onSecondaryContainer);display:flex;gap:12px;align-items:flex-start">
           <span style="display:flex;flex:none;margin-top:2px">${ico('refresh', 24)}</span>

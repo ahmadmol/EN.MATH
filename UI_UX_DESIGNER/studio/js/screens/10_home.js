@@ -14,6 +14,7 @@
   /* zig-zag path of stations, positions in px inside a 353px column */
   const path = (nodes, top = 0) => {
     const xs = [176, 252, 176, 100, 176, 252].map((x) => (AR ? x : 353 - x)); // zig-zag starts on the reading side
+    const big = K.P.fs > 1.3; // fs-large: taller labels need taller steps
     let y = top, svg = '', html = '';
     const pts = [];
     nodes.forEach((n, i) => {
@@ -22,7 +23,7 @@
           <div class="row" style="gap:10px">${ring(n.pct, 52, 5, 'var(--primary)', `<span class="num fs-hide" style="font-size:var(--s12)">${n.done}/${n.total}</span>`)}<span class="num fs-show" style="font-size:var(--s12)">${n.done}/${n.total}</span>
           <div><div class="t-label muted">${n.kicker}</div><div class="t-title" style="font-family:var(--font-display)">${n.unit}</div></div></div>
           <span class="iconbtn tonal">${ico('layers', 20)}</span></div>`;
-        y += 84; return;
+        y += big ? 150 : 84; return;
       }
       const x = xs[i % xs.length];
       const size = n.state === 'current' ? 84 : 72;
@@ -34,7 +35,7 @@
         <div class="node ${n.state}">${icon}${n.badge ? `<span class="badge" style="${n.due ? 'background:var(--secondary);color:#fff;box-shadow:none' : ''}">${ico(n.badge)}</span>` : ''}</div>
         <div class="node-label" style="${n.state === 'locked' || n.state === 'soon' ? 'color:var(--onSurfaceVariant)' : ''}">${n.label}</div>
         ${n.sub ? `<div class="node-sub" style="${n.due ? 'color:var(--secondary);font-weight:600' : ''}">${n.sub}</div>` : ''}</div>`;
-      y += size + (n.sub ? 62 : 50);
+      y += size + (big ? (n.sub ? 128 : 92) : (n.sub ? 62 : 50));
     });
     for (let i = 1; i < pts.length; i++) {
       const [x1, y1] = pts[i - 1], [x2, y2] = pts[i];
@@ -69,7 +70,7 @@
       default: () => frame(`
         ${missionG9()}
         <div style="margin-top:18px">${path(g9Nodes())}</div>`,
-        { top: header(4, 120, t('الصف التاسع', 'Grade 9')), nav: 'home' }),
+        { top: header(5, 120, t('الصف التاسع', 'Grade 9')), nav: 'home' }),
       'first-day': () => frame(`
         <div class="card hero" style="background:var(--primaryContainer);color:var(--onPrimaryContainer);position:relative;overflow:hidden;min-height:228px">
           <div class="grid-paper" style="position:absolute;inset:0;opacity:.45"></div>
@@ -100,17 +101,17 @@
         <div class="row between fs-wrap" style="position:relative">
           <div><div class="t-label" style="opacity:.8">${t('جاهزيتك للامتحان', 'Exam readiness')}</div>
             <div class="row" style="gap:8px;align-items:baseline"><span class="num" style="font-size:var(--s44);line-height:1.1;font-weight:700">38%</span><span class="t-label" style="opacity:.8">${t('<span class="ltr">+6</span> هذا الأسبوع', '+6 this week')}</span></div>
-            <div class="t-label" style="opacity:.85;margin-top:2px">${t('تقدير من إتقانك الفعلي للمهارات', 'Estimated from real skill mastery')}</div></div>
+            <div class="t-label fs-hide" style="opacity:.85;margin-top:2px">${t('تقدير من إتقانك الفعلي للمهارات', 'Estimated from real skill mastery')}</div></div>
           <div style="text-align:center"><div class="num" style="font-size:var(--s30);font-weight:700;line-height:1">163</div><div class="t-label" style="opacity:.8">${t('يومًا للامتحان', 'days to exam')}</div></div>
         </div>
-        <div style="position:relative;margin-top:14px">${progress(38, 'thick', 'var(--onPrimary)').replace('class="progress thick"', 'class="progress thick" style="background:rgba(255,255,255,.22)"')}</div>
+        <div class="fs-hide" style="position:relative;margin-top:14px">${progress(38, 'thick', 'var(--onPrimary)').replace('class="progress thick"', 'class="progress thick" style="background:rgba(255,255,255,.22)"')}</div>
       </div>
       <div class="section-title">${t('الخطوة الأهم الآن', 'Most important next step')}</div>
       <div class="card raised" style="display:flex;gap:14px;align-items:center">
-        <span class="lr-icon" style="width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--secondaryContainer);color:var(--onSecondaryContainer);flex:none">${ico('target', 26)}</span>
+        <span class="lr-icon fs-hide" style="width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--secondaryContainer);color:var(--onSecondaryContainer);flex:none">${ico('target', 26)}</span>
         <div class="grow"><div class="t-title">${t('العمليات على النهايات', 'Operations on limits')}</div>
-          <div class="t-label muted" style="margin-top:2px">${t('وزنها عالٍ في الامتحان · إتقانك 20%', 'High exam weight · your mastery 20%')}</div>
-          <div class="t-body" style="margin-top:6px">${M.m(`${M.lim(`${M.v('x')}→+∞`)}${M.frac(`2${M.v('x')}+1`, `${M.v('x')}−3`)}`)}</div></div>
+          <div class="t-label muted" style="margin-top:2px">${t('وزنها عالٍ في الامتحان · إتقانك <span class="ltr">20%</span>', 'High exam weight · your mastery 20%')}</div>
+          <div class="t-body fs-hide" style="margin-top:6px">${M.m(`${M.lim(`${M.v('x')}→+∞`)}${M.frac(`2${M.v('x')}+1`, `${M.v('x')}−3`)}`)}</div></div>
       </div>
       <div style="margin-top:12px">${btn(t('ابدأ جلسة 20 دقيقة', 'Start a 20-min session'), 'primary block', 'play')}</div>
       <div class="section-title row between"><span>${t('إيقاع الأسبوع', 'This week')}</span><span class="t-label muted">${t('3 من 5 أيام', '3 of 5 days')}</span></div>

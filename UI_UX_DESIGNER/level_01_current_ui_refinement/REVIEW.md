@@ -74,3 +74,40 @@
 - مجال «]−∞, 5]».
 - حدّ المفتاح في وضع الإطفاء.
 - تباين عينات الوضع الداكن.
+
+## Rubric score (SKILLS §4, AC-D-06)
+
+Independent reviewer (read-only, not shown REVIEW.md or DECISIONS.md), sampling 63 renders across all 12 groups:
+
+| Axis | Weight | 1st pass | After fixes |
+|---|---:|---:|---:|
+| Learning clarity | 20 | 18 | 18 |
+| Delight & motivation | 15 | 13 | 13 |
+| Visual hierarchy | 15 | 12 | 13 |
+| Identity | 10 | 8 | 8 |
+| Usability | 15 | 12 | 13 |
+| Accessibility & language | 15 | 11 | 12 |
+| Buildability & performance | 10 | 8 | 8 |
+| **Total** | **100** | **82 (fail)** | **85 (pass)** |
+
+No axis falls below 70% of its weight; the lowest is accessibility at 80%.
+
+**Fixed between the passes:**
+- 200% layouts: home path spacing, the Bac home action above the fold, the exam work area.
+- Navigation labels kept at 200% (L1-24).
+- One percent convention (L1-25).
+- Slider steppers and exam-keypad digits (L1-26).
+- The calculator collision and the English margins.
+- Streak and mistake counts.
+
+**Fixed after the second pass** (these were its remaining findings):
+- The GAM-G1 mode toggle at 200%.
+- GAM-G2 move order.
+- The duplicate PRG-07 caption.
+- PLN-01 "today" drawn one way.
+- The ASM-07 header, tabs and stem at 200%.
+
+**Still open for L2** (reviewer notes):
+- No celebratory peak yet; delight axis 13/15.
+- The home path reads close to a familiar learning app; identity axis 8/10.
+- Stacked math in Compose is the main build cost.

@@ -163,7 +163,7 @@
         <div class="card raised" style="margin-top:18px;display:flex;align-items:center;gap:16px">
           ${ring(65, 76, 8, 'var(--primary)', `<span class="num" style="font-weight:700;font-size:var(--s15)">65%</span>`)}
           <div class="grow"><div class="t-label muted">${t('إتقان المهارة', 'Skill mastery')}</div>
-            <div class="t-title">${t('ارتفع من 40% إلى 65%', 'Up from 40% to 65%')}</div>
+            <div class="t-title">${t('ارتفع من <span class="ltr">40%</span> إلى <span class="ltr">65%</span>', 'Up from 40% to 65%')}</div>
             <div class="t-label muted" style="margin-top:2px">${t('سؤالان آخران في المراجعة يثبّتانها.', 'Two more review items will lock it in.')}</div></div>
         </div>
         <div class="row" style="gap:10px;margin-top:12px;align-items:stretch">

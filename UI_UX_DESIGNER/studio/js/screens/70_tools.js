@@ -24,7 +24,7 @@
   .tl-tline { display: flex; justify-content: flex-end; align-items: center; gap: 10px; min-height: 48px; font-size: var(--s16); flex: none; }
   .tl-tline .math { color: var(--onSurfaceVariant); }
   .tl-tline .tl-tres { color: var(--onSurface); }
-  .tl-expr { position: relative; direction: ltr; text-align: right; font-size: var(--s24); margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--outlineVariant); min-height: 44px; display: flex; justify-content: flex-end; align-items: center; }
+  .tl-expr { position: relative; direction: ltr; text-align: right; font-size: var(--s24); margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--outlineVariant); min-height: 44px; margin-bottom: 10px; display: flex; justify-content: flex-end; align-items: center; }
   .tl-res { position: relative; direction: ltr; display: flex; justify-content: flex-end; align-items: center; font-size: var(--s40); line-height: 1.1; min-height: 60px; }
   .tl-res .math { font-weight: 500; }
   .tl-res .tl-eqs { color: var(--onSurfaceVariant); font-weight: 400; margin-right: .25em; }
@@ -617,7 +617,7 @@
           <div class="fs-hide" style="display:flex;justify-content:center">${companion('lama', 'thinking', 150)}</div>
           <div class="t-title-l" style="margin-top:10px">${t('لا شيء هنا بعد', 'Nothing here yet')}</div>
           <div class="t-body muted" style="margin:6px auto 0;max-width:290px" class="fs-full">${t('كل ما تحسبه أو تحلّه أو تتحقّق منه يظهر هنا، لتعود إليه وقت المراجعة.', 'Everything you calculate, solve or check shows up here, ready for revision.')}</div>
-          <div class="row fs-col" style="gap:10px;margin-top:20px;justify-content:center">${btn(t('افتح الحاسبة', 'Open calculator'), 'tonal', 'calc')}${btn(t('تحقّق من حلّ', 'Check a solution'), 'outline', 'check')}</div>
+          <div class="row fs-col" style="gap:10px;margin-top:20px;justify-content:center;flex-wrap:wrap;max-width:100%">${btn(t('افتح الحاسبة', 'Open calculator'), 'tonal', 'calc')}${btn(t('تحقّق من حلّ', 'Check a solution'), 'outline', 'check')}</div>
         </div>`, { top: histTop() }),
     },
   });

@@ -39,7 +39,8 @@
       .asm-qdot svg { width: 14px; height: 14px; }
       .asm-miss { border-radius: 14px; padding: 10px 12px; background: var(--surfaceContainer); border-inline-start: 4px solid var(--secondary); font-size: var(--s14); line-height: 1.55; }
       body.fs-large .asm-stat { flex-basis: 40%; }
-      body.fs-large .asm-pchip { min-width: 72px; height: auto; min-height: 52px; padding: 6px 4px; }
+      body.fs-large .asm-pchip { flex: 1 1 0; min-width: 0; height: auto; min-height: 52px; padding: 6px 2px; }
+      body.fs-large .asm-prow { flex-wrap: nowrap !important; }
     `;
     document.head.appendChild(s);
   }
@@ -265,17 +266,19 @@
         <div class="t-body">${t('وليكن', 'and let')} ${M.m(vv('C'))} ${t('خطّه البياني في معلم متجانس.', 'be its graph in an orthonormal frame.')}</div>
       </div>`;
   const PARTS = [[1, 'a'], [1, 'b'], [2, 'a'], [2, 'b'], [3, '']];
-  const partChips = (st) => `<div class="row fs-wrap" style="gap:6px;margin:4px 0 12px">${PARTS.map(([n, l], i) => {
+  const partChips = (st) => `<div class="row asm-prow" style="gap:4px;margin:4px 0 12px">${PARTS.map(([n, l], i) => {
     const s = st[i];
     return `<div class="asm-pchip ${s === 'c' ? 'on' : s === 'd' ? 'done' : 'todo'}" style="position:relative">${pl(n, l)}<span class="mk">${s === 'd' ? `<span style="color:var(--primary)">${icoFill('check', 12)}</span>` : '20'}</span>${s === 'w' ? '<i style="position:absolute;top:6px;inset-inline-end:6px;width:8px;height:8px;border-radius:4px;background:var(--secondary)"></i>' : ''}</div>`;
   }).join('')}</div>`;
   const timer = (time, calm) => `<span class="asm-timer" style="${calm ? 'background:var(--secondaryContainer);color:var(--onSecondaryContainer)' : ''}">${ico('clock', 18)}<span class="num">${time}</span><span style="opacity:.7;display:inline-flex">${ico('eye', 18)}</span></span>`;
   const exTop = (time, calm) => `<div class="row" style="gap:6px;padding:6px 12px 4px">
     <span class="iconbtn">${ico('x', 24)}</span>
-    <div class="grow"><div class="t-label muted">${t('المسألة الأولى', 'Problem 1')}</div><div class="t-label-l">${t('100 درجة', '100 marks')}</div></div>
+    <div class="grow"><div class="fs-hide"><div class="t-label muted">${t('المسألة الأولى', 'Problem 1')}</div><div class="t-label-l">${t('100 درجة', '100 marks')}</div></div></div>
     ${timer(time, calm)}<span class="iconbtn tonal" style="width:48px;height:48px">${ico('layers', 22)}</span></div>`;
   const line = (n, html, active) => `<div class="asm-line" style="${active ? 'background:var(--primaryContainer);box-shadow:inset 0 0 0 2px var(--primary)' : 'background:var(--surfaceContainer)'}"><span class="ln">${n}</span><span style="font-size:var(--s18)">${M.m(html)}</span>${active ? '<span class="asm-caret"></span>' : ''}</div>`;
-  const keys = () => `<div class="asm-keys">${[vv('x'), M.m('□<sup>2</sup>'), '(', ')', M.m(M.frac('□', '□')).replace('class="math', 'style="font-size:.7em" class="math'), '′', ico('backspace', 22)].map((k) => `<span>${k}</span>`).join('')}</div>`;
+  // Two rows: structure keys, then a «123» digits layer and the operators (review: the exam keypad had no digits).
+  const keys = () => `<div class="asm-keys">${[vv('x'), M.m('□<sup>2</sup>'), '(', ')', M.m(M.frac('□', '□')).replace('class="math', 'style="font-size:.7em" class="math'), '′', ico('backspace', 22)].map((k) => `<span>${k}</span>`).join('')}
+    ${[`<b style="font-family:var(--font-body);font-size:var(--s15)">123</b>`, '+', '−', '×', '=', M.m('√□'), M.m('e<sup>□</sup>')].map((k, i) => `<span${i === 0 ? ' style="background:var(--secondaryContainer);color:var(--onSecondaryContainer)"' : ''}>${k}</span>`).join('')}</div>`;
   const partHead = (n, l, text) => `<div class="row" style="gap:10px;align-items:flex-start;margin-top:14px">${pl(n, l)}<div class="grow t-body-l" style="font-size:var(--s16)">${text}</div><span class="asm-mk">${t('20 درجة', '20 marks')}</span></div>`;
 
   register('SCR-ASM-07', {
@@ -311,7 +314,7 @@
 
       running: () => frame(`
         ${partChips(['d', 'd', 'c', '', ''])}
-        ${stem(false)}
+        <div class="fs-hide">${stem(false)}</div><div class="fs-show"><span class="chip" style="min-height:48px">${ico('file', 18)}${t('نص المسألة', 'Problem text')}${ico('chevL', 16).replace('<svg', '<svg style="transform:rotate(-90deg)"')}</span></div>
         ${partHead(2, 'a', `${t('أثبت أنّ', 'Show that')} ${M.m(`${vv('f′(x)')}${op('=')}${M.frac(vv('(x−1)(x+3)'), vv('(x+1)') + '<sup>2</sup>')}`)} ${t('أيًّا كان', 'for every')} ${M.m(vv('x'))} ${t('من المجال.', 'in the domain.')}`)}
         <div class="row between" style="margin:14px 0 8px"><span class="t-label-l">${t('حلّك', 'Your working')}</span><span class="t-label muted">${t('يُحفظ كل سطر تلقائيًا', 'Each line autosaves')}</span></div>
         ${line(1, `${vv('f′(x)')}${op('=')}1${op('−')}${M.frac('4', vv('(x+1)') + '<sup>2</sup>')}`)}

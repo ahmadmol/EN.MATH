@@ -225,9 +225,9 @@
      ===================================================================== */
   const NEXT = {
     mas: t('مثبتة باختبار التخطي · المراجعة القادمة بعد 9 أيام', 'Proven by a skip test · next review in 9 days'),
-    pro: t('للإتقان: اختبار الوحدة 80% أو أكثر', 'To master: unit test at 80% or more'),
+    pro: t('للإتقان: اختبار الوحدة <span class="ltr">80%</span> أو أكثر', 'To master: unit test at 80% or more'),
     fam: t('للثبات: إجابتان صحيحتان من أول مرة في يوم آخر', 'To proficient: 2 first-try answers on another day'),
-    att: t('للألفة: 70% صحيحة في آخر 6 محاولات', 'To familiar: 70% right in your last 6 tries'),
+    att: t('للألفة: <span class="ltr">70%</span> صحيحة في آخر 6 محاولات', 'To familiar: 70% right in your last 6 tries'),
     none: t('تُفتح بعد «مقارنة الكسور»', 'Opens after “Compare fractions”'),
   };
   const mapScreen = (decay) => {
@@ -293,7 +293,7 @@
           ${chartKey(20)}
         </div>
         <div class="row fs-col" style="gap:8px;margin-top:12px;align-items:stretch">
-          ${statCard('target', 'var(--correct)', '52', t('سؤالًا', 'Questions'), t('39 صحيحة من أول مرة (75%)', '39 right first try (75%)'))}
+          ${statCard('target', 'var(--correct)', '52', t('سؤالًا', 'Questions'), t('39 صحيحة من أول مرة (<span class="ltr">75%</span>)', '39 right first try (75%)'))}
           ${statCard('pencil', 'var(--secondary)', '5', t('أخطاء أصلحتها', 'Mistakes fixed'), t('من دفتر الأخطاء', 'From your mistake book'))}
         </div>
         <div class="row fs-col" style="gap:8px;margin-top:8px;align-items:stretch">
@@ -489,7 +489,7 @@
   const wallet = (k) => {
     const S = {
       default: { bal: 120, today: 30, week: 90, todaySub: t('يمكنك كسب 10 أخرى اليوم', '10 more possible today'), weekSub: t('يبدأ أسبوع جديد السبت', 'New week starts Saturday') },
-      'daily-cap': { bal: 130, today: 40, week: 100, todaySub: t('اكتملت جواهر اليوم', "Today's gems are complete"), weekSub: t('بقيت 20 حتى السبت', '20 left until Saturday') },
+      'daily-cap': { bal: 130, today: 40, week: 100, todaySub: t('تتجدد غدًا', 'Resets tomorrow'), weekSub: t('بقيت 20 حتى السبت', '20 left until Saturday') },
       'weekly-cap': { bal: 150, today: 5, week: 120, todaySub: t('توقف الكسب بسقف الأسبوع', 'Paused by the weekly cap'), weekSub: t('اكتملت · تتجدد السبت 12 كانون الأول', 'Complete · renews Sat 12 Dec') },
       empty: { bal: 0, today: 0, week: 0, todaySub: t('أول درس يمنح 10', 'Your first lesson gives 10'), weekSub: t('الأسبوع من السبت إلى الجمعة', 'Weeks run Saturday to Friday') },
     }[k];

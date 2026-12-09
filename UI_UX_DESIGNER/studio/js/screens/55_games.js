@@ -174,7 +174,7 @@
       <div style="margin-top:10px">${o.steps.map((s, i) => `<div class="gm-step"><span class="n">${i + 1}</span><span class="t-body" style="line-height:1.5;padding-top:2px">${s}</span></div>`).join('')}</div>
       <div class="card" style="margin-top:6px;padding:12px 14px;display:flex;gap:12px;align-items:center"><span class="row" style="gap:0;flex:none">${stars(3, 20)}</span><span class="t-label" style="line-height:1.45">${o.starRule}</span></div>`,
     { top: `<div class="row between" style="padding:6px 12px"><span class="iconbtn">${ico('x', 24)}</span><span class="t-label-l muted">${t('كيف تلعب', 'How to play')}</span><span style="width:48px"></span></div>`,
-      bottom: dock(`<div class="segmented" style="height:48px;margin-bottom:12px"><span class="on">${o.modeA}</span><span><span class="row" style="gap:6px">${ico('moon', 16)}${t('هادئ · بلا مؤقت', 'Calm · untimed')}</span></span></div>
+      bottom: dock(`<div class="segmented fs-stack" style="height:48px;margin-bottom:12px"><span class="on">${o.modeA}</span><span><span class="row" style="gap:6px">${ico('moon', 16)}${t('هادئ · بلا مؤقت', 'Calm · untimed')}</span></span></div>
         <div class="row fs-col" style="gap:10px">${btn(t('جولة تجريبية', 'Practice run'), 'outline')}${btn(t('ابدأ', 'Start'), 'primary grow', 'play')}</div>`) });
 
   /* result (shared shell) */
@@ -283,6 +283,7 @@
       <div style="text-align:center;margin-top:6px;font-size:var(--s30);line-height:1.2">${eq}</div></div>`;
   const opRow = (opsList, on) => `<div class="gm-ops">${opsList.map((o, i) => `<span class="gm-op ${i === on ? 'on' : ''}">${M.m(o)}</span>`).join('')}</div>`;
   const eqm = (a, b) => M.m(vv(a) + op('=') + vv(b));
+  const arrow = `<span aria-hidden="true" style="color:var(--onSurfaceVariant)">→</span>`; // moves are applied left to right, like the equation
   const histChip = (s) => `<span style="display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:8px;background:var(--surface);color:var(--mathInk)">${M.m(s)}</span>`;
 
   /* the symbolic record grows beside the picture (dual coding: boxes ⇄ algebra) */
@@ -360,8 +361,8 @@
           <div class="card" style="margin-top:10px;padding:12px 14px">
             <div class="row" style="gap:10px"><span style="width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--secondaryContainer);color:var(--onSecondaryContainer)">${ico('bulb', 20)}</span><span class="t-label-l grow">${t('طريق أقصر للمعادلة', 'A shorter path for')} ${eqm('2x+3', '11')}</span></div>
             <div style="display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;margin-top:10px">
-              <span class="t-label muted">${t('طريقك', 'Yours')}</span><span class="row" style="gap:6px;direction:ltr;justify-content:${AR ? 'flex-end' : 'flex-start'}">${histChip('−1')}${histChip('−2')}${histChip('÷2')}</span>
-              <span class="t-label" style="color:var(--correct);font-weight:600">${t('الأقصر', 'Shortest')}</span><span class="row" style="gap:6px;direction:ltr;justify-content:${AR ? 'flex-end' : 'flex-start'}">${histChip('−3')}${histChip('÷2')}</span>
+              <span class="t-label muted">${t('طريقك', 'Yours')}</span><span class="row" style="gap:6px;direction:ltr;justify-content:${AR ? 'flex-end' : 'flex-start'}">${histChip('−1')}${arrow}${histChip('−2')}${arrow}${histChip('÷2')}</span>
+              <span class="t-label" style="color:var(--correct);font-weight:600">${t('الأقصر', 'Shortest')}</span><span class="row" style="gap:6px;direction:ltr;justify-content:${AR ? 'flex-end' : 'flex-start'}">${histChip('−3')}${arrow}${histChip('÷2')}</span>
             </div></div>`,
         evidence: t('تُحسب تدريبًا لمهارة «حل المعادلات»', 'Counts as practice for equations'),
         cta: t('جولة أخرى بالمستوى نفسه', 'Another round, same level'),

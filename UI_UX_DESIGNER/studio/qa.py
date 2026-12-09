@@ -59,9 +59,12 @@ def contrast_checks():
 # ---------- 2. DOM audit ----------
 def chrome_dump(url, prof):
     with tempfile.TemporaryFile() as out:
-        subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={prof}",
-                        "--window-size=600,1000", "--virtual-time-budget=4000", "--dump-dom", url],
-                       stdout=out, stderr=subprocess.DEVNULL, timeout=90)
+        try:
+            subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={prof}",
+                            "--window-size=600,1000", "--virtual-time-budget=4000", "--dump-dom", url],
+                           stdout=out, stderr=subprocess.DEVNULL, timeout=90)
+        except subprocess.TimeoutExpired:
+            return ""  # treated like a dropped dump: run() retries once, a second miss is a FAIL
         out.seek(0)
         return out.read().decode("utf-8", "replace")
 
@@ -79,7 +82,7 @@ def audit(level, workers=6):
         i, (c, fs) = i_job
         url = f"{base}?s={c['id']}&st={c['state']}&lang=ar&theme=light&fs={fs}&font=readex&audit=1"
         m = None
-        for attempt in range(2):  # headless Chrome occasionally drops a dump under load; a second miss stays a FAIL
+        for attempt in range(3):  # headless Chrome occasionally drops a dump under load; a third miss stays a FAIL
             dom = chrome_dump(url, str(tmp / f"enmath-qa-{os.getpid()}-{i % workers}"))
             m = re.search(r'<pre id="audit">(.*?)</pre>', dom, re.S)
             if m: break

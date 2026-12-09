@@ -93,7 +93,10 @@ body.font-plex { --font-display: "Plex Arabic", "Inter", sans-serif; }
 .navbar .nv .ind { width: 60px; height: 32px; border-radius: 16px; display: grid; place-items: center; }
 .navbar .nv.on { color: var(--onSurface); font-weight: 700; }
 .navbar .nv.on .ind { background: var(--primaryContainer); color: var(--onPrimaryContainer); }
-body.fs-large .navbar .nv span.lbl { display: none; }
+/* L1-24: labels stay at 200%; they shrink to fit one line (Compose TextAutoSize, min 16sp) instead of disappearing. */
+body.fs-large .navbar { height: auto; padding-bottom: 8px; }
+body.fs-large .navbar .nv { width: 20%; }
+body.fs-large .navbar .nv span.lbl { font-size: 16px; line-height: 1.15; white-space: nowrap; }
 
 /* ---------- sheets / dialogs ---------- */
 .scrim { position: absolute; inset: 0; background: rgba(8, 14, 18, .48); z-index: 20; }
@@ -196,3 +199,6 @@ body.fs-large .fs-colr { flex-direction: column-reverse; align-items: stretch; }
 body:not(.fs-large) .fs-show { display: none !important; }
 body.fs-large .fs-brk { white-space: normal !important; overflow-wrap: anywhere; text-overflow: clip !important; }
 body.fs-large .fs-shrink { zoom: .6; }
+
+body.fs-large .segmented.fs-stack { flex-direction: column; height: auto !important; border-radius: 16px; }
+body.fs-large .segmented.fs-stack > span { min-height: 48px; padding: 6px 12px; text-align: center; }

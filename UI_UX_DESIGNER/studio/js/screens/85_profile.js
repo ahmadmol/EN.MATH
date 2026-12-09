@@ -186,7 +186,7 @@
         <div class="prf-font"><div style="font-family:'Plex Arabic';font-weight:600;font-size:${S(20)}">${t('النهايات', 'Limits')} 2</div><div class="t-label muted" style="margin-top:2px">${t('بلكس · هادئ', 'Plex · calm')}</div></div>
       </div>
     </div>
-    <div class="prf-group" style="margin-top:10px">${row({ icon: 'TXT', title: t('حجم النص', 'Text size'), sub: t('يتبع إعدادات هاتفك، حتى 200%', 'Follows your phone, up to 200%'), trail: `<span class="t-label muted num">100%</span>` })}</div>
+    <div class="prf-group" style="margin-top:10px">${row({ icon: 'TXT', title: t('حجم النص', 'Text size'), sub: t('يتبع إعدادات هاتفك، حتى <span class="ltr">200%</span>', 'Follows your phone, up to 200%'), trail: `<span class="t-label muted num">100%</span>` })}</div>
     <div class="prf-sec">${t('الحركة والصوت', 'Motion & sound')}</div>
     <div class="prf-group">
       ${row({ icon: 'layers', title: t('تقليل الحركة', 'Reduce motion'), sub: t('يوقف الاحتفالات المتحركة وانتقالات الشاشات', 'Stops animated celebrations and screen transitions'), trail: sw(false), chevron: false })}

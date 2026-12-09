@@ -162,7 +162,7 @@
         <div class="t-label-l" style="margin-top:18px">${t('ما زال بإمكانك', 'You can still')}</div>
         <div style="margin-top:10px">
           ${radio(false, 'refresh', t('المستحق اليوم', 'Due today'), t('لا أسئلة مستحقة', 'No items due'), '', 'off')}
-          ${radio(true, 'flag', t('أخطائي فقط', 'My mistakes only'), t('خطآن مفتوحان', '2 open mistakes'))}
+          ${radio(true, 'flag', t('أخطائي فقط', 'My mistakes only'), t('8 أخطاء مفتوحة، بصيغ جديدة', '8 open mistakes, reframed'))}
           ${radio(false, 'layers', t('خليط سريع', 'Quick mix'), t('من كل ما تعلّمته حتى الآن', 'From everything so far'))}
         </div>
         ${gemsToday(40, t('بلغت حد جواهر اليوم. التدريب متاح ومفيد، لكن دون جواهر إضافية حتى الغد.', 'You reached today’s gem cap. Practice is still open and useful, with no extra gems until tomorrow.'))}`,
