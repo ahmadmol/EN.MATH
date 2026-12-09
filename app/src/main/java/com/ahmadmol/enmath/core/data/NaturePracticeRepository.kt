@@ -73,7 +73,7 @@ class NaturePracticeRepository internal constructor(
         check(key(scope) !in poisoned)
         val raw = preferences(key(scope)).getString("practice", null) ?: return NaturePracticeData()
         val o = JSONObject(raw)
-        require(o.getInt("version") == 1 && o.getString("owner") == scope.ownerId &&
+        require(LegacySchema.supported(o, "nature-practice") && o.getString("owner") == scope.ownerId &&
             o.getString("stage") == scope.stage.name && o.getString("edition") == scope.edition &&
             o.getString("lesson") == NaturePracticeGrader.SOURCE_LESSON)
         val d = o.optJSONObject("draft")?.let { obj ->

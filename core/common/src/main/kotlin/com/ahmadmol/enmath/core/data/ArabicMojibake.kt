@@ -33,8 +33,7 @@ object ArabicMojibake {
         return if (decoded.any(::isArabic)) decoded else text
     }
 
-    private fun looksBroken(text: String): Boolean =
-        text.none(::isArabic) && text.windowed(2).any { it[0] == 'Ø' || it[0] == 'Ù' }
+    private fun looksBroken(text: String): Boolean = text.none(::isArabic) && text.windowed(2).any { it[0] == 'Ø' || it[0] == 'Ù' }
 
     private fun isArabic(char: Char): Boolean = char in '؀'..'ۿ'
 

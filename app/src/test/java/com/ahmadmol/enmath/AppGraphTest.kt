@@ -11,19 +11,27 @@ class AppGraphTest {
     private val files = mutableMapOf<String, FixturePreferences>()
     private fun local() = LocalDemoRepository(false) { files.getOrPut(it) { FixturePreferences() }.prefs }
 
-    @Test fun graphExposesOneObjectAsRepositoryAndStores() {
-        val graph = AppGraph(local())
-        assertSame(graph.local, graph.repository)
-        assertSame(graph.local, graph.stores)
-        assertSame(graph.local.planner, graph.stores.planner)
-        assertSame(graph.local.grade9Study, graph.stores.grade9Study)
+    @Test fun graphExposesOneObjectAsRepositoryStoresAndProfiles() {
+        val local = local()
+        val graph = AppGraph(local)
+        assertSame(local, graph.repository)
+        assertSame(local, graph.stores)
+        assertSame("B-13: profile operations go through an interface", local, graph.profiles)
+        assertSame(local.planner, graph.stores.planner)
+        assertSame(local.grade9Study, graph.stores.grade9Study)
     }
 
     @Test fun viewModelGetsTheGraphStores() {
-        val graph = AppGraph(local())
+        val local = local()
+        val graph = AppGraph(local)
         val vm = AppViewModel(graph.repository, null, graph.stores)
-        assertSame(graph.local.sourceWorkspace, vm.stores?.sourceWorkspace)
-        assertSame(graph.local.focusSessions, vm.stores?.focusSessions)
+        assertSame(local.sourceWorkspace, vm.stores?.sourceWorkspace)
+        assertSame(local.focusSessions, vm.stores?.focusSessions)
+    }
+
+    @Test fun theConcreteStoreIsNotPublic() {
+        // B-13: navigation can only reach the store through LearningRepository / StudentStores / LocalProfiles.
+        assertTrue(AppGraph::class.java.declaredMethods.none { it.name == "getLocal" && java.lang.reflect.Modifier.isPublic(it.modifiers) })
     }
 
     @Test fun viewModelBuiltFromARepositoryKeepsItsStores() {

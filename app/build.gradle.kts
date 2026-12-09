@@ -92,6 +92,8 @@ dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:math"))
     implementation(project(":core:gamification"))
+    implementation(project(":core:common")) // ArabicMojibake (moved in E02 for the LegacyImporter, B-03)
+    implementation(project(":core:data")) // E02: Room, DataStore, LegacyImporter, gems ledger (SQLiteLocalGems)
     testImplementation(project(":core:testing")) // legacy-v1 fixtures (B-04)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.profileinstaller) // installs src/main/baseline-prof.txt on sideloaded installs

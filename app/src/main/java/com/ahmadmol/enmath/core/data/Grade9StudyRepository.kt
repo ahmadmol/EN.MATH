@@ -60,7 +60,7 @@ class Grade9StudyRepository internal constructor(private val preferences: (Strin
         val key = key(scope); check(key !in poisoned)
         val raw = preferences(key).getString("study", null) ?: return G9StudyData()
         val doc = JSONObject(raw)
-        require(doc.getInt("version") == 1 && doc.getString("owner") == scope.ownerId &&
+        require(LegacySchema.supported(doc, "grade9-study") && doc.getString("owner") == scope.ownerId &&
             doc.getString("edition") == scope.edition && doc.getString("stage") == scope.stage.name &&
             doc.getString("sourceRef") == StudentCatalog.referenceKey(Grade9Pilot.ref) &&
             doc.getString("revision") == Grade9Pilot.revision)

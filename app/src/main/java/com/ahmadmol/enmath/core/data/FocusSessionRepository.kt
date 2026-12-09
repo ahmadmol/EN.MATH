@@ -44,7 +44,7 @@ class FocusSessionRepository internal constructor(
         check(key(scope) !in poisoned)
         val raw = preferences(key(scope)).getString("document", null) ?: return FocusStore()
         val o = JSONObject(raw)
-        require(o.getInt("version") == 1 && o.getString("owner") == scope.ownerId)
+        require(LegacySchema.supported(o, "focus") && o.getString("owner") == scope.ownerId)
         val active = if (o.isNull("active")) null else o.optJSONObject("active")?.let { decode(it, scope.ownerId) }
         val history = o.getJSONArray("history").let { a ->
             (0 until a.length()).map { decode(a.getJSONObject(it), scope.ownerId) }

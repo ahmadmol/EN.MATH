@@ -56,7 +56,7 @@ class PlannerRepository internal constructor(private val preferences: (String) -
         val key = key(scope); check(key !in poisoned)
         val raw = preferences(key).getString("plan", null) ?: return StudyPlan()
         val o = JSONObject(raw)
-        require(o.getInt("version") == 1 && o.getString("owner") == scope.ownerId && o.getString("stage") == scope.stage.name)
+        require(LegacySchema.supported(o, "planner") && o.getString("owner") == scope.ownerId && o.getString("stage") == scope.stage.name)
         require(o.getString("timezone") == StudyPeriods.ZONE)
         fun tasks(a: JSONArray) = (0 until a.length()).map { decode(a.getJSONObject(it), scope) }.also { list ->
             require(list.map { it.id }.distinct().size == list.size) }

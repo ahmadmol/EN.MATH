@@ -97,14 +97,21 @@ fun ENMathApp(providedNav: NavHostController? = null, qaRoute: String? = null) {
             Surface(Modifier.fillMaxSize().testTag("startup-storage-recovery")) {
                 Column(Modifier.safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.Center) {
                     Text("تعذّر قراءة البيانات المحلية — Local data needs recovery", style = MaterialTheme.typography.titleLarge)
-                    Text("حُفظت البيانات الأصلية دون استبدال. أغلق التطبيق واطلب المساعدة لاستعادتها. لا تمسح بيانات التطبيق.\nOriginal data was preserved. Close the app and seek recovery support; do not clear app storage.")
+                    // E02 (AC-E02-03): data from a newer app version is preserved read-only; say so plainly.
+                    if (com.ahmadmol.enmath.core.data.LegacySchema.isNewer(failure)) {
+                        Text("هذه البيانات من إصدار أحدث من التطبيق. حُفظت كما هي ولم يُغيَّر منها شيء. حدّث التطبيق لفتحها.\nThis data comes from a newer version of the app. It was kept unchanged. Update the app to open it.")
+                    } else {
+                        Text("حُفظت البيانات الأصلية دون استبدال. أغلق التطبيق واطلب المساعدة لاستعادتها. لا تمسح بيانات التطبيق.\nOriginal data was preserved. Close the app and seek recovery support; do not clear app storage.")
+                    }
                 }
             }
         }
         return
     }
     val graph = repositoryResult.getOrThrow()
-    val repository = graph.local
+    val repository = graph.repository
+    val profiles = graph.profiles
+    val stores = graph.stores
     val app: AppViewModel = viewModel(factory = AppViewModel.factory(graph.repository, context, graph.stores))
     val demoAllowed = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
     val auth: AuthViewModel = viewModel(factory = AuthViewModel.factory(demoAllowed))
@@ -135,10 +142,10 @@ fun ENMathApp(providedNav: NavHostController? = null, qaRoute: String? = null) {
         ENMathTheme(state.theme, state.language, student = true) {
             ReportDrawn()
             LocalIdentityScreen(state,
-                create = { name, stage, guest -> repository.createLocalProfile(name, stage, guest); app.refreshIdentity(); avatarOnboarding = !guest },
-                select = { id -> repository.selectLocalProfile(id); app.refreshIdentity() },
-                importLegacy = { source, stage, name -> repository.importConfirmedLegacy(source, stage, name); app.refreshIdentity() },
-                acknowledgeGuest = repository::acknowledgeGuestNotice,
+                create = { name, stage, guest -> profiles.createLocalProfile(name, stage, guest); app.refreshIdentity(); avatarOnboarding = !guest },
+                select = { id -> profiles.selectLocalProfile(id); app.refreshIdentity() },
+                importLegacy = { source, stage, name -> profiles.importConfirmedLegacy(source, stage, name); app.refreshIdentity() },
+                acknowledgeGuest = profiles::acknowledgeGuestNotice,
                 debugEntry = if (demoAllowed) ({
                     if (app.logout()) { auth.chooseRole(AccountType.Teacher); demoEntry = true }
                 }) else null)
@@ -149,7 +156,7 @@ fun ENMathApp(providedNav: NavHostController? = null, qaRoute: String? = null) {
         ENMathTheme(state.theme, state.language, student = true, stage = state.user?.studyStage) {
             ReportDrawn()
             androidx.activity.compose.BackHandler { avatarOnboarding = false }
-            com.ahmadmol.enmath.features.student.AvatarSelectionScreen(state, repository.studentExperience) {
+            com.ahmadmol.enmath.features.student.AvatarSelectionScreen(state, stores.studentExperience) {
                 avatarOnboarding = false
                 profileSuccessOnboarding = true
             }
@@ -162,7 +169,7 @@ fun ENMathApp(providedNav: NavHostController? = null, qaRoute: String? = null) {
             androidx.activity.compose.BackHandler { profileSuccessOnboarding = false }
             com.ahmadmol.enmath.features.student.ProfileSuccessScreen(
                 state = state,
-                repository = repository.studentExperience,
+                repository = stores.studentExperience,
                 onContinue = { profileSuccessOnboarding = false },
                 onChangeCompanion = { profileSuccessOnboarding = false; avatarOnboarding = true }
             )
@@ -219,7 +226,7 @@ fun ENMathApp(providedNav: NavHostController? = null, qaRoute: String? = null) {
         app.gems?.refresh(app.state.value)
         app.replayPendingGems()
     }
-    val experienceRead = com.ahmadmol.enmath.features.student.rememberModernStudent(state, repository.studentExperience)
+    val experienceRead = com.ahmadmol.enmath.features.student.rememberModernStudent(state, stores.studentExperience)
     val modernData = (experienceRead as? com.ahmadmol.enmath.core.data.ModernRead.Ready)?.data
     val selectedAvatar = modernData?.selectedAvatarId
     ENMathTheme(state.theme, state.language, student = state.user?.type != AccountType.Teacher, stage = state.user?.studyStage, avatarId = selectedAvatar, reducedMotion = modernData?.reducedMotion == true) {
@@ -477,7 +484,7 @@ fun ENMathApp(providedNav: NavHostController? = null, qaRoute: String? = null) {
                             }
                         }
                         if (!teacher && route != Routes.Focus && route?.startsWith("focus/") != true) {
-                            com.ahmadmol.enmath.features.focus.FocusMiniBar(state, repository.focusSessions) { open(Routes.Focus) }
+                            com.ahmadmol.enmath.features.focus.FocusMiniBar(state, stores.focusSessions) { open(Routes.Focus) }
                         }
                         Row(Modifier.weight(1f).fillMaxWidth()) {
                             if (inMain && wide && !reference && (teacher || studentNavigationVisible)) {

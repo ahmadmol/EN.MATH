@@ -12,7 +12,7 @@ class LocalDemoRepository internal constructor(
     private val allowDemoAccounts: Boolean = true,
     private val internalContentEnabled: Boolean = true,
     private val preferences: (String) -> SharedPreferences,
-) : LearningRepository, StudentStores {
+) : LearningRepository, StudentStores, LocalProfiles {
     internal constructor(allowDemoAccounts: Boolean, preferences: (String) -> SharedPreferences) :
         this(allowDemoAccounts, true, preferences)
 
@@ -166,22 +166,32 @@ class LocalDemoRepository internal constructor(
             localProfiles = local.profiles(), acknowledgedGuestStages = local.guestNotices(), legacyCandidates = local.legacyCandidates(), storageIssue = null)
     }
 
-    @Synchronized fun createLocalProfile(name: String, stage: StudyStage, guest: Boolean) =
+    @Synchronized override fun createLocalProfile(name: String, stage: StudyStage, guest: Boolean) =
         local.create(name, stage, guest).also(::activateLocal)
 
-    @Synchronized fun selectLocalProfile(id: String) {
+    @Synchronized override fun selectLocalProfile(id: String) {
         local.select(id)
         activateLocal(requireNotNull(local.active()))
     }
 
-    @Synchronized fun importConfirmedLegacy(source: String, stage: StudyStage, name: String) =
+    @Synchronized override fun importConfirmedLegacy(source: String, stage: StudyStage, name: String) =
         local.profiles().firstOrNull { it.legacySource == source }?.also {
             require(it.stage == stage); local.select(it.id); activateLocal(it)
         } ?: throw IllegalArgumentException("ReviewRequired: curriculum provenance is not verified; source preserved")
 
-    @Synchronized fun acknowledgeGuestNotice(stage: StudyStage) {
+    @Synchronized override fun acknowledgeGuestNotice(stage: StudyStage) {
         local.acknowledgeGuestNotice(stage)
         _state.value = _state.value.copy(acknowledgedGuestStages = local.guestNotices())
+    }
+
+    @Synchronized override fun forgetLocalProfile(id: String) {
+        val wasActive = local.active()?.id == id
+        local.forget(id)
+        if (wasActive) {
+            _state.value = _state.value.copy(user = null, localGuestId = null, completed = emptySet(), product = ProductState(),
+                studentRecordId = null, catalogAvailable = false, generation = _state.value.generation + 1)
+        }
+        _state.value = _state.value.copy(localProfiles = local.profiles())
     }
 
     @Synchronized fun reportStorageIssue() { _state.value = _state.value.copy(storageIssue = "LOCAL_STORAGE_UNAVAILABLE") }

@@ -91,3 +91,25 @@ interface LocalGemsStorage {
     fun change(owner: String, transform: (GemAccount) -> GemAccount): GemAccount
     fun read(owner: String): GemAccount
 }
+
+/**
+ * Suspend facade over the gems ledger (E02 step 7, D-006). Phase 1 keeps the existing SQLite file and its
+ * rows exactly as they are; this interface only moves the calls off the caller's thread. Merging the ledger
+ * into Room needs a test that proves balance and every entry identical first (GEMS_PARITY.md).
+ */
+interface GemsLedger {
+    /** True when the file was written by a newer app version: readable, every write refused. */
+    val readOnly: Boolean
+
+    suspend fun owners(): List<String>
+
+    /** The account, or null when [owner] never activated gems. */
+    suspend fun account(owner: String): GemAccount?
+
+    suspend fun activateAccount(owner: String, excluded: Set<String>, at: Long): GemAccount
+
+    suspend fun changeAccount(owner: String, transform: (GemAccount) -> GemAccount): GemAccount
+
+    /** Removes every row of [owner]. Only for a profile deletion the student confirmed twice (AC-E02-05). */
+    suspend fun deleteAccount(owner: String)
+}

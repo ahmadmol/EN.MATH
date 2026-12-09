@@ -30,7 +30,7 @@ internal class LocalLearnerStore(private val preferences: (String) -> SharedPref
         return try {
             val raw = registry.getString("registry", null) ?: return emptyRegistry()
             JSONObject(raw).also { o ->
-                require(o.getInt("version") == 1)
+                require(LegacySchema.supported(o, "profile registry"))
                 if (o.has("guestNotices")) {
                     val notices = o.getJSONObject("guestNotices")
                     StudyStage.entries.forEach { stage -> if (notices.has(stage.name)) require(notices.getInt(stage.name) >= 1) }
@@ -93,6 +93,13 @@ internal class LocalLearnerStore(private val preferences: (String) -> SharedPref
         o.getJSONArray("profiles").put(json(p)); write(o.put("active", p.id))
         return p
     }
+    /** Drops [id] from the registry (and from `active`). Its files are removed by the caller (AppGraph eraser). */
+    fun forget(id: String) {
+        val o = read()
+        val kept = JSONArray(array(o, "profiles").filter { it.getString("id") != id })
+        if (o.getString("active") == id) o.put("active", "")
+        write(o.put("profiles", kept))
+    }
     private fun encode(id: String, s: LearnerSnapshot) = JSONObject().put("version", 1).put("owner", id)
         .put("completed", JSONArray(s.completed.toList())).put("last", s.last)
         .put("product", JSONObject(ProductCodec.encode(s.product))).toString()
@@ -101,7 +108,7 @@ internal class LocalLearnerStore(private val preferences: (String) -> SharedPref
         return try {
             val raw = preferences("enmath_learner_$id").getString("snapshot", null)
                 ?: throw IllegalStateException("Missing learner snapshot")
-            val o = JSONObject(raw); require(o.getInt("version") == 1)
+            val o = JSONObject(raw); require(LegacySchema.supported(o, "learner snapshot"))
             require(o.getString("owner") == id)
             val completed = o.getJSONArray("completed")
             val product = ProductCodec.decode(o.getJSONObject("product").toString())

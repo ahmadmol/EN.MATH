@@ -30,7 +30,7 @@ class SourceWorkspaceRepository internal constructor(private val preferences: (S
         val key = key(scope); check(key !in poisoned)
         val raw = preferences(key).getString("workspace", null) ?: return SourceWorkspace()
         val doc = JSONObject(raw)
-        require(doc.getInt("version") == 1 && doc.getString("owner") == scope.ownerId &&
+        require(LegacySchema.supported(doc, "source-workspace") && doc.getString("owner") == scope.ownerId &&
             doc.getString("stage") == scope.stage.name && doc.getString("edition") == scope.edition)
         val catalog = SourceCurricula.forStage(scope.stage)
         val entries = doc.getJSONArray("saved")

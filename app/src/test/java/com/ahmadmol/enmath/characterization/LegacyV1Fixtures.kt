@@ -107,7 +107,7 @@ internal object LegacyV1 {
         val file = context.getDatabasePath(GEMS_DB)
         if (file.exists()) return
         file.parentFile!!.mkdirs()
-        val sql = repoFile("app/src/main/assets/local_gems/schema.sql").readText()
+        val sql = repoFile("core/data/src/main/assets/local_gems/schema.sql").readText()
         SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
             sql.split(';').map(String::trim).filter(String::isNotEmpty).forEach(db::execSQL)
             db.version = 1

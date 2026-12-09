@@ -333,7 +333,7 @@ internal object ProductCodec {
     fun decode(raw: String): ProductState {
         return runCatching {
                 val o = JSONObject(raw)
-                require(o.getInt("version") == 1) { "Unsupported product schema" }
+                require(LegacySchema.supported(o, "product_v1")) { "Unsupported product schema" }
                 listOf("questions", "attempts", "classes", "assignments", "submissions", "resources",
                     "notes", "history", "activity", "read", "lessons", "problems", "searches")
                     .forEach { o.getJSONArray(it) }

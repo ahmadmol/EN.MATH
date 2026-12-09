@@ -129,7 +129,7 @@ class ModernStudentRepository internal constructor(private val preferences: (Str
         check(key(scope) !in poisoned)
         val raw = preferences(key(scope)).getString("document", null) ?: return ModernStudentData()
         val o = JSONObject(raw)
-        require(o.getInt("version") == 1 && o.getString("owner") == scope.ownerId && o.getString("stage") == scope.stage.name)
+        require(LegacySchema.supported(o, "student-experience") && o.getString("owner") == scope.ownerId && o.getString("stage") == scope.stage.name)
         val events = o.getJSONArray("events").let { a -> (0 until a.length()).map { i -> a.getJSONObject(i).let { e -> LearningDayEvent(e.getString("id"), e.getLong("at"), e.getLong("day")) } } }
         val drafts = o.getJSONArray("drafts").let { a -> (0 until a.length()).map { parseDraft(a.getJSONObject(it)) } }
         val results = o.getJSONArray("results").let { a -> (0 until a.length()).map { parseDraft(a.getJSONObject(it)) } }
