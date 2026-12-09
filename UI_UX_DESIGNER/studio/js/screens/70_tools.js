@@ -321,7 +321,6 @@
     <div class="card" style="margin-top:16px;padding:14px">
       <div class="t-label-l">${KBINFO[tab][0]}</div>
       <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${KBINFO[tab][1].map((c) => `<span class="chip" style="background:var(--surface)">${c}</span>`).join('')}</div>
-      <div class="t-label muted" style="margin-top:10px">${t('العمود الأيمن ثابت في كل اللوحات: حذف، تحريك المؤشر، حلّ.', 'The right column never changes: delete, move cursor, solve.')}</div>
     </div>`,
   { top: topbar({ title: t('المحلّل', 'Solver'), actions: ib('clock') }), bottom: mathKb(tab, opts) });
 
@@ -353,7 +352,7 @@
         </div>
         <div class="card" style="margin-top:16px">
           <div class="row" style="gap:8px"><span style="color:var(--primary)">${ico('shield', 20)}</span><span class="t-label-l">${t('ما يحلّه المحلّل في البكالوريا', 'What the solver covers for the Bac')}</span></div>
-          <div style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px" class="t-label fs-col">
+          <div style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px" class="t-label fs-1col">
             ${[t('المعادلات التربيعية والجمل', 'Quadratics & systems'), t('النهايات', 'Limits'), t('الاشتقاق', 'Derivatives'), t('الأسي واللوغاريتمي', 'Exp & log'), t('التوابع الأصلية', 'Antiderivatives'), t('المتتاليات', 'Sequences')].map((s) => `<span class="row" style="gap:6px"><span style="color:var(--correct)">${icoFill('check', 16)}</span>${s}</span>`).join('')}
           </div>
           <div class="t-label muted" style="margin-top:10px">${t('لا يخمّن: ما هو خارج هذه القائمة يُقال لك بوضوح.', 'It never guesses: anything outside this list is said plainly.')}</div>
@@ -427,7 +426,7 @@
         </div>
         <div class="tl-final" style="margin-top:10px;padding:12px 14px">
           <div class="row between fs-wrap" style="gap:10px"><span class="t-label-l">${t('مجموعة الحلول', 'Solution set')}</span><span class="tl-boxed">${mm(`${I('S')}${o('=')}{1,<span style="width:6px;display:inline-block"></span>${F('3', '2')}}`)}</span></div>
-          <div class="row" style="gap:8px;margin-top:10px;color:var(--correct)">${icoFill('check', 16)}<span class="t-label" style="color:var(--onSurface)">${t('تحقّقنا بالتعويض:', 'Checked by substitution:')}</span>${mm(`2(1)<sup>2</sup>${o('−')}5(1)${o('+')}3${o('=')}0`, 'font-size:var(--s15)')}</div>
+          <div class="row" style="gap:8px;margin-top:10px;color:var(--correct);flex-wrap:wrap">${icoFill('check', 16)}<span class="t-label" style="color:var(--onSurface)">${t('تحقّقنا بالتعويض:', 'Checked by substitution:')}</span>${mm(`2(1)<sup>2</sup>${o('−')}5(1)${o('+')}3${o('=')}0`, 'font-size:var(--s15)')}</div>
         </div>`,
       { top: topbar({ title: mm(QUAD, 'font-size:var(--s19)'), actions: ib('bookmark') }),
         bottom: dock(`<div class="row fs-col" style="gap:10px">${btn(t('ارسمها', 'Graph it'), 'outline', 'graph')}${btn(t('تمرين مشابه', 'Similar exercise'), 'primary grow', 'refresh')}</div>`) }),

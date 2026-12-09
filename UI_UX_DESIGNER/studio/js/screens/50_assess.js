@@ -328,15 +328,18 @@
 
       'ten-left': () => frame(`
         ${partChips(['d', 'd', 'd', 'w', 'c'])}
-        <div class="card" style="background:var(--secondaryContainer);color:var(--onSecondaryContainer);padding:12px 14px;margin-bottom:10px">
+        <div class="fs-show row t-label-l" style="gap:8px;min-height:48px;padding:6px 12px;border-radius:14px;margin-bottom:8px;background:var(--secondaryContainer);color:var(--onSecondaryContainer)">${ico('clock', 20)}<span class="grow">${t('بقيت 10 دقائق', '10 min left')} · ${pl(2, 'b')} ${t('فارغ', 'empty')}</span></div>
+        <div class="card fs-hide" style="background:var(--secondaryContainer);color:var(--onSecondaryContainer);padding:12px 14px;margin-bottom:10px">
           <div class="row" style="gap:10px">${ico('clock', 22)}<span class="t-label-l grow">${t('بقيت 10 دقائق', '10 minutes left')}</span><span class="row" style="gap:4px;height:40px;padding:0 12px;border-radius:20px;background:var(--surface);font-weight:600;font-size:var(--s13)">${t('انتقل إلى', 'Go to')} ${pl(2, 'b', 'inh')}</span></div>
           <div class="t-label" style="margin-top:6px;line-height:1.5;opacity:.9">${t('الجزء', 'Part')} ${pl(2, 'b')} ${t('ما زال فارغًا. الحل الجزئي يأخذ درجاته، فاكتب ما تعرفه.', 'is still empty. Partial work earns marks, so write what you know.')}</div>
         </div>
-        ${stem(true)}
-        ${partHead(3, '', `${t('اكتب معادلة المماس', 'Write the equation of the tangent')} ${M.m(vv('T'))} ${t('للخط', 'to')} ${M.m(vv('C'))} ${t('في النقطة التي فاصلتها', 'at the point with abscissa')} ${M.m('0')}.`)}
+        <div class="fs-hide">${stem(true)}</div>
+        <div class="fs-show row" style="gap:8px;flex-wrap:wrap"><span class="chip" style="min-height:48px">${ico('file', 18)}${t('نص المسألة', 'Problem text')}${ico('chevL', 16).replace('<svg', '<svg style="transform:rotate(-90deg)"')}</span><span class="chip" style="min-height:48px">${pl(3, '')}${t('نص الجزء', 'Part text')}${ico('chevL', 16).replace('<svg', '<svg style="transform:rotate(-90deg)"')}</span></div>
+        <div class="fs-hide">${partHead(3, '', `${t('اكتب معادلة المماس', 'Write the equation of the tangent')} ${M.m(vv('T'))} ${t('للخط', 'to')} ${M.m(vv('C'))} ${t('في النقطة التي فاصلتها', 'at the point with abscissa')} ${M.m('0')}.`)}</div>
         <div class="row between" style="margin:14px 0 8px"><span class="t-label-l">${t('حلّك', 'Your working')}</span><span class="t-label muted">${t('يُحفظ كل سطر تلقائيًا', 'Each line autosaves')}</span></div>
-        ${line(1, `${vv('f(0)')}${op('=')}3`)}
-        ${line(2, `${vv('f′(0)')}${op('=')}−3`)}
+        <div class="fs-hide">${line(1, `${vv('f(0)')}${op('=')}3`)}
+        ${line(2, `${vv('f′(0)')}${op('=')}−3`)}</div>
+        <div class="fs-show t-label muted" style="margin-bottom:6px">${t('سطران محفوظان فوق', '2 saved lines above')}</div>
         ${line(3, `${vv('y')}${op('=')}${vv('f′(0)')}${vv('(x−0)')}${op('+')}${vv('f(0)')}`)}
         ${line(4, `${vv('y')}${op('=')}−3${vv('x')}`, true)}`,
         { top: exTop('0:09:52', true),

@@ -163,7 +163,7 @@
           <div class="row" style="gap:8px;margin-top:6px"><div class="grow">${progress(60)}</div><span class="t-label muted num">3/5</span></div></div>
       </div>
       <div class="hs-box row" style="gap:10px;margin-top:10px">${ico('book', 20)}<span class="t-label grow">${t('صفحات الكتاب متاحة للقراءة الآن، دون انتظار.', 'The textbook pages are open to read now.')}</span></div>
-      ${actions(`${btn(t('اذهب إلى المحطة السابقة', 'Go to the earlier station'), 'primary grow', 'play')}${btn(t('اقرأ ص 16', 'Read p. 16'), 'outline', 'book')}`)}`, 3),
+      ${actions(`${btn(t('اذهب إلى المحطة السابقة', 'Earlier station'), 'primary grow', 'play')}${btn(t('اقرأ ص 16', 'Read p. 16'), 'outline', 'book')}`)}`, 3),
 
     'coming-soon': () => overSheet(`
       ${stHead('soon', t('الوحدة 3 · المحطة 1 من 3', 'Unit 3 · station 1 of 3'), t('معادلات الدرجة الأولى بمجهول واحد', 'First-degree equations in one unknown'))}
@@ -243,7 +243,7 @@
     states: {
       default: () => frame(`
         <div class="segmented hs-seg" style="height:48px;margin-top:2px"><span>${ico('graph', 18)}${t('المسار', 'Path')}</span><span class="on">${icoFill('check', 16)}${t('قائمة', 'List')}</span></div>
-        <div class="hs-box row" style="gap:10px;margin-top:12px">${ico('info', 20)}<span class="t-label grow">${t('البيانات نفسها كما في المسار، مرتبة لقارئ الشاشة والخط الكبير.', 'Same data as the path, ordered for screen readers and large text.')}</span></div>
+        <div class="hs-box row" style="gap:10px;margin-top:12px">${ico('info', 20)}<span class="t-label grow">${t('المسار نفسه كقائمة، أسهل للقراءة بخط كبير.', 'The same path as a list, easier to read in large text.')}</span></div>
         ${uHead(1, t('الأعداد والكسور', 'Numbers & fractions'), t('2 من 4 مكتملة', '2 of 4 done'))}
         ${lrow('done', 1, t('طبيعة الأعداد', 'Kinds of numbers'), `${t('أتقنتها', 'Mastered')} · <span class="hs-pct">92%</span>`, 'var(--correct)')}
         ${lrow('due', 2, t('القواسم المشتركة', 'Common divisors'), t('مراجعة مستحقة اليوم', 'Review due today'), 'var(--secondary)')}

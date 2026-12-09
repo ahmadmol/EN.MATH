@@ -52,11 +52,11 @@
     puzzle: 'M5 8.5h3.5a2 2 0 1 1 4 0H16v3.5a2 2 0 1 1 0 4V19.5H5z', gamepad: 'M7.5 8h9a4 4 0 0 1 3.9 4.9l-.8 3.5a2.4 2.4 0 0 1-4.1 1.1L14 16h-4l-1.5 1.5a2.4 2.4 0 0 1-4.1-1.1l-.8-3.5A4 4 0 0 1 7.5 8zM8 11v3M6.5 12.5h3M15.5 11.5h.01M17.5 13.5h.01',
     exam: 'M6 3.5h12v17H6zM9 8h6M9 11.5h6M9 15h3.5', mic: 'M12 14.5a3 3 0 0 0 3-3v-5a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3.5',
   };
-  const ico = (name, size = 24, extra = '') => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" ${extra}><path d="${IP[name] || IP.info}"/></svg>`;
+  const ico = (name, size = 24, extra = '') => `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" ${extra}><path d="${IP[name] || IP.info}"/></svg>`;
   const LINE = new Set(['check', 'x', 'chevL', 'chevR', 'plus', 'minus']);
   const icoFill = (name, size = 24) => LINE.has(name)
-    ? `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${IP[name]}"/></svg>`
-    : `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="${IP[name]}"/></svg>`;
+    ? `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${IP[name]}"/></svg>`
+    : `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="${IP[name]}"/></svg>`;
 
   /* ---------- math ---------- */
   const v = (s) => s.replace(/\b([a-zA-Z])\b/g, '<i>$1</i>');
@@ -130,7 +130,7 @@
     b.innerHTML = def.states[P.state]({ stage, ...P });
     if (new URLSearchParams(location.search).get('audit')) document.fonts.ready.then(() => {
       /* design QA: measured on the rendered DOM, read back by qa.py through --dump-dom */
-      const out = { minFont: 99, smallText: [], smallTargets: [], rtlMath: 0, overflowX: [] };
+      const out = { minFont: 99, smallText: [], smallTargets: [], rtlMath: 0, overflowX: [], clipped: [] };
       const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
       b.querySelectorAll('.screen *').forEach((e) => {
         if (!vis(e)) return;
@@ -146,6 +146,11 @@
       b.querySelectorAll('.btn, .iconbtn, .keypad .k, .opt, .listrow, .navbar .nv').forEach((e) => {
         if (!vis(e)) return; const r = e.getBoundingClientRect();
         if (r.height < 47.5 || r.width < 47.5) out.smallTargets.push(`${(e.className || '').toString().split(' ')[0]}:${(e.textContent || '').trim().slice(0, 16)} ${Math.round(r.width)}x${Math.round(r.height)}`);
+      });
+      /* a button or chip wider than its row, or whose label runs past its own edge, reads as clipped */
+      b.querySelectorAll('.btn, .chip').forEach((e) => {
+        if (!vis(e) || !e.parentElement) return; const r = e.getBoundingClientRect(), p = e.parentElement.getBoundingClientRect();
+        if (r.left < p.left - 1 || r.right > p.right + 1 || e.scrollWidth > e.clientWidth + 1) out.clipped.push(`${(e.textContent || '').trim().slice(0, 24)} [${Math.round(r.width)}/${Math.round(p.width)}]`);
       });
       b.querySelectorAll('.math').forEach((e) => { if (getComputedStyle(e).direction !== 'ltr') out.rtlMath++; });
       const pre = document.createElement('pre'); pre.id = 'audit'; pre.textContent = JSON.stringify(out); b.appendChild(pre);

@@ -65,9 +65,9 @@
     <span class="pf-tag" style="background:var(--hintContainer);color:var(--hint);margin-top:6px">${ico('sparkle', 16)}${t('جرّب قبل الشرح', 'Try before the explanation')}</span>
     <div class="t-title-l" style="margin-top:10px">${t('اكتب كسرًا يساوي', 'Write a fraction equal to')} ${F('12', '18')} ${t('بأعداد أصغر.', 'with smaller numbers.')}</div>
     <div class="t-label muted" style="margin-top:4px">${t('لم نشرح بعد. خمّن بذكاء؛ هذه المحاولة لا تُحسب عليك.', 'We haven’t explained yet. Make a smart guess; this attempt never counts against you.')}</div>
-    <div class="row fs-col" style="gap:18px;margin-top:22px;justify-content:center;align-items:center">
-      <div class="fs-hide" style="padding:10px;border-radius:16px;background:var(--surfaceContainer)">${dots(12, 18, 6, 16)}</div>
-      <span class="fs-hide" style="width:8px"></span>
+    <!-- the 12/18 model stays at every text size: it is what a student who can't read the numbers leans on -->
+    <div class="row" style="gap:18px;margin-top:22px;justify-content:center;align-items:center">
+      <div style="padding:10px;border-radius:16px;background:var(--surfaceContainer)" role="img" aria-label="${t('12 نقطة ملوّنة من 18', '12 of 18 dots coloured')}">${dots(12, 18, 6, 14)}</div>
       ${fracInput('6', '9', true)}
     </div>`;
   const keypad = () => K.mathPad({ ctx: '÷', above: `<div class="row" style="justify-content:center;padding:8px 12px 0;background:var(--surfaceContainer)"><span class="btn text" style="min-height:48px;color:var(--primary)">${ico('help', 18)} ${t('لا أعرف بعد · أرني فكرة', 'Not sure yet · show me an idea')}</span></div>` });

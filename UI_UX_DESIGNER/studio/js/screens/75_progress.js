@@ -602,14 +602,19 @@
   /* smaller moment: Familiar → Proficient, as a dialog over the station summary context */
   const levelUp = () => frame(mapScreenBody(), {
     top: topbar({ title: t('خريطة الإتقان', 'Mastery map') }), nav: 'me',
-    overlay: `<div class="scrim"></div><div class="dialog p75-cele" style="text-align:center;padding:24px 22px 20px">
-        <div class="p75-medal" style="display:flex;justify-content:center;align-items:center;gap:10px">${glyph('fam', 44)}<span style="color:var(--onSurfaceVariant);display:flex">${ico(AR ? 'chevL' : 'chevR', 24)}</span>${glyph('pro', 64)}</div>
+    /* the earned moment: a solid scrim, and the new level shown large on the notebook grid that runs through the app */
+    overlay: `<div class="scrim" style="background:rgba(8,14,18,.62)"></div><div class="dialog p75-cele" style="text-align:center;padding:0 0 20px;overflow:hidden">
+        <div class="p75-medal" style="position:relative;display:flex;justify-content:center;align-items:center;gap:14px;padding:22px 0 18px;background:var(--primaryContainer)">
+          <div class="grid-paper" style="position:absolute;inset:0;opacity:.5"></div>
+          <span style="position:relative;display:flex;opacity:.75">${glyph('fam', 40)}</span><span style="position:relative;color:var(--onPrimaryContainer);display:flex">${ico(AR ? 'chevL' : 'chevR', 24)}</span>
+          <span style="position:relative;width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:var(--surface);box-shadow:0 0 0 6px color-mix(in srgb, var(--primary) 30%, transparent)">${glyph('pro', 64)}</span></div>
+        <div style="padding:0 22px">
         <div class="t-label" style="margin-top:12px;color:var(--primary);font-weight:600">${t('ترقية مستوى', 'Level up')}</div>
         <div class="t-title-l" style="margin-top:2px">${t('«اختزال كسر» صارت ثابتة', '“Reduce a fraction” is now proficient')}</div>
         <div class="t-body muted" style="margin-top:6px">${t('5 من آخر 6 صحيحة، ومن أول مرة في يومين مختلفين.', '5 of your last 6 right, first try on 2 different days.')}</div>
         <div class="t-label" style="margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--surfaceContainer);text-align:start">${t('التالي: اختبار الوحدة يحوّلها إلى «متقنة».', 'Next: the unit test turns it into “mastered”.')}</div>
         <div style="margin-top:16px">${btn(t('رائع، متابعة', 'Great, continue'), 'primary block')}</div>
-      </div>`,
+      </div></div>`,
   });
   function mapScreenBody() {
     const u1 = UNITS({ s4: ['pro'] })[0];

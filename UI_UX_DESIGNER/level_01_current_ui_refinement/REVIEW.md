@@ -111,3 +111,20 @@ No axis falls below 70% of its weight; the lowest is accessibility at 80%.
 - No celebratory peak yet; delight axis 13/15.
 - The home path reads close to a familiar learning app; identity axis 8/10.
 - Stacked math in Compose is the main build cost.
+
+## Fresh re-scores (reviewers with no prior context, not shown REVIEW/DECISIONS/G-D1)
+The first score of 85 came from the reviewer who had already seen the earlier rounds. Two fresh reviewers then scored lower. Their scores stand; they are not averaged.
+
+| Round | Score | Gate | Lowest axis |
+|---|---:|---|---|
+| Fresh reviewer 1 | 80 | FAIL | Accessibility 11/15 |
+| Fresh reviewer 2 (after the fixes in b5581e2) | 79.5 | FAIL | Identity 7/10 (70%, at the floor) |
+
+The second reviewer's top five issues, all fixed in this round:
+1. ASM-07 ten-left at 200%: the warning and the problem text become one-line chips, and the active line stays above the keypad.
+2. Clipped English buttons (HOME-04, CUR-03 and 12 more found by the audit): buttons wrap to two lines and never clip. The DOM audit now checks for clipping, in English as well as Arabic (812 renders).
+3. PLY-01 at 200%: the 12/18 dot model stays on screen.
+4. Option letters set in the text font at full contrast, and dimmed options use colour instead of opacity. Inline icons ≤22px grow 1.5× at large text.
+5. PRG-09 level-up: a solid scrim, and the new level shown large on the notebook grid. Design notes removed from TOL-03 and HOME-05.
+
+Still open, by the reviewer's reading: identity still reads as Material 3, and the Home path as Duolingo-like. A distinctive identity is the job of a later level (new visual identity); L1 only makes the notebook-grid motif more visible.

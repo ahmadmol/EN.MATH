@@ -2,7 +2,7 @@
 
 **Gallery:** open `UI_UX_DESIGNER/gallery/index.html`. It holds 874 renders: Arabic and English, light and dark, 100% and 200% text, and Readex/Plex.
 
-**Score:** 85/100 from an independent reviewer (gate ≥85, no axis below 70%). See `REVIEW.md`.
+**Score:** pending a new fresh re-score after round 3. Fresh reviewers so far: 80 and 79.5 (FAIL). The first reviewer's 85 is superseded. See `REVIEW.md`.
 
 **Automated checks:**
 - Contrast: 68 pairs, 0 failing.

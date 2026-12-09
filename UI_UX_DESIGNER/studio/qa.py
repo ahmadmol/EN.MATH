@@ -3,7 +3,7 @@
   python -I UI_UX_DESIGNER/studio/qa.py [--level level_01_current_ui_refinement] [--no-audit]
 
 1. Token contrast (WCAG 2.2) for every scheme in tokens.json.
-2. DOM audit of every screen/state (ar-light at 100% and 200%) through headless Chrome:
+2. DOM audit of every screen/state (Arabic and English, light, at 100% and 200%) through headless Chrome:
    text < 12px, touch targets < 48px, math not LTR, text pushed outside the 393px phone.
 3. Writes <level>/QA_REPORT.md, <level>/qa.json and gallery/data.js (levels + before/after pairs + checks).
 """
@@ -77,34 +77,34 @@ def audit(level, workers=6):
     base = (STUDIO / "app.html").as_uri()
     tmp = Path(tempfile.gettempdir())
     cat = catalog(base, str(tmp / f"enmath-qa-{os.getpid()}-cat"))
-    jobs = [(c, fs) for c in cat for fs in (1, 2)]
+    jobs = [(c, fs, lang) for c in cat for fs in (1, 2) for lang in ('ar', 'en')]
     def run(i_job):
-        i, (c, fs) = i_job
-        url = f"{base}?s={c['id']}&st={c['state']}&lang=ar&theme=light&fs={fs}&font=readex&audit=1"
+        i, (c, fs, lang) = i_job
+        url = f"{base}?s={c['id']}&st={c['state']}&lang={lang}&theme=light&fs={fs}&font=readex&audit=1"
         m = None
         for attempt in range(3):  # headless Chrome occasionally drops a dump under load; a third miss stays a FAIL
             dom = chrome_dump(url, str(tmp / f"enmath-qa-{os.getpid()}-{i % workers}"))
             m = re.search(r'<pre id="audit">(.*?)</pre>', dom, re.S)
             if m: break
-        return c, fs, (json.loads(html.unescape(m.group(1))) if m else None)
+        return c, fs, lang, (json.loads(html.unescape(m.group(1))) if m else None)
     with cf.ThreadPoolExecutor(workers) as ex:
         results = list(ex.map(run, enumerate(jobs)))
     rows, fails, warns = [], 0, 0
-    for c, fs, a in results:
+    for c, fs, lang, a in results:
         if a is None:
-            rows.append([c["id"], c["state"], f"{fs * 100}%", "—", "—", "—", "—", "FAIL"]); fails += 1; continue
-        hard = (a["smallText"] and fs == 1) or a["overflowX"] or a["rtlMath"]
+            rows.append([c["id"], c["state"], lang, f"{fs * 100}%", "—", "—", "—", "—", "FAIL"]); fails += 1; continue
+        hard = (a["smallText"] and fs == 1) or a["overflowX"] or a["rtlMath"] or a.get("clipped")
         soft = bool(a["smallTargets"])
         res = "FAIL" if hard else ("WARN" if soft else "PASS")
         fails += res == "FAIL"; warns += res == "WARN"
-        rows.append([c["id"], c["state"], f"{fs * 100}%", f"{a['minFont']:.1f}" + (" (" + "; ".join(a["smallText"][:2]) + ")" if a["smallText"] and fs == 1 else ""),
-                     "; ".join(a["smallTargets"][:3]) or "—", "; ".join(a["overflowX"][:3]) or "—",
+        rows.append([c["id"], c["state"], lang, f"{fs * 100}%", f"{a['minFont']:.1f}" + (" (" + "; ".join(a["smallText"][:2]) + ")" if a["smallText"] and fs == 1 else ""),
+                     "; ".join(a["smallTargets"][:3]) or "—", "; ".join((a["overflowX"] + a.get("clipped", []))[:3]) or "—",
                      str(a["rtlMath"]), res])
-    rows.sort(key=lambda r: ({"FAIL": 0, "WARN": 1, "PASS": 2}[r[-1]], r[0], r[1], r[2]))
+    rows.sort(key=lambda r: ({"FAIL": 0, "WARN": 1, "PASS": 2}[r[-1]], r[0], r[1], r[2], r[3]))
     return {"title": "فحص الشاشات المرسومة (DOM)", "level": level,
-            "summary": f"{len(rows)} renders · {fails} FAIL · {warns} WARN — text ≥12px at 100%, targets ≥48px, math LTR, nothing outside the 393px phone",
-            "cols": ["screen", "state", "scale", "min font px", "small targets", "overflow", "RTL math", "result"],
-            "mono": [0, 1, 2, 3, 4, 5], "rows": rows}, fails, warns
+            "summary": f"{len(rows)} renders · {fails} FAIL · {warns} WARN — text ≥12px at 100%, targets ≥48px, math LTR, no clipped button, nothing outside the 393px phone · Arabic and English",
+            "cols": ["screen", "state", "lang", "scale", "min font px", "small targets", "overflow", "RTL math", "result"],
+            "mono": [0, 1, 2, 3, 4, 5, 6], "rows": rows}, fails, warns
 
 # ---------- 3. gallery data ----------
 BASELINE = [  # before (current app) -> L1 target
@@ -151,7 +151,7 @@ def main():
     if not a.no_audit:
         dom, f, w = audit(a.level)
         checks.append(dom)
-        report += [f"## DOM audit: {dom['summary']}", ""] + [f"- {r[-1]} {r[0]} {r[1]} {r[2]}: minFont={r[3]} targets={r[4]} overflow={r[5]} rtlMath={r[6]}" for r in dom["rows"] if r[-1] != "PASS"] + [""]
+        report += [f"## DOM audit: {dom['summary']}", ""] + [f"- {r[-1]} {r[0]} {r[1]} {r[2]} {r[3]}: minFont={r[4]} targets={r[5]} overflow={r[6]} rtlMath={r[7]}" for r in dom["rows"] if r[-1] != "PASS"] + [""]
     lv = ROOT / a.level
     lv.mkdir(exist_ok=True)
     (lv / "qa.json").write_text(json.dumps(checks, ensure_ascii=False, indent=1), encoding="utf-8")

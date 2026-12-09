@@ -34,7 +34,7 @@
     .cu-meter.ok i.on { background:var(--correct); }
     .cu-skill { display:flex; align-items:center; gap:10px; min-height:44px; padding:6px 0; }
     .cu-skill + .cu-skill { border-top:1px dashed var(--outlineVariant); }
-    .cu-chips { display:flex; gap:8px; overflow:hidden; }
+    .cu-chips { display:flex; flex-wrap:wrap; gap:8px; }
     .cu-chips .chip { height:40px; flex:none; border-radius:20px; padding:0 14px; }
     .cu-chips .chip:not(.sel) { background:var(--surface); box-shadow:inset 0 0 0 1px var(--outline); }
     .cu-hl { background:color-mix(in srgb, var(--tertiary) 45%, transparent); border-radius:4px; padding:0 2px; color:var(--onSurface); }
