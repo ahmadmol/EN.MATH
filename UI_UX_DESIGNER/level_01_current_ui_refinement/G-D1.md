@@ -1,13 +1,18 @@
 # G-D1: Level 1 approval package
 
-**Gallery:** open `UI_UX_DESIGNER/gallery/index.html`. It holds 874 renders: Arabic and English, light and dark, 100% and 200% text, and Readex/Plex.
+**Gallery:** open `gallery/index.html` (in the repo: `UI_UX_DESIGNER/gallery/index.html`). It holds 884 renders: Arabic and English, light and dark, 100% and 200% text, and Readex/Plex.
 
-**Score:** pending a new fresh re-score after round 3. Fresh reviewers so far: 80 and 79.5 (FAIL). The first reviewer's 85 is superseded. See `REVIEW.md`.
+**Review:** per the owner's decision, no numeric re-scores. Earlier fresh reviewers scored 80, 79.5 and 79, held back mainly by identity, which is deferred to D02/D03. The last independent review (the unification round) found all three unifications hold, and its defects are fixed. See `REVIEW.md`.
 
 **Automated checks:**
 - Contrast: 68 pairs, 0 failing.
-- DOM audit: 406 renders, 0 FAIL and 0 WARN.
+- DOM audit: 812 renders (Arabic and English, 100% and 200%), 0 FAIL and 0 WARN. Clipped buttons are checked too.
 - Math check: 63 sympy claims, 0 failing.
+
+## Structure (owner request, 2026-12-09)
+- **One math keypad** for the player, the exam and the solver (L1-27).
+- **One Me hub:** one header and the Progress · Plan · Badges tabs; the profile opens from the name (L1-29).
+- **One Curriculum root** (CUR-01), also under the focus timer (PLN-07).
 
 ## Top 10 improvements
 1. **One reference student and day** (L1-20): every screen tells the same story.
@@ -15,7 +20,7 @@
 3. **Real 200% layouts on every screen:** titles wrap, nothing collides, navigation labels stay (L1-24).
 4. **Math is always LTR and never breaks inside a term.** Signed numbers and percentages are isolated (L1-23, L1-25).
 5. **Instructive feedback** names the misconception and the fix (player, calculator checker, games).
-6. **A full exam workspace:** line-by-line working, a digits keypad, and a mark scheme per step.
+6. **A full exam workspace:** line-by-line working with the shared keypad, the active line always above it, and a mark scheme per step.
 7. **Every gesture has a tap alternative** (L1-26), and every touch target is ≥48px.
 8. **Grade 9 and Bac look different** (teal/cream vs indigo) inside one system.
 9. **Honest empty, error and permission states:** recovery is always one tap away.
@@ -31,7 +36,7 @@
 7. Teacher screens are not redesigned (D-009).
 8. Not every legacy state is drawn; the 226-row inventory maps each one.
 9. The shared student data is applied per screen by hand.
-10. Delight has no big peak yet, and the home path still resembles a familiar app; both are L2 work.
+10. Visual identity is deferred to D02/D03: the look is still close to standard Material, and the home path resembles a familiar app.
 
 ## Decisions for you
 - **Approve L1** (G-D1) so L2 can start.

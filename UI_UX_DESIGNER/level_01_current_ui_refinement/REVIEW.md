@@ -133,3 +133,28 @@ Still open, by the reviewer's reading: identity still reads as Material 3, and t
 Round 4, fixes from fresh reviewer 3: ASM-08 rows stack at 200% (label, then bar and score); dark dialogs get a deeper scrim and a raised surface (PRF-04, PRG-09); one set of fixture data (streak 5 everywhere; geometry unit 2 named as on Home on the progress map and the plan); «بكالوريا» instead of the Latin "Bac" on Arabic screens; TOL-04 at 200% shows the two fixes before the explanation; logical padding for the PRF-01 title; the G1 timer number capped inside its ring.
 
 Pattern across three fresh reviewers (80, 79.5, 79): each fixes round removes the issues named, and the next reviewer finds a similar number of new, smaller ones. Identity stays at 7/10 every time. What remains structural: a visual identity of our own (planned for a later level), one Curriculum root and one Me hub, and one keypad component with modes across the player, solver and exam.
+
+## Round 5: unification (one keypad, one Me hub, one Curriculum root)
+By the owner's decision (2026-12-09) there are no more numeric re-scores: one independent review per major round, its findings fixed and re-checked.
+
+The independent reviewer's verdict: all three unifications hold.
+- One keypad in the player (PLY-01, PLY-04), the exam (ASM-07) and the solver (TOL-03/04/06). The calculator (TOL-02) keeps its own.
+- One Me header and tabs on PRG-01, PRG-05 and PLN-01. The profile (PRF-01) is a pushed screen with Back.
+- PLN-07 draws the real CUR-01 under its timer pill.
+- PLN-02 (Bac plan setup) and PLN-06 (session summary) are pushed or modal screens, not roots, so they keep their own header.
+
+Defects it found, and what was done:
+| # | Defect | Status |
+|---|---|---|
+| 1 | PLY-01 at 200%: the field being typed was hidden behind the keypad | Fixed: the screen scrolls the field above the keypad |
+| 2 | Four keypad tabs too wide in English | Fixed: glyphs only when four tabs share the strip |
+| 3 | Exam action key "New line" wrapped | Fixed: «سطر» / "Line" |
+| 4 | Cursor keys looked like < and > | Fixed: drawn as cursor moves (‹| and |›) |
+| 5 | Keypad tabs not mirrored in Arabic | Fixed: they start from the right, each glyph kept LTR |
+| 6 | Line numbers sit differently in the exam and in TOL-06 | Open (minor), left for L2 |
+| 7 | TOL-03 pad card cut at 200% | Fixed: the card is shown at 100% only |
+| 8 | Problem text cut under the exam's sticky strip | Fixed: an edge under the strip shows it is scrolled |
+| 9 | PLN-07 timer pill covers the last tiles | Accepted: the pill floats and the list scrolls beneath it |
+| 10 | TOL-06 Arabic count missing | Fixed: «سطر واحد صحيح من 3» |
+
+Targeted audit after the fixes: 84 renders, 0 FAIL, 0 WARN.

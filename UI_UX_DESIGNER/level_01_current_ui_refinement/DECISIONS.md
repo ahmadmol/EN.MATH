@@ -36,3 +36,6 @@ The lesson player, the exam and the solver use the same component (`K.mathKb`, s
 
 ## L1-28: Exploration is not spoiled in advance
 In an exploration (PLY-02), every option stays tappable. The explanation ("4 doesn't divide 18") appears only after the student tries it. Reason: greying out the wrong option gives away the discovery the card exists for.
+
+## L1-29: One Me hub and one Curriculum root
+The Me tab has one root: a header (picture and name, which opens the profile, plus the gear for settings) and the Progress · Plan · Badges tabs (`K.meTop`). The profile (PRF-01) is a pushed screen with Back. The Curriculum tab has one root (CUR-01); the focus-timer pill (PLN-07) floats over it rather than over a copy.
