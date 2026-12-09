@@ -349,7 +349,7 @@ fun ProfileSuccessScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Suppress("UNUSED_PARAMETER")
-@Composable fun ModernProfileScreen(state: LearningState, repository: LocalDemoRepository?, gems: LocalGemsUiState,
+@Composable fun ModernProfileScreen(state: LearningState, repository: com.ahmadmol.enmath.core.data.StudentStores?, gems: LocalGemsUiState,
     open: (String) -> Unit, logout: () -> Unit, language: (Language) -> Unit, theme: (ThemeMode) -> Unit) {
     val reading = rememberModernStudent(state, repository?.studentExperience)
     val data = (reading as? ModernRead.Ready)?.data
@@ -408,7 +408,7 @@ fun ProfileSuccessScreen(
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable fun ModernStreakScreen(state: LearningState, repository: LocalDemoRepository?, open: (String) -> Unit) {
+@Composable fun ModernStreakScreen(state: LearningState, repository: com.ahmadmol.enmath.core.data.StudentStores?, open: (String) -> Unit) {
     val scope = StudentCatalog.scope(state)
     val reading = rememberModernStudent(state, repository?.studentExperience)
     val data = (reading as? ModernRead.Ready)?.data
@@ -442,7 +442,7 @@ fun ProfileSuccessScreen(
     }
 }
 
-@Composable fun ModernProgressScreen(state: LearningState, repository: LocalDemoRepository?, open: (String) -> Unit, activity: Boolean = false) {
+@Composable fun ModernProgressScreen(state: LearningState, repository: com.ahmadmol.enmath.core.data.StudentStores?, open: (String) -> Unit, activity: Boolean = false) {
     val reading = rememberModernStudent(state, repository?.studentExperience)
     val data = (reading as? ModernRead.Ready)?.data
     val g9 = rememberG9Study(state, repository?.grade9Study)

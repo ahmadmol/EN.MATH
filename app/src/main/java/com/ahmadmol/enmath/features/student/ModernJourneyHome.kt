@@ -55,7 +55,7 @@ import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable fun ModernJourneyHome(state: LearningState, open: (String) -> Unit,
-    gems: LocalGemsUiState, repository: LocalDemoRepository?) {
+    gems: LocalGemsUiState, repository: com.ahmadmol.enmath.core.data.StudentStores?) {
     val catalog = SourceCurricula.forState(state) ?: return
     val g9Home = catalog.stage == StudyStage.G9
     val pathHeaders = if (g9Home) 3 else JourneyLayout.headerCount

@@ -29,7 +29,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navigation
 import com.ahmadmol.enmath.core.AppViewModel
-import com.ahmadmol.enmath.core.data.LocalDemoRepository
 import com.ahmadmol.enmath.core.data.NaturePracticeGrader
 import com.ahmadmol.enmath.core.design.*
 import com.ahmadmol.enmath.core.design.tokens.ResourcePackPresentation
@@ -50,12 +49,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 private class LocalRepositoryHolder(context: android.content.Context) : androidx.lifecycle.ViewModel() {
-    private val initialization = MutableStateFlow<Result<LocalDemoRepository>?>(null)
+    private val initialization = MutableStateFlow<Result<com.ahmadmol.enmath.core.di.AppGraph>?>(null)
     val result = initialization.asStateFlow()
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            initialization.value = runCatching { LocalDemoRepository(context.applicationContext) }
+            initialization.value = runCatching {
+                (context.applicationContext as? com.ahmadmol.enmath.ENMathApplication)?.graph()
+                    ?: com.ahmadmol.enmath.core.di.AppGraph.create(context.applicationContext)
+            }
                 .recoverCatching { failure ->
                     // Legacy preference type and JSON errors require the existing recovery UI.
                     if (failure is ClassCastException || failure is org.json.JSONException) {
@@ -101,8 +103,9 @@ fun ENMathApp(providedNav: NavHostController? = null, qaRoute: String? = null) {
         }
         return
     }
-    val repository = repositoryResult.getOrThrow()
-    val app: AppViewModel = viewModel(factory = AppViewModel.factory(repository, context))
+    val graph = repositoryResult.getOrThrow()
+    val repository = graph.local
+    val app: AppViewModel = viewModel(factory = AppViewModel.factory(graph.repository, context, graph.stores))
     val demoAllowed = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
     val auth: AuthViewModel = viewModel(factory = AuthViewModel.factory(demoAllowed))
     val solver: SolverViewModel = viewModel()

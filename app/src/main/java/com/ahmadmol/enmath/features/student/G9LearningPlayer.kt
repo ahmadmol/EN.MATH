@@ -41,7 +41,7 @@ import com.ahmadmol.enmath.core.model.StudyStage
 fun G9LearningPlayer(
     stationId: String,
     state: LearningState,
-    repository: LocalDemoRepository?,
+    repository: com.ahmadmol.enmath.core.data.StudentStores?,
     onFinish: (String) -> Unit,
     onNatureResult: (String) -> Unit = onFinish,
     onOpenReference: (String) -> Unit,

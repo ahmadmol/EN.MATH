@@ -25,7 +25,12 @@ sealed interface AssignmentSubmissionResult {
     data object StorageUnavailable : AssignmentSubmissionResult
 }
 
-class AppViewModel(val repository: LearningRepository, context: Context? = null) : ViewModel() {
+class AppViewModel(
+    val repository: LearningRepository,
+    context: Context? = null,
+    /** Typed per-student stores; the [com.ahmadmol.enmath.core.di.AppGraph] passes them. Tests that build the view model from a repository alone get the same stores the repository provides (null for host fakes). */
+    val stores: com.ahmadmol.enmath.core.data.StudentStores? = repository as? com.ahmadmol.enmath.core.data.StudentStores,
+) : ViewModel() {
     val gems = context?.let { LocalGemsCoordinator.create(it, viewModelScope) }
     val state = repository.state
     init { gems?.bind(repository.state.value); replayPendingGems() }
@@ -370,11 +375,11 @@ class AppViewModel(val repository: LearningRepository, context: Context? = null)
     }
 
     companion object {
-        fun factory(repository: LearningRepository, context: Context) =
+        fun factory(repository: LearningRepository, context: Context, stores: com.ahmadmol.enmath.core.data.StudentStores? = null) =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    AppViewModel(repository, context.applicationContext) as T
+                    AppViewModel(repository, context.applicationContext, stores) as T
             }
     }
 }

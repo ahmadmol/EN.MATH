@@ -79,26 +79,26 @@ fun NavGraphBuilder.studentGraph(
     }
     composable(Routes.Focus) {
         val state by app.state.collectAsStateWithLifecycle()
-        val demo = app.repository as? LocalDemoRepository
+        val demo = app.stores
         FocusSessionEntry(state, demo?.focusSessions, demo?.studentExperience, ::route)
     }
     composable(Routes.FocusLesson) { entry ->
         val state by app.state.collectAsStateWithLifecycle()
-        val demo = app.repository as? LocalDemoRepository
+        val demo = app.stores
         FocusSessionEntry(state, demo?.focusSessions, demo?.studentExperience, ::route,
             initialLessonId = entry.arguments?.getString("id"))
     }
     composable(Routes.Avatar) {
         val state by app.state.collectAsStateWithLifecycle()
-        AvatarSelectionScreen(state, (app.repository as? LocalDemoRepository)?.studentExperience) { nav.popBackStack() }
+        AvatarSelectionScreen(state, app.stores?.studentExperience) { nav.popBackStack() }
     }
     composable(Routes.Streak) {
         val state by app.state.collectAsStateWithLifecycle()
-        ModernStreakScreen(state, app.repository as? LocalDemoRepository, ::route)
+        ModernStreakScreen(state, app.stores, ::route)
     }
     composable(Routes.Activity) {
         val state by app.state.collectAsStateWithLifecycle()
-        ModernProgressScreen(state, app.repository as? LocalDemoRepository, ::route, activity = true)
+        ModernProgressScreen(state, app.stores, ::route, activity = true)
     }
     composable("training") {
         val state by app.state.collectAsStateWithLifecycle()
@@ -113,29 +113,29 @@ fun NavGraphBuilder.studentGraph(
     composable("qa/practice/{id}") { entry ->
         val state by app.state.collectAsStateWithLifecycle()
         if (!StudentContentManifest.allowsInternal(state, StudyStage.G9)) { StageContentUnavailable { route(Routes.Study) }; return@composable }
-        OriginalDraftPracticeScreen(state, (app.repository as? LocalDemoRepository)?.studentExperience, entry.arguments?.getString("id").orEmpty(), ::route)
+        OriginalDraftPracticeScreen(state, app.stores?.studentExperience, entry.arguments?.getString("id").orEmpty(), ::route)
     }
     composable("qa/result/{id}") { entry ->
         val state by app.state.collectAsStateWithLifecycle()
         if (!StudentContentManifest.allowsInternal(state, StudyStage.G9)) { StageContentUnavailable { route(Routes.Study) }; return@composable }
-        OriginalDraftPracticeScreen(state, (app.repository as? LocalDemoRepository)?.studentExperience, entry.arguments?.getString("id").orEmpty(), ::route, result = true)
+        OriginalDraftPracticeScreen(state, app.stores?.studentExperience, entry.arguments?.getString("id").orEmpty(), ::route, result = true)
     }
     composable("qa/review") {
         val state by app.state.collectAsStateWithLifecycle()
         if (!StudentContentManifest.allowsInternal(state, StudyStage.G9)) { StageContentUnavailable { route(Routes.Study) }; return@composable }
-        OriginalDraftReviewScreen(state, (app.repository as? LocalDemoRepository)?.studentExperience, ::route)
+        OriginalDraftReviewScreen(state, app.stores?.studentExperience, ::route)
     }
     composable(Routes.Grade9Activity) {
         val state by app.state.collectAsStateWithLifecycle()
         if(state.user?.studyStage != StudyStage.G9 || state.user?.type == AccountType.Teacher || !state.catalogAvailable) { StageContentUnavailable { route(Routes.Study) }; return@composable }
-        val repo=app.repository as? LocalDemoRepository
+        val repo=app.stores
         val gems=app.gems?.ui?.collectAsStateWithLifecycle()?.value ?: LocalGemsUiState()
         Grade9ActivityScreen(state,repo?.grade9Study,repo?.planner,gems,::route)
     }
     composable(Routes.Grade9Goal) { entry ->
         val state by app.state.collectAsStateWithLifecycle()
         if(state.user?.studyStage != StudyStage.G9 || state.user?.type == AccountType.Teacher || !state.catalogAvailable) { StageContentUnavailable { route(Routes.Study) }; return@composable }
-        Grade9GoalScreen(state,(app.repository as? LocalDemoRepository)?.planner,entry.arguments?.getString("id").orEmpty(),::route)
+        Grade9GoalScreen(state,app.stores?.planner,entry.arguments?.getString("id").orEmpty(),::route)
     }
     // A separate six-question pilot for internal builds.
     composable(NaturePracticeGrader.ROUTE) {
@@ -150,7 +150,7 @@ fun NavGraphBuilder.studentGraph(
             StageContentUnavailable { route(Routes.Study) }
             return@composable
         }
-        NaturePracticeScreen(state, (app.repository as? LocalDemoRepository)?.naturePractice,
+        NaturePracticeScreen(state, app.stores?.naturePractice,
             openResult = { attemptId ->
                 nav.navigate("g9/nature-result/$attemptId") {
                     popUpTo(NaturePracticeGrader.ROUTE) { inclusive = true }
@@ -168,7 +168,7 @@ fun NavGraphBuilder.studentGraph(
             return@composable
         }
         val id = entry.arguments?.getString("id").orEmpty()
-        val repository = (app.repository as? LocalDemoRepository)?.naturePractice
+        val repository = app.stores?.naturePractice
         val debuggable = LocalContext.current.applicationInfo.flags and
             android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
         if (!debuggable || !state.internalContentEnabled) {
@@ -195,14 +195,14 @@ fun NavGraphBuilder.studentGraph(
         val state by app.state.collectAsStateWithLifecycle()
         if (!StudentContentManifest.allowsGrade9Activity(state, Grade9Pilot.lessonId)) { StageContentUnavailable { route(Routes.Study) }; return@composable }
         val vm: Grade9PracticeViewModel = viewModel(entry)
-        Grade9PracticeScreen(state, (app.repository as? LocalDemoRepository)?.grade9Study, vm) { path ->
+        Grade9PracticeScreen(state, app.stores?.grade9Study, vm) { path ->
             nav.navigate(path) { popUpTo("g9/practice") { inclusive = true }; launchSingleTop = true }
         }
     }
     composable("g9/result/{id}") { entry ->
         val state by app.state.collectAsStateWithLifecycle()
         if (state.user?.studyStage != StudyStage.G9 || !state.catalogAvailable) { StageContentUnavailable { route(Routes.Study) }; return@composable }
-        Grade9ResultScreen(state, (app.repository as? LocalDemoRepository)?.grade9Study, entry.arguments?.getString("id").orEmpty(), ::route)
+        Grade9ResultScreen(state, app.stores?.grade9Study, entry.arguments?.getString("id").orEmpty(), ::route)
     }
     composable("g9/reference/{id}") { entry ->
         val state by app.state.collectAsStateWithLifecycle()
@@ -213,17 +213,17 @@ fun NavGraphBuilder.studentGraph(
             return@composable
         }
         SourceResearchScreen(id, state,
-            (app.repository as? LocalDemoRepository)?.planner, (app.repository as? LocalDemoRepository)?.sourceWorkspace, ::route)
+            app.stores?.planner, app.stores?.sourceWorkspace, ::route)
     }
     composable("g9/files") {
         val state by app.state.collectAsStateWithLifecycle()
         if (state.user?.studyStage != StudyStage.G9 || !state.catalogAvailable) { StageContentUnavailable { route(Routes.Study) }; return@composable }
-        Grade9FilesScreen(state, (app.repository as? LocalDemoRepository)?.grade9Study, ::route)
+        Grade9FilesScreen(state, app.stores?.grade9Study, ::route)
     }
     composable("g9/file/{id}") { entry ->
         val state by app.state.collectAsStateWithLifecycle()
         if (state.user?.studyStage != StudyStage.G9 || !state.catalogAvailable) { StageContentUnavailable { route(Routes.Study) }; return@composable }
-        Grade9FileScreen(state, (app.repository as? LocalDemoRepository)?.grade9Study, entry.arguments?.getString("id").orEmpty())
+        Grade9FileScreen(state, app.stores?.grade9Study, entry.arguments?.getString("id").orEmpty())
     }
     composable(Routes.Grade9Player) { entry ->
         val state by app.state.collectAsStateWithLifecycle()
@@ -232,7 +232,7 @@ fun NavGraphBuilder.studentGraph(
         G9LearningPlayer(
             stationId = id,
             state = state,
-            repository = app.repository as? LocalDemoRepository,
+            repository = app.stores,
             onFinish = { attemptId ->
                 nav.navigate("g9/result/$attemptId") {
                     popUpTo(Routes.Home) { inclusive = false }
@@ -268,7 +268,7 @@ fun NavGraphBuilder.studentGraph(
             } else when (destination) {
                 Routes.Grade9Algebra -> Grade9SubjectScreen(state, false, ::route)
                 Routes.Grade9Geometry -> Grade9SubjectScreen(state, true, ::route)
-                Routes.Grade9Exercises -> Grade9ExercisesScreen(state, ::route, (app.repository as? LocalDemoRepository)?.grade9Study)
+                Routes.Grade9Exercises -> Grade9ExercisesScreen(state, ::route, app.stores?.grade9Study)
                 Routes.Grade9Source -> Grade9SourceScreen()
                 Routes.Grade9Help -> Grade9HelpScreen(::route)
             }
@@ -278,8 +278,8 @@ fun NavGraphBuilder.studentGraph(
         val state by app.state.collectAsStateWithLifecycle()
         val ticket = LearningRules.sessionOwner(state)
         val gems = app.gems?.ui?.collectAsStateWithLifecycle()?.value ?: LocalGemsUiState()
-        if (state.user?.localId != null) ModernJourneyHome(state, ::route, gems, app.repository as? LocalDemoRepository)
-        else DualStageHome(state, ::route, gems, (app.repository as? LocalDemoRepository)?.planner, (app.repository as? LocalDemoRepository)?.sourceWorkspace, (app.repository as? LocalDemoRepository)?.grade9Study, (app.repository as? LocalDemoRepository)?.naturePractice)
+        if (state.user?.localId != null) ModernJourneyHome(state, ::route, gems, app.stores)
+        else DualStageHome(state, ::route, gems, app.stores?.planner, app.stores?.sourceWorkspace, app.stores?.grade9Study, app.stores?.naturePractice)
     }
     composable(Routes.Study) {
         val state by app.state.collectAsStateWithLifecycle()
@@ -289,7 +289,7 @@ fun NavGraphBuilder.studentGraph(
     composable("planner") {
         val state by app.state.collectAsStateWithLifecycle()
         val ticket = LearningRules.sessionOwner(state)
-        (app.repository as? LocalDemoRepository)?.let { com.ahmadmol.enmath.features.planner.PlannerScreen(state, it.planner, open = ::route) }
+        app.stores?.let { com.ahmadmol.enmath.features.planner.PlannerScreen(state, it.planner, open = ::route) }
     }
     composable("review/history") {
         val state by app.state.collectAsStateWithLifecycle()
@@ -304,7 +304,7 @@ fun NavGraphBuilder.studentGraph(
         Column(Modifier.fillMaxSize()) {
             if (qaAvailable && state.user?.studyStage == StudyStage.G9) OutlinedButton({ route("qa/review") }, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("review-qa-mistakes")) { Text(tr("Internal QA mistake notebook", "دفتر أخطاء الاختبار الداخلي")) }
             Box(Modifier.weight(1f)) {
-                RecordedProgressScreen(state, ::route, review = true, grade9Study = (app.repository as? LocalDemoRepository)?.grade9Study, naturePractice = (app.repository as? LocalDemoRepository)?.naturePractice)
+                RecordedProgressScreen(state, ::route, review = true, grade9Study = app.stores?.grade9Study, naturePractice = app.stores?.naturePractice)
             }
         }
     }
@@ -313,12 +313,12 @@ fun NavGraphBuilder.studentGraph(
         if (state.user?.studyStage == StudyStage.G9 && state.catalogAvailable) {
             val id = e.arguments?.getString("id").orEmpty()
             if (SourceCurricula.forStage(StudyStage.G9).book(id) == null) StageContentUnavailable { route(Routes.Study) }
-            else SourceBookScreen(StudyStage.G9, id, ::route, state, (app.repository as? LocalDemoRepository)?.sourceWorkspace)
+            else SourceBookScreen(StudyStage.G9, id, ::route, state, app.stores?.sourceWorkspace)
             return@composable
         }
         val ticket = LearningRules.sessionOwner(state)
         if (state.user?.studyStage == StudyStage.BAC && state.catalogAvailable && BacSourceCatalog.book(e.arguments?.getString("id").orEmpty()) != null) {
-            SourceBookScreen(StudyStage.BAC, e.arguments?.getString("id").orEmpty(), ::route, state, (app.repository as? LocalDemoRepository)?.sourceWorkspace); return@composable
+            SourceBookScreen(StudyStage.BAC, e.arguments?.getString("id").orEmpty(), ::route, state, app.stores?.sourceWorkspace); return@composable
         }
         if (state.books.none { it.id == e.arguments?.getString("id") }) { StageContentUnavailable { route(Routes.Study) }; return@composable }
         BookDetailsScreen(
@@ -349,7 +349,7 @@ fun NavGraphBuilder.studentGraph(
         if(state.user?.studyStage == StudyStage.G9 && state.user?.type != AccountType.Teacher && state.catalogAvailable) {
             val id=e.arguments?.getString("id").orEmpty()
             if (SourceCurricula.forStage(StudyStage.G9).unit(id) == null) StageContentUnavailable { route(Routes.Study) }
-            else SourceUnitScreen(StudyStage.G9,id,::route) { G9PinUnitAction(state,(app.repository as? LocalDemoRepository)?.planner,id) }
+            else SourceUnitScreen(StudyStage.G9,id,::route) { G9PinUnitAction(state,app.stores?.planner,id) }
             return@composable
         }
         val ticket = LearningRules.sessionOwner(state)
@@ -368,11 +368,11 @@ fun NavGraphBuilder.studentGraph(
             if (id == Grade9NatureLesson.LESSON_ID && StudentContentManifest.allowsGrade9Activity(state, id)) {
                 val sourceScope = StudentCatalog.scope(state)
                 LaunchedEffect(sourceScope, id) {
-                    sourceScope?.let { (app.repository as? LocalDemoRepository)?.sourceWorkspace?.visit(it, Grade9NatureLesson.ref) }
+                    sourceScope?.let { app.stores?.sourceWorkspace?.visit(it, Grade9NatureLesson.ref) }
                 }
                 NatureLessonScreen(
                     state = state,
-                    repository = (app.repository as? LocalDemoRepository)?.naturePractice,
+                    repository = app.stores?.naturePractice,
                     open = ::route,
                     goBack = { nav.popBackStack() }
                 )
@@ -380,16 +380,16 @@ fun NavGraphBuilder.studentGraph(
             }
             if (id == Grade9Pilot.lessonId && StudentContentManifest.allowsGrade9Activity(state, id)) {
                 val sourceScope = StudentCatalog.scope(state)
-                LaunchedEffect(sourceScope, id) { sourceScope?.let { (app.repository as? LocalDemoRepository)?.sourceWorkspace?.visit(it, Grade9Pilot.ref) } }
-                Grade9LessonScreen(state, (app.repository as? LocalDemoRepository)?.grade9Study, ::route); return@composable
+                LaunchedEffect(sourceScope, id) { sourceScope?.let { app.stores?.sourceWorkspace?.visit(it, Grade9Pilot.ref) } }
+                Grade9LessonScreen(state, app.stores?.grade9Study, ::route); return@composable
             }
             if (SourceCurricula.forStage(StudyStage.G9).research(id) == null) {
                 StageContentUnavailable { route(Routes.Study) }; return@composable
             }
-            SourceResearchScreen(id, state, (app.repository as? LocalDemoRepository)?.planner, (app.repository as? LocalDemoRepository)?.sourceWorkspace, ::route); return@composable
+            SourceResearchScreen(id, state, app.stores?.planner, app.stores?.sourceWorkspace, ::route); return@composable
         }
         if (state.user?.studyStage == StudyStage.BAC && state.catalogAvailable && BacSourceCatalog.lesson(id) != null) {
-            SourceResearchScreen(id, state, (app.repository as? LocalDemoRepository)?.planner, (app.repository as? LocalDemoRepository)?.sourceWorkspace, ::route); return@composable
+            SourceResearchScreen(id, state, app.stores?.planner, app.stores?.sourceWorkspace, ::route); return@composable
         }
         if (state.lesson(id) == null) { StageContentUnavailable { route(Routes.Study) }; return@composable }
         val lessonOwner by rememberSaveable(id, "gems-lesson-owner") { mutableStateOf(ticket) }
@@ -536,20 +536,20 @@ fun NavGraphBuilder.studentGraph(
     composable(Routes.Progress) {
         val state by app.state.collectAsStateWithLifecycle()
         val ticket = LearningRules.sessionOwner(state)
-        if (state.user?.localId != null) { ModernProgressScreen(state, app.repository as? LocalDemoRepository, ::route); return@composable }
-        SourceProgressScreen(state, ::route, (app.repository as? LocalDemoRepository)?.planner, grade9Study = (app.repository as? LocalDemoRepository)?.grade9Study, naturePractice = (app.repository as? LocalDemoRepository)?.naturePractice)
+        if (state.user?.localId != null) { ModernProgressScreen(state, app.stores, ::route); return@composable }
+        SourceProgressScreen(state, ::route, app.stores?.planner, grade9Study = app.stores?.grade9Study, naturePractice = app.stores?.naturePractice)
     }
     composable("progress/coverage") {
         val state by app.state.collectAsStateWithLifecycle()
-        SourceProgressScreen(state, ::route, (app.repository as? LocalDemoRepository)?.planner, grade9Study = (app.repository as? LocalDemoRepository)?.grade9Study, naturePractice = (app.repository as? LocalDemoRepository)?.naturePractice)
+        SourceProgressScreen(state, ::route, app.stores?.planner, grade9Study = app.stores?.grade9Study, naturePractice = app.stores?.naturePractice)
     }
     composable("progress/book/{id}") { e ->
         val state by app.state.collectAsStateWithLifecycle()
-        SourceProgressScreen(state, ::route, (app.repository as? LocalDemoRepository)?.planner, bookId = e.arguments?.getString("id"), grade9Study = (app.repository as? LocalDemoRepository)?.grade9Study, naturePractice = (app.repository as? LocalDemoRepository)?.naturePractice)
+        SourceProgressScreen(state, ::route, app.stores?.planner, bookId = e.arguments?.getString("id"), grade9Study = app.stores?.grade9Study, naturePractice = app.stores?.naturePractice)
     }
     composable("progress/unit/{id}") { e ->
         val state by app.state.collectAsStateWithLifecycle()
-        SourceProgressScreen(state, ::route, (app.repository as? LocalDemoRepository)?.planner, unitId = e.arguments?.getString("id"), grade9Study = (app.repository as? LocalDemoRepository)?.grade9Study, naturePractice = (app.repository as? LocalDemoRepository)?.naturePractice)
+        SourceProgressScreen(state, ::route, app.stores?.planner, unitId = e.arguments?.getString("id"), grade9Study = app.stores?.grade9Study, naturePractice = app.stores?.naturePractice)
     }
     composable("study/review/{id}") { e ->
         val state by app.state.collectAsStateWithLifecycle()
@@ -667,10 +667,10 @@ fun NavGraphBuilder.studentGraph(
         val ticket = LearningRules.sessionOwner(state)
         LibraryScreen(state, ::lesson, ::openHistory) {
             if (state.user?.studyStage == StudyStage.G9) Grade9FilesEntry(::route)
-            SourceSavedLibrary(state, (app.repository as? LocalDemoRepository)?.sourceWorkspace, ::route)
+            SourceSavedLibrary(state, app.stores?.sourceWorkspace, ::route)
             if (state.user?.studyStage == StudyStage.G9 && state.catalogAvailable)
-                Grade9LibraryLinks(state, (app.repository as? LocalDemoRepository)?.planner, ::route)
-            else BacSourceLibraryLinks(state, (app.repository as? LocalDemoRepository)?.planner, ::route)
+                Grade9LibraryLinks(state, app.stores?.planner, ::route)
+            else BacSourceLibraryLinks(state, app.stores?.planner, ::route)
         }
     }
     composable("search") {
@@ -701,8 +701,8 @@ fun NavGraphBuilder.studentGraph(
         val state by app.state.collectAsStateWithLifecycle()
         val ticket = LearningRules.sessionOwner(state)
         val gems = app.gems?.ui?.collectAsStateWithLifecycle()?.value ?: LocalGemsUiState()
-        if (state.user?.localId != null) { ModernProfileScreen(state, app.repository as? LocalDemoRepository, gems, open, logout, app::language, app::theme); return@composable }
-        ProductProfileScreen(state, false, open, logout, switchRole, app::language, gems, (app.repository as? LocalDemoRepository)?.planner)
+        if (state.user?.localId != null) { ModernProfileScreen(state, app.stores, gems, open, logout, app::language, app::theme); return@composable }
+        ProductProfileScreen(state, false, open, logout, switchRole, app::language, gems, app.stores?.planner)
     }
     composable("settings") {
         val state by app.state.collectAsStateWithLifecycle()

@@ -12,7 +12,7 @@ class LocalDemoRepository internal constructor(
     private val allowDemoAccounts: Boolean = true,
     private val internalContentEnabled: Boolean = true,
     private val preferences: (String) -> SharedPreferences,
-) : LearningRepository {
+) : LearningRepository, StudentStores {
     internal constructor(allowDemoAccounts: Boolean, preferences: (String) -> SharedPreferences) :
         this(allowDemoAccounts, true, preferences)
 
@@ -23,12 +23,12 @@ class LocalDemoRepository internal constructor(
     private val prefs = preferences("enmath_demo")
     private val local = LocalLearnerStore(preferences)
     private val studentSession = StudentSession({ state.value }, this)
-    val planner = PlannerRepository(preferences, studentSession) { state.value }
-    val sourceWorkspace = SourceWorkspaceRepository(preferences, studentSession) { state.value }
-    val grade9Study = Grade9StudyRepository(preferences, studentSession) { state.value }
-    val naturePractice = NaturePracticeRepository(preferences, studentSession) { state.value }
-    val focusSessions = FocusSessionRepository(preferences, current = { state.value }, session = studentSession)
-    val studentExperience = ModernStudentRepository(preferences, { state.value }, session = studentSession, evidence = {
+    override val planner = PlannerRepository(preferences, studentSession) { state.value }
+    override val sourceWorkspace = SourceWorkspaceRepository(preferences, studentSession) { state.value }
+    override val grade9Study = Grade9StudyRepository(preferences, studentSession) { state.value }
+    override val naturePractice = NaturePracticeRepository(preferences, studentSession) { state.value }
+    override val focusSessions = FocusSessionRepository(preferences, current = { state.value }, session = studentSession)
+    override val studentExperience = ModernStudentRepository(preferences, { state.value }, session = studentSession, evidence = {
         val s = state.value
         buildMap {
             StudentCatalog.attempts(s).filter { it.answers.values.any(String::isNotBlank) }.forEach {
