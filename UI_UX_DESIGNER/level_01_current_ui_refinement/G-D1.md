@@ -42,3 +42,15 @@
 - **Approve L1** (G-D1) so L2 can start.
 - **Choose the font:** Readex Pro display (recommended) or Plex.
 - **Streak rule:** should rest days that were planned not use up shields? Recommended: yes (REVIEW #12).
+
+## Owner decision (2026-12-09)
+**G-D1 approved as a base for D02 only, not as the final design.** D02 rethinks the whole experience. Its brief, from the owner:
+- An interactive path for both stages. The Bac path stays a path, combined with readiness, the mastery map and the plan.
+- New companions: professional and customisable, with 2D/3D/animated options compared on real models.
+- New entry: splash, onboarding, stage, profile, guest. Accounts are designed separately and not presented as implemented.
+- Exercises across the real curriculum and all difficulty levels, progressing from discovery to multiple choice, fill-in, drag, shapes and graphs, then composite problems and full exams.
+- Games with real learning goals.
+- Calculator, solver, graph lab and keyboard redesigned.
+- An independent identity beyond Material.
+- Adaptive to different learners without becoming childish.
+- Interactive prototypes with motion.
