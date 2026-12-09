@@ -73,10 +73,11 @@ def catalog(base, prof):
     m = re.search(r'<pre id="catalog">(.*?)</pre>', dom, re.S)
     return json.loads(html.unescape(m.group(1))) if m else []
 
-def audit(level, workers=6):
+def audit(level, workers=6, only=None):
     base = (STUDIO / "app.html").as_uri()
     tmp = Path(tempfile.gettempdir())
     cat = catalog(base, str(tmp / f"enmath-qa-{os.getpid()}-cat"))
+    if only: cat = [c for c in cat if re.search(only, c['id'])]
     jobs = [(c, fs, lang) for c in cat for fs in (1, 2) for lang in ('ar', 'en')]
     def run(i_job):
         i, (c, fs, lang) = i_job
@@ -143,15 +144,18 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--level", default=LEVELS[0][0])
     ap.add_argument("--no-audit", action="store_true")
+    ap.add_argument("--only", help="regex on screen ids: a quick audit of just those screens; reports are not rewritten")
     a = ap.parse_args()
     checks, report = [], [f"# QA report · {a.level}", ""]
     con, cfails = contrast_checks()
     checks.append(con)
     report += [f"## Contrast: {con['summary']}", ""] + [f"- FAIL {r[0]} {r[1]} ({r[2]}): {r[3]} < {r[4]}" for r in con["rows"] if r[-1] == "FAIL"] + [""]
     if not a.no_audit:
-        dom, f, w = audit(a.level)
+        dom, f, w = audit(a.level, only=a.only)
         checks.append(dom)
         report += [f"## DOM audit: {dom['summary']}", ""] + [f"- {r[-1]} {r[0]} {r[1]} {r[2]} {r[3]}: minFont={r[4]} targets={r[5]} overflow={r[6]} rtlMath={r[7]}" for r in dom["rows"] if r[-1] != "PASS"] + [""]
+    if a.only:  # targeted check during development: print only, keep the full reports intact
+        print(chr(10).join(report)); return
     lv = ROOT / a.level
     lv.mkdir(exist_ok=True)
     (lv / "qa.json").write_text(json.dumps(checks, ensure_ascii=False, indent=1), encoding="utf-8")

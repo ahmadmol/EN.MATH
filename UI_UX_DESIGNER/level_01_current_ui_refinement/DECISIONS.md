@@ -31,8 +31,8 @@ Level 1 refines the current app's information architecture into a coherent syste
 | L1-25 | **One percent convention: `N%`, LTR-isolated like L1-23** (38%, 20%), never `%20` inside Arabic text. D-018 can still change the glyph style at the final visual review, but not the order. | The same screen showed both orders. | Independent score review |
 | L1-26 | **Every gesture has a tap alternative, and every math input has digits.** Sliders get −/+ steppers that move to the next meaningful value; the exam keypad gets a «123» digits key and + − × = √ eˣ. | Drag-only control fails TalkBack and motor access; an exam keypad without digits forces a system-keyboard switch mid-line. | Independent score review |
 
-## L1-27: One math keypad in the player
-The core grid never moves: digits, fraction, minus, the two arrows, backspace, the decimal point and Check. Only one context key changes (√ or ÷). An extra action such as "Not sure" is a button above the keypad, not a key. Reason: the independent review found the keys moving between PLY-01 and PLY-04, which breaks muscle memory in the middle of a lesson. The calculator (TOL) keeps its own keypad, because it is a different tool.
+## L1-27: One math keypad for the whole app
+The lesson player, the exam and the solver use the same component (`K.mathKb`, studio/js/screens/05_keypad.js): the same 5-column grid and a fixed side column (delete, ←, →, action key). A context chooses only which tabs show (player: 123; exam: 123 · f(x) · lim; solver: all four) and what the action key says (Check / New line / Solve). While writing, the screen scrolls so the active line sits right above the keypad. The calculator keeps its own keypad because it is a different tool.
 
 ## L1-28: Exploration is not spoiled in advance
 In an exploration (PLY-02), every option stays tappable. The explanation ("4 doesn't divide 18") appears only after the student tries it. Reason: greying out the wrong option gives away the discovery the card exists for.

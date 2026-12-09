@@ -70,7 +70,7 @@
       <div style="padding:10px;border-radius:16px;background:var(--surfaceContainer)" role="img" aria-label="${t('12 نقطة ملوّنة من 18', '12 of 18 dots coloured')}">${dots(12, 18, 6, 14)}</div>
       ${fracInput('6', '9', true)}
     </div>`;
-  const keypad = () => K.mathPad({ ctx: '÷', above: `<div class="row" style="justify-content:center;padding:8px 12px 0;background:var(--surfaceContainer)"><span class="btn text" style="min-height:48px;color:var(--primary)">${ico('help', 18)} ${t('لا أعرف بعد · أرني فكرة', 'Not sure yet · show me an idea')}</span></div>` });
+  const keypad = () => K.mathKb('num', { tabs: ['num'], enter: t('تحقّق', 'Check'), above: `<div class="row" style="justify-content:center;padding:8px 12px 0;background:var(--surfaceContainer)"><span class="btn text" style="min-height:48px;color:var(--primary)">${ico('help', 18)} ${t('لا أعرف بعد · أرني فكرة', 'Not sure yet · show me an idea')}</span></div>` });
   register('SCR-PLY-01', {
     stage: 'g9', group: 'player', title: 'Context card + try first', variants: ['en', 'fs2'],
     states: {

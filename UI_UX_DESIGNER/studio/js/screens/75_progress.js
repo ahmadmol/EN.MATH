@@ -9,9 +9,6 @@
 
   /* ---------- styles (prefixed p75-) ---------- */
   const CSS = `
-  .p75-seg.segmented { height: 48px; border-radius: 24px; margin: 2px 16px 10px; box-shadow: inset 0 0 0 1.5px var(--outline); }
-  .p75-seg > span { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 6px; text-align: center; line-height: 1.2; }
-  .p75-seg > span svg { width: 18px; height: 18px; flex: none; }
   .p75-tile { background: var(--surfaceContainer); border-radius: var(--r-md); padding: 12px 12px 12px; min-width: 0; flex: 1 1 0; }
   .p75-kpi { font-family: "Inter", var(--font-text); font-feature-settings: "tnum"; font-weight: 700; font-size: var(--s24); line-height: 1.1; }
   .p75-glyph { display: inline-block; flex: none; vertical-align: middle; }
@@ -117,15 +114,7 @@
     ORDER.forEach((k) => { if (!c[k]) return; const w = (W * c[k]) / total, xx = AR ? W - x - w : x; segs += `<rect x="${(xx + gap / 2).toFixed(1)}" y="0" width="${Math.max(w - gap, 3).toFixed(1)}" height="${h}" rx="4" fill="${fill[k]}"/>`; x += w; });
     return `<svg width="100%" height="${h}" viewBox="0 0 ${W} ${h}" preserveAspectRatio="none" style="display:block" role="img" aria-label="${t('توزّع المهارات على المستويات', 'Skills by level')}"><defs><pattern id="p75-stripe" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="color-mix(in srgb, var(--primary) 30%, var(--surface))"/><rect width="3" height="6" fill="var(--primary)"/></pattern></defs>${segs}</svg>`;
   };
-
-  /* ---------- Me tab header (shared look with 78_plan.js) ---------- */
-  const meTop = (tab, stageLabel = t('الصف التاسع', 'Grade 9')) => `
-    <div class="row" style="gap:12px;padding:6px 16px 6px">
-      <span style="width:44px;height:44px;border-radius:22px;background:var(--primaryContainer);overflow:hidden;display:block;flex:none">${companion('lama', '', 88, 'margin:-4px auto 0;width:66px;object-fit:cover;object-position:top')}</span>
-      <div class="grow"><div class="t-label muted">${stageLabel}</div><div class="t-title" style="font-family:var(--font-display)">${t('أنا', 'Me')}</div></div>
-      <span class="iconbtn tonal" aria-label="${t('الإعدادات', 'Settings')}">${ico('gear', 22)}</span>
-    </div>
-    <div class="segmented p75-seg" role="tablist">${[['prog', 'chart', t('التقدّم', 'Progress')], ['plan', 'flag', t('الخطة', 'Plan')], ['ach', 'trophy', t('الإنجازات', 'Badges')]].map(([k, i, l]) => `<span class="${k === tab ? 'on' : ''}" role="tab">${k === tab ? `<span class="fs-hide" style="display:flex">${ico(i, 18)}</span>` : ''}${l}</span>`).join('')}</div>`;
+  const meTop = (tab, stageLabel, who) => K.meTop(tab, { ...(stageLabel ? { stageLabel } : {}), ...(who ? { who } : {}) });
 
   /* ---------- week: Sat 5 – Fri 11 Dec ---------- */
   const DAYS = [['س', 'Sa'], ['ح', 'Su'], ['ن', 'Mo'], ['ث', 'Tu'], ['ر', 'We'], ['خ', 'Th'], ['ج', 'Fr']];

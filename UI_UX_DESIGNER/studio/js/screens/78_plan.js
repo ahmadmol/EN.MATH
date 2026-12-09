@@ -7,9 +7,6 @@
   const { t, AR, M, topbar, btn, chip, progress, ring, companion, ico, icoFill, register } = K;
 
   const CSS = `
-  .p78-seg.segmented { height: 48px; border-radius: 24px; margin: 2px 16px 10px; box-shadow: inset 0 0 0 1.5px var(--outline); }
-  .p78-seg > span { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 6px; text-align: center; line-height: 1.2; }
-  .p78-seg > span svg { width: 18px; height: 18px; flex: none; }
   .p78-days { display: flex; gap: 4px; }
   .p78-days > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .p78-day { width: 100%; max-width: 46px; height: 52px; border-radius: 16px; display: grid; place-items: center; }
@@ -52,13 +49,7 @@
   const textLink = (label, icon = '') => `<span class="btn text" style="padding:0 8px;gap:4px">${icon ? ico(icon, 18) : ''}${label}</span>`;
   const dock = (inner, bare) => `<div style="padding:12px 20px 16px;${bare ? '' : 'border-top:1px solid var(--gridLine);background:var(--surface)'}">${inner}</div>`;
 
-  const meTop = (tab, stageLabel = t('الصف التاسع', 'Grade 9'), who = 'lama') => `
-    <div class="row" style="gap:12px;padding:6px 16px 6px">
-      <span style="width:44px;height:44px;border-radius:22px;background:var(--primaryContainer);overflow:hidden;display:block;flex:none">${companion(who, '', 88, 'margin:-4px auto 0;width:66px;object-fit:cover;object-position:top')}</span>
-      <div class="grow"><div class="t-label muted">${stageLabel}</div><div class="t-title" style="font-family:var(--font-display)">${t('أنا', 'Me')}</div></div>
-      <span class="iconbtn tonal" aria-label="${t('الإعدادات', 'Settings')}">${ico('gear', 22)}</span>
-    </div>
-    <div class="segmented p78-seg" role="tablist">${[['prog', 'chart', t('التقدّم', 'Progress')], ['plan', 'flag', t('الخطة', 'Plan')], ['ach', 'trophy', t('الإنجازات', 'Badges')]].map(([k, i, l]) => `<span class="${k === tab ? 'on' : ''}" role="tab">${k === tab ? `<span class="fs-hide" style="display:flex">${ico(i, 18)}</span>` : ''}${l}</span>`).join('')}</div>`;
+  const meTop = (tab, stageLabel, who) => K.meTop(tab, { ...(stageLabel ? { stageLabel } : {}), ...(who ? { who } : {}) });
 
   const DAYS = [['س', 'Sa', '5'], ['ح', 'Su', '6'], ['ن', 'Mo', '7'], ['ث', 'Tu', '8'], ['ر', 'We', '9'], ['خ', 'Th', '10'], ['ج', 'Fr', '11']];
   /* day kinds: done, shield, today (partial), plan, rest, moved, missed */
@@ -436,17 +427,6 @@
   /* =====================================================================
      SCR-PLN-07 · Mini timer pill over the curriculum
      ===================================================================== */
-  const curriculum = () => `
-    <div class="field" style="margin-top:4px;box-shadow:none;background:var(--surfaceContainer);border-radius:28px">${ico('search', 20)}<span class="muted">${t('ابحث في المنهج', 'Search the curriculum')}</span></div>
-    <div class="section-title">${t('الجبر', 'Algebra')}</div>
-    ${[[t('الوحدة 1', 'Unit 1'), t('الأعداد والكسور', 'Numbers & fractions'), 50, t('3 من 6 مهارات · الدرس 3 الآن', '3 of 6 skills · on lesson 3')],
-       [t('الوحدة 2', 'Unit 2'), t('القوى والصيغة العلمية', 'Powers & scientific notation'), 0, t('5 مهارات · بعد الوحدة 1', '5 skills · after Unit 1')],
-       [t('الوحدة 3', 'Unit 3'), t('المعادلات والمتراجحات', 'Equations & inequalities'), 0, t('6 مهارات', '6 skills')]].map(([k, n, p, s], i) => `
-      <div class="card ${i === 0 ? 'raised' : ''}" style="margin-top:10px;display:flex;gap:14px;align-items:center">
-        ${ring(p, 52, 6, 'var(--primary)', `<span class="num" style="font-size:var(--s13)">${p}%</span>`)}
-        <div class="grow"><div class="t-label muted">${k}</div><div class="t-label-l">${n}</div><div class="t-label muted" style="margin-top:2px">${s}</div></div>${chevEnd()}</div>`).join('')}
-    <div class="section-title">${t('الهندسة', 'Geometry')}</div>
-    <div class="card" style="display:flex;gap:14px;align-items:center">${ring(0, 52, 6, 'var(--primary)', `<span class="num" style="font-size:var(--s13)">0%</span>`)}<div class="grow"><div class="t-label muted">${t('الهندسة · الوحدة 2', 'Geometry · Unit 2')}</div><div class="t-label-l">${t('مبرهنة النسب الثلاث · التشابه', 'Three-ratio theorem · similarity')}</div></div>${chevEnd()}</div>`;
   const pill = (mode) => {
     const S = {
       running: { bg: 'var(--onSurface)', fg: 'var(--surface)', col: 'var(--primaryContainer)', pct: 73.6, time: '18:24', label: t('تركيز · الكسور المختزلة', 'Focus · Reduced fractions'), act: ['pause', t('إيقاف مؤقت', 'Pause')] },
@@ -464,12 +444,14 @@
       <span class="iconbtn" aria-label="${t('فتح المؤقت', 'Open timer')}">${ico('chevL', 22).replace('<path', '<path transform="rotate(90 12 12)"')}</span>
     </div>`;
   };
+  /* the pill floats over the real Curriculum root (SCR-CUR-01), never a copy of it (L1-29) */
+  const overCurriculum = (overlay) => { const html = K.SCREENS['SCR-CUR-01'].states.g9(); return html.slice(0, html.lastIndexOf('</div>')) + overlay + '</div>'; };
   register('SCR-PLN-07', {
     stage: 'g9', group: 'plan', title: 'Mini focus timer', variants: ['en', 'fs2'],
     states: {
-      running: () => frame(curriculum(), { top: topbar({ title: t('المنهج', 'Curriculum'), back: false, lead: '<span style="width:8px"></span>' }), nav: 'curriculum', overlay: pill('running') }),
-      paused: () => frame(curriculum(), { top: topbar({ title: t('المنهج', 'Curriculum'), back: false, lead: '<span style="width:8px"></span>' }), nav: 'curriculum', overlay: pill('paused') }),
-      break: () => frame(curriculum(), { top: topbar({ title: t('المنهج', 'Curriculum'), back: false, lead: '<span style="width:8px"></span>' }), nav: 'curriculum', overlay: pill('break') }),
+      running: () => overCurriculum(pill('running')),
+      paused: () => overCurriculum(pill('paused')),
+      break: () => overCurriculum(pill('break')),
     },
   });
 })();

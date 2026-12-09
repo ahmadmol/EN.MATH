@@ -32,9 +32,6 @@
       body.fs-large .asm-sum { flex-wrap: wrap; padding: 8px 0; row-gap: 6px; }
       body.fs-large .asm-sum > .grow { flex: 1 1 calc(100% - 70px); }
       body.fs-large .asm-sum > span:first-child + .grow ~ span:not(.num) { flex: 1 1 auto !important; width: auto !important; min-width: 120px; }
-      .asm-keys { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; direction: ltr; }
-      body.fs-large .asm-keys > span { font-size: min(var(--s19), 28px); }
-      .asm-keys > span { height: 48px; border-radius: 12px; background: var(--surfaceContainer); display: grid; place-items: center; font-family: var(--font-math); font-size: var(--s19); color: var(--onSurface); }
       .asm-pchip { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 58px; height: 52px; border-radius: 14px; background: var(--surfaceContainer); flex: 1; }
       .asm-pchip .mk { font-size: var(--s12); color: var(--onSurfaceVariant); font-weight: 500; line-height: 1; }
       .asm-pchip.on { background: var(--primaryContainer); box-shadow: inset 0 0 0 2px var(--primary); }
@@ -282,8 +279,8 @@
     ${timer(time, calm)}<span class="iconbtn tonal" style="width:48px;height:48px">${ico('layers', 22)}</span></div>`;
   const line = (n, html, active) => `<div class="asm-line" style="${active ? 'background:var(--primaryContainer);box-shadow:inset 0 0 0 2px var(--primary)' : 'background:var(--surfaceContainer)'}"><span class="ln">${n}</span><span style="font-size:var(--s18)">${M.m(html)}</span>${active ? '<span class="asm-caret"></span>' : ''}</div>`;
   // Two rows: structure keys, then a «123» digits layer and the operators (review: the exam keypad had no digits).
-  const keys = () => `<div class="asm-keys">${[vv('x'), M.m('□<sup>2</sup>'), '(', ')', M.m(M.frac('□', '□')).replace('class="math', 'style="font-size:.7em" class="math'), '′', ico('backspace', 22)].map((k) => `<span>${k}</span>`).join('')}
-    ${[`<b style="font-family:var(--font-body);font-size:var(--s15)">123</b>`, '+', '−', '×', '=', M.m('√□'), M.m('e<sup>□</sup>')].map((k, i) => `<span${i === 0 ? ' style="background:var(--secondaryContainer);color:var(--onSecondaryContainer)"' : ''}>${k}</span>`).join('')}</div>`;
+  /* the shared keypad (05_keypad.js): its action key starts a new line; moving on sits above it */
+  const examPad = (next) => K.mathKb('num', { tabs: ['num', 'fn', 'calc'], enter: t('سطر جديد', 'New line'), above: `<div class="row" style="padding:6px 16px;background:var(--surface);border-top:1px solid var(--outlineVariant)">${next.replace('primary grow', 'primary block').replace('class="btn primary', 'style="min-height:48px" class="btn primary')}</div>` });
   const partHead = (n, l, text) => `<div class="row" style="gap:10px;align-items:flex-start;margin-top:14px">${pl(n, l)}<div class="grow t-body-l" style="font-size:var(--s16)">${text}</div><span class="asm-mk">${t('20 درجة', '20 marks')}</span></div>`;
 
   register('SCR-ASM-07', {
@@ -318,36 +315,24 @@
           bottom: dock(`${btn(t('ابدأ الامتحان', 'Start the exam'), 'primary block', 'play')}<div class="t-label muted" style="text-align:center;margin-top:8px">${t('يبدأ المؤقت عند الضغط. اختر وقتًا مريحًا لثلاث ساعات.', 'The timer starts on tap. Pick a calm 3-hour slot.')}</div>`) }),
 
       running: () => frame(`
-        ${partChips(['d', 'd', 'c', '', ''])}
-        <div class="fs-hide">${stem(false)}</div><div class="fs-show"><span class="chip" style="min-height:48px">${ico('file', 18)}${t('نص المسألة', 'Problem text')}${ico('chevL', 16).replace('<svg', '<svg style="transform:rotate(-90deg)"')}</span></div>
+        <div><span class="chip" style="min-height:48px">${ico('file', 18)}${t('نص المسألة', 'Problem text')}${ico('chevL', 16).replace('<svg', '<svg style="transform:rotate(-90deg)"')}</span></div>
         <div class="fs-hide">${partHead(2, 'a', `${t('أثبت أنّ', 'Show that')} ${M.m(`${vv('f′(x)')}${op('=')}${M.frac(vv('(x−1)(x+3)'), vv('(x+1)') + '<sup>2</sup>')}`)} ${t('أيًّا كان', 'for every')} ${M.m(vv('x'))} ${t('من المجال.', 'in the domain.')}`)}</div>
         <div class="fs-show" style="margin-top:10px"><span class="chip" style="min-height:48px">${pl(2, 'a')}${t('نص الجزء', 'Part text')}${ico('chevL', 16).replace('<svg', '<svg style="transform:rotate(-90deg)"')}</span></div>
         <div class="row between" style="margin:14px 0 8px"><span class="t-label-l">${t('حلّك', 'Your working')}</span><span class="t-label muted">${t('يُحفظ كل سطر تلقائيًا', 'Each line autosaves')}</span></div>
-        <div class="fs-hide">${line(1, `${vv('f′(x)')}${op('=')}1${op('−')}${M.frac('4', vv('(x+1)') + '<sup>2</sup>')}`)}
-        ${line(2, `${op('=')}${M.frac(vv('(x+1)') + '<sup>2</sup>' + op('−') + '4', vv('(x+1)') + '<sup>2</sup>')}`)}</div>
-        <div class="fs-show t-label muted" style="margin-bottom:6px">${t('سطران محفوظان فوق', '2 saved lines above')}</div>
+        <div class="t-label muted" style="margin-bottom:6px">${t('سطران محفوظان فوق', '2 saved lines above')}</div>
         ${line(3, `${op('=')}${M.frac(vv('(x+1−2)(x+1+2)'), vv('(x+1)') + '<sup>2</sup>')}`, true)}`,
-        { top: exTop('2:14:36'),
-          bottom: dock(`${keys()}<div class="row" style="gap:10px;margin-top:10px">${btn(t('سطر جديد', 'New line'), 'outline', 'plus')}${btn(t('التالي:', 'Next:') + ' ' + pl(2, 'b', 'inh'), 'primary grow')}</div>`) }),
+        { top: exTop('2:14:36') + `<div style="padding:0 20px 8px;background:var(--surface)">${partChips(['d', 'd', 'c', '', ''])}</div>`, contentStyle: 'display:flex;flex-direction:column;justify-content:flex-end',
+          bottom: examPad(`${btn(t('التالي:', 'Next:') + ' ' + pl(2, 'b', 'inh'), 'primary grow')}`) }),
 
       'ten-left': () => frame(`
-        ${partChips(['d', 'd', 'd', 'w', 'c'])}
-        <div class="fs-show row t-label-l" style="gap:8px;min-height:48px;padding:6px 12px;border-radius:14px;margin-bottom:8px;background:var(--secondaryContainer);color:var(--onSecondaryContainer)">${ico('clock', 20)}<span class="grow">${t('بقيت 10 دقائق', '10 min left')} · ${pl(2, 'b')} ${t('فارغ', 'empty')}</span></div>
-        <div class="card fs-hide" style="background:var(--secondaryContainer);color:var(--onSecondaryContainer);padding:12px 14px;margin-bottom:10px">
-          <div class="row" style="gap:10px">${ico('clock', 22)}<span class="t-label-l grow">${t('بقيت 10 دقائق', '10 minutes left')}</span><span class="row" style="gap:4px;height:40px;padding:0 12px;border-radius:20px;background:var(--surface);font-weight:600;font-size:var(--s13)">${t('انتقل إلى', 'Go to')} ${pl(2, 'b', 'inh')}</span></div>
-          <div class="t-label" style="margin-top:6px;line-height:1.5;opacity:.9">${t('الجزء', 'Part')} ${pl(2, 'b')} ${t('ما زال فارغًا. الحل الجزئي يأخذ درجاته، فاكتب ما تعرفه.', 'is still empty. Partial work earns marks, so write what you know.')}</div>
-        </div>
-        <div class="fs-hide">${stem(true)}</div>
-        <div class="fs-show row" style="gap:8px;flex-wrap:wrap"><span class="chip" style="min-height:48px">${ico('file', 18)}${t('نص المسألة', 'Problem text')}${ico('chevL', 16).replace('<svg', '<svg style="transform:rotate(-90deg)"')}</span><span class="chip" style="min-height:48px">${pl(3, '')}${t('نص الجزء', 'Part text')}${ico('chevL', 16).replace('<svg', '<svg style="transform:rotate(-90deg)"')}</span></div>
+        <div class="row fs-hide" style="gap:8px;flex-wrap:wrap"><span class="chip" style="min-height:48px">${ico('file', 18)}${t('نص المسألة', 'Problem text')}${ico('chevL', 16).replace('<svg', '<svg style="transform:rotate(-90deg)"')}</span></div>
         <div class="fs-hide">${partHead(3, '', `${t('اكتب معادلة المماس', 'Write the equation of the tangent')} ${M.m(vv('T'))} ${t('للخط', 'to')} ${M.m(vv('C'))} ${t('في النقطة التي فاصلتها', 'at the point with abscissa')} ${M.m('0')}.`)}</div>
         <div class="row between" style="margin:14px 0 8px"><span class="t-label-l">${t('حلّك', 'Your working')}</span><span class="t-label muted">${t('يُحفظ كل سطر تلقائيًا', 'Each line autosaves')}</span></div>
-        <div class="fs-hide">${line(1, `${vv('f(0)')}${op('=')}3`)}
-        ${line(2, `${vv('f′(0)')}${op('=')}−3`)}</div>
-        <div class="fs-show t-label muted" style="margin-bottom:6px">${t('سطران محفوظان فوق', '2 saved lines above')}</div>
+        <div class="t-label muted" style="margin-bottom:6px">${t('سطران محفوظان فوق', '2 saved lines above')}</div>
         ${line(3, `${vv('y')}${op('=')}${vv('f′(0)')}${vv('(x−0)')}${op('+')}${vv('f(0)')}`)}
         ${line(4, `${vv('y')}${op('=')}−3${vv('x')}`, true)}`,
-        { top: exTop('0:09:52', true),
-          bottom: dock(`${keys()}<div class="row" style="gap:10px;margin-top:10px">${btn(t('سطر جديد', 'New line'), 'outline', 'plus')}${btn(t('راجع وسلّم', 'Review & submit'), 'primary grow')}</div>`) }),
+        { top: exTop('0:09:52', true) + `<div style="padding:0 20px 8px;background:var(--surface)">${partChips(['d', 'd', 'd', 'w', 'c'])}<div class="row t-label-l" style="gap:8px;min-height:48px;padding:6px 12px;border-radius:14px;margin:8px 0 0;background:var(--secondaryContainer);color:var(--onSecondaryContainer)">${ico('clock', 20)}<span class="grow">${t('بقيت 10 دقائق', '10 min left')} · ${pl(2, 'b')} ${t('فارغ', 'empty')}</span></div></div>`, contentStyle: 'display:flex;flex-direction:column;justify-content:flex-end',
+          bottom: examPad(`${btn(t('راجع وسلّم', 'Review & submit'), 'primary grow')}`) }),
     },
   });
 

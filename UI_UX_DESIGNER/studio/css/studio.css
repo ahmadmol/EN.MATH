@@ -226,3 +226,11 @@ body.fs-large .fs-1col { grid-template-columns: 1fr !important; }
 /* Dark: a dialog must separate from the page behind it (a deeper scrim, a raised surface) */
 body.theme-dark .scrim { background: rgba(0, 0, 0, .66); }
 body.theme-dark .dialog { background: var(--surfaceContainerHigh); box-shadow: 0 0 0 1px var(--outlineVariant); }
+
+/* content anchored to the bottom (writing above a keypad): children keep their height, the top scrolls away */
+.content[style*="flex-end"] > * { flex-shrink: 0; }
+
+/* Me hub tabs (L1-29) */
+.me-seg.segmented { height: 48px; border-radius: 24px; margin: 2px 16px 10px; box-shadow: inset 0 0 0 1.5px var(--outline); }
+.me-seg > span { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 6px; text-align: center; line-height: 1.2; }
+.me-seg > span svg { width: 18px; height: 18px; flex: none; }

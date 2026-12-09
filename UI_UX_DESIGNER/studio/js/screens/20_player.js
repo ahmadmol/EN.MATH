@@ -49,7 +49,7 @@
           </div>
         </div>
         <div class="t-label muted" style="text-align:center;margin-top:14px">${t('اكتب البسط ثم المقام. الكسر يُحفظ كما تكتبه.', 'Numerator, then denominator. Saved exactly as typed.')}</div>`,
-        { top: pTop(3), flush: false, bottom: K.mathPad() }),
+        { top: pTop(3), flush: false, bottom: K.mathKb('num', { tabs: ['num'], enter: t('تحقّق', 'Check') }) }),
       'number-line': () => {
         const W = 330, x0 = 16, x1 = W - 16, pos = (v) => x0 + (x1 - x0) * v;
         const ticks = Array.from({ length: 7 }, (_, i) => `<line x1="${pos(i / 6)}" y1="${i % 6 ? 48 : 42}" x2="${pos(i / 6)}" y2="${i % 6 ? 64 : 70}" stroke="var(--onSurfaceVariant)" stroke-width="2"/>`).join('');

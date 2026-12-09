@@ -93,15 +93,17 @@
   const companion = (name = 'lama', pose = '', h = 140, style = '') => `<img class="comp" src="assets/companions/companion_${name}${pose ? '_' + pose : ''}.png" style="height:${h}px;${style}" alt="">`;
   const compName = (n) => t(COMP[n][0], COMP[n][1]);
 
-  /* L1-27: one player keypad. The core grid never moves (digits, fraction, minus, arrows, backspace,
-     decimal point, Check); only the context key changes. Extra actions (e.g. "Not sure") sit above it. */
-  const mathPad = ({ ctx = '√', action = t('تحقّق', 'Check'), above = '' } = {}) => `${above}<div class="keypad" style="direction:ltr">
-    ${['7', '8', '9'].map((k) => `<span class="k">${k}</span>`).join('')}<span class="k fn">${M.m(M.frac('▫', '▫'))}</span><span class="k fn" aria-label="${t('حذف', 'Delete')}">${ico('backspace', 22)}</span>
-    ${['4', '5', '6'].map((k) => `<span class="k">${k}</span>`).join('')}<span class="k fn">−</span><span class="k fn" aria-label="${t('يسار', 'Left')}">${ico('chevL', 20)}</span>
-    ${['1', '2', '3'].map((k) => `<span class="k">${k}</span>`).join('')}<span class="k fn">${ctx}</span><span class="k fn" aria-label="${t('يمين', 'Right')}">${ico('chevR', 20)}</span>
-    <span class="k wide">0</span><span class="k">.</span><span class="k eq wide" style="font:600 var(--s16) var(--font-text)">${action}</span>
-  </div>`;
-  window.K = { P, AR, t, register, mathPad, SCREENS, ico, icoFill, M, frame, topbar, btn, pill, chip, progress, listrow, ring, navbar, companion, compName, statusbar };
+  /* L1-29: the Me tab has ONE root: this header and its three tabs (Progress · Plan · Badges).
+     The name opens the profile (SCR-PRF-01, a pushed screen with Back); the gear opens settings. */
+  const meTop = (tab, { stageLabel = t('الصف التاسع', 'Grade 9'), who = 'lama', name = t('نور', 'Nour') } = {}) => `
+    <div class="row" style="gap:12px;padding:6px 16px 6px">
+      <span class="row grow" style="gap:12px;min-height:48px" role="button" aria-label="${t('افتح ملفي', 'Open my profile')}">
+        <span style="width:44px;height:44px;border-radius:22px;background:var(--primaryContainer);overflow:hidden;display:block;flex:none">${companion(who, '', 88, 'margin:-4px auto 0;width:66px;object-fit:cover;object-position:top')}</span>
+        <span class="grow"><span class="t-label muted" style="display:block">${stageLabel}</span><span class="row t-title" style="gap:4px;font-family:var(--font-display)">${name}<span style="color:var(--onSurfaceVariant);display:flex">${ico(AR ? 'chevL' : 'chevR', 18)}</span></span></span></span>
+      <span class="iconbtn tonal" aria-label="${t('الإعدادات', 'Settings')}">${ico('gear', 22)}</span>
+    </div>
+    <div class="segmented me-seg" role="tablist">${[['prog', 'chart', t('التقدّم', 'Progress')], ['plan', 'flag', t('الخطة', 'Plan')], ['ach', 'trophy', t('الإنجازات', 'Badges')]].map(([kk, i, l]) => `<span class="${kk === tab ? 'on' : ''}" role="tab">${kk === tab ? `<span class="fs-hide" style="display:flex">${ico(i, 18)}</span>` : ''}${l}</span>`).join('')}</div>`;
+  window.K = { P, AR, t, register, meTop, SCREENS, ico, icoFill, M, frame, topbar, btn, pill, chip, progress, listrow, ring, navbar, companion, compName, statusbar };
 
   /* ---------- boot ---------- */
   window.addEventListener('DOMContentLoaded', () => {
