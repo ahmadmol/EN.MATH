@@ -9,7 +9,7 @@ import org.junit.Test
  * Phase 9 Verification Suite: Student Learning Journey Redesign.
  * Covers all 17 required verification items on JVM runtime without emulator or ADB.
  */
-class Grade9Phase9JourneyTest {
+class Grade9SubjectSelectionJourneyTest {
 
     private val good = listOf(
         "2",

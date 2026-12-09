@@ -33,7 +33,7 @@ import org.robolectric.annotation.LooperMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "ar-rSY-w360dp-h800dp")
 @LooperMode(LooperMode.Mode.PAUSED)
-class StudentPolishHostTest {
+class BacStudyAndFailureStateHostTest {
     @get:Rule val ui = createAndroidComposeRule<ComponentActivity>()
     private lateinit var repo: LocalDemoRepository
     private lateinit var nav: NavHostController

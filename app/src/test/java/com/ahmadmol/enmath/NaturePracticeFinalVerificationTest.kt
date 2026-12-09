@@ -116,16 +116,10 @@ class NaturePracticeFinalVerificationTest {
         }
     }
 
-    @Test fun draftAssetsStayVariantOnlyAndReleaseNavigationHasBothGuards() {
+    /** Release guards and the back stack are exercised at runtime in NaturePracticeHostRuntimeTest. */
+    @Test fun draftPracticeAssetsShipOnlyInDebugAndQaVariants() {
         assertFalse(File("src/main/assets/content/g9/nature_numbers_pilot.json").exists())
         assertEquals(File("src/debug/assets/content/g9/nature_numbers_pilot.json").readText(),
             File("src/w1Qa/assets/content/g9/nature_numbers_pilot.json").readText())
-        val graph = File("src/main/java/com/ahmadmol/enmath/core/navigation/ProductGraphs.kt").readText()
-        val practice = graph.substringAfter("composable(NaturePracticeGrader.ROUTE)").substringBefore("composable(\"g9/nature-result")
-        val result = graph.substringAfter("composable(\"g9/nature-result").substringBefore("composable(\"g9/practice")
-        assertTrue(practice.contains("if (!debuggable"))
-        assertTrue(result.contains("if (!debuggable"))
-        assertTrue(graph.contains("popUpTo(NaturePracticeGrader.ROUTE) { inclusive = true }"))
-        assertTrue(graph.contains("popUpTo(Routes.Home) { inclusive = false }"))
     }
 }

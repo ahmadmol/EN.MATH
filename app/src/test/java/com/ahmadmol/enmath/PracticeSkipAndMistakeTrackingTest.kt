@@ -7,7 +7,7 @@ import kotlinx.coroutines.*
 import org.junit.Assert.*
 import org.junit.Test
 
-class Grade9Phase6RegressionTest {
+class PracticeSkipAndMistakeTrackingTest {
     private fun attempt(id:String, answers:Map<String,String>) = G9SavedAttempt(Attempt(
         Grade9Pilot.practiceId,answers,Grade9Pilot.questions.count { Grade9Pilot.correct(it,answers[it.id].orEmpty()) },
         4,1,1,Grade9Pilot.revision,StudyStage.G9,id))

@@ -10,7 +10,6 @@ import com.ahmadmol.enmath.features.practice.QuizViewModel
 import com.ahmadmol.enmath.features.solver.*
 import org.junit.Assert.*
 import org.junit.Test
-import java.io.File
 import kotlin.math.PI
 
 class StudentVideoRegressionTest {
@@ -229,24 +228,5 @@ class StudentVideoRegressionTest {
             other.copy(user = User("Teacher", "second@example.test", AccountType.Teacher)).activeStudentId)
     }
 
-    @Test fun historyDetailReturnAndTabRestorationKeepExistingNavigationWiring() {
-        // Source contract only: actual NavController back-stack execution requires user/device QA.
-        val graph = source("core/navigation/ProductGraphs.kt")
-        val history = graph.substringAfter("composable(\"solver/history\")").substringBefore("composable(\"explore\")")
-        assertTrue(history.contains("onBack = { nav.popBackStack() }"))
-        assertTrue(history.contains("::openHistory"))
-        assertTrue(graph.contains("item.topicId == \"graph\""))
-        assertTrue(graph.contains("route(\"solver/solution/\$id\")"))
-        val chrome = source("core/navigation/ENMathApp.kt")
-        assertTrue(chrome.contains("visibleEntries.filterNot { it.destination is androidx.navigation.NavGraph }"))
-        assertTrue(chrome.contains("saveState = true"))
-        assertTrue(chrome.contains("launchSingleTop = true"))
-        assertTrue(chrome.contains("restoreState = restoreStudentTabState("))
-        assertTrue(chrome.contains("RefTopBar(topTitle, { nav.popBackStack() }"))
-    }
-
-    private fun source(path: String): String {
-        val relative = "src/main/java/com/ahmadmol/enmath/$path"
-        return listOf(File(relative), File("app/$relative")).first { it.exists() }.readText()
-    }
+    // History back, item routing and tab restoration: StudentNavigationHostTest (runtime, replaces a source-text check).
 }

@@ -22,7 +22,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /** Pure memory UI fixtures. Host QA compiles these; it does not run an emulator or access user data. */
-class Grade9Phase3AccessibilityTest {
+class MathInputAccessibilityTest {
     @get:Rule val ui = createComposeRule()
     private fun fixtureState(id: String = "00000000-0000-0000-0000-000000000001") = LearningState(
         user = User("FIXTURE", "", AccountType.Guest, id, StudyStage.G9), completed = emptySet(), product = ProductState())

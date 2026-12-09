@@ -21,7 +21,7 @@ import org.junit.Test
 import org.junit.rules.ExternalResource
 
 /** Dedicated emulator only. Never seed or clear the user's physical phone. */
-class StudentHomeV2Test {
+class StudentHomeResponsiveLayoutTest {
     private val args = InstrumentationRegistry.getArguments()
     private var theme = if (args.getString("theme") == "Dark") ThemeMode.Dark else ThemeMode.Light
     private var language =

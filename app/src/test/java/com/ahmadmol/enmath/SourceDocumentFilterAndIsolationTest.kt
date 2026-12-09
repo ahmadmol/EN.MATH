@@ -7,7 +7,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.io.IOException
 
-class Grade9Phase5RegressionTest {
+class SourceDocumentFilterAndIsolationTest {
     private val pdf = StudentFile("same", "content://test/document/1", "ملخص الجبر.pdf", "application/pdf", page = 3)
     @Test fun wordFilterDoesNotTreatEveryNonPdfAsWord() {
         val files = listOf(pdf, pdf.copy(id="word",mime="application/msword"),pdf.copy(id="bad",mime="text/plain"))

@@ -37,3 +37,25 @@ Each new module has a test of its own: `DemoRolePolicyTest`, `G9AnswerPolicyTest
   Each now holds a local `val` or a `requireNotNull` that sits inside the existing null check. The logic is unchanged.
 - **Compose runtime:** `enmath.compose` now adds `androidx.compose.runtime`. Without it, the Compose compiler fails on library modules that have no Compose dependency yet.
 - **Fixture loading:** `:app` tests take the fixtures through `testImplementation(project(":core:testing"))`. They are still loaded from the classpath under `fixtures/legacy-v1`, so the characterization tests are unchanged. `.gitattributes` keeps `-text` on the new path.
+
+## Test classes renamed from stage names to behaviour (no test removed)
+
+Historical docs and the past-delivery scripts in `tools/` keep the old names.
+
+| Old | New |
+|---|---|
+| `Grade9Phase10LearningUnitTest` | `Grade9NatureLessonLearningTest` |
+| `Grade9Phase3RegressionTest` | `PracticeAutosaveAndResumeTest` |
+| `Grade9Phase5RegressionTest` | `SourceDocumentFilterAndIsolationTest` |
+| `Grade9Phase6RegressionTest` | `PracticeSkipAndMistakeTrackingTest` |
+| `Grade9Phase7RegressionTest` | `StudyGoalPinningTest` |
+| `Grade9Phase9JourneyTest` | `Grade9SubjectSelectionJourneyTest` |
+| `Phase1ArchitectureFixesTest` | `ActiveStudentIdentityTest` |
+| `S00UrgentFixesTest` | `JankProbeAndTitleRepairTest` |
+| `StudentFirstFixBatchTest` | `AssignmentTabAndWeeklyGemsRulesTest` |
+| `StudentPolishRegressionTest` | `MathInputAndStorageFailureTest` |
+| `StudentPolishHostTest` | `BacStudyAndFailureStateHostTest` |
+| `Grade9Phase3AccessibilityTest` | `MathInputAccessibilityTest` |
+| `StudentHomeV2Test` | `StudentHomeResponsiveLayoutTest` |
+
+The source-text checks were replaced: `StudentNavigationHostTest` covers history back, item routing and tab restoration, and `NaturePracticeHostRuntimeTest` covers the practice back stack. Both run on the real graph.

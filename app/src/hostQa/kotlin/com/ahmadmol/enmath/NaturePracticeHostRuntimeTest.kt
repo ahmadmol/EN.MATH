@@ -141,8 +141,10 @@ class NaturePracticeHostRuntimeTest {
         }
         ui.waitUntil(10000) { snapshot().attempts.size == 1 }
         awaitTag("screen-g9-nature-result").assertExists()
+        ui.runOnIdle { assertTrue("practice leaves the back stack once the result shows", runCatching { nav.getBackStackEntry(NaturePracticeGrader.ROUTE) }.isFailure) }
         clickText("العودة إلى المسار الدراسي")
         ui.onNodeWithTag("screen-home").assertExists()
+        ui.runOnIdle { assertNull("the path return lands on Home with nothing above it", nav.previousBackStackEntry) }
         val after = ui.onNodeWithTag(station).fetchSemanticsNode().boundsInRoot
         assertEquals(before.top, after.top, 1f)
         assertEquals(before.bottom, after.bottom, 1f)

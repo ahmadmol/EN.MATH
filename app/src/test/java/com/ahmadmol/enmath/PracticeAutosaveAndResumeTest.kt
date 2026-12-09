@@ -11,7 +11,7 @@ import org.junit.Test
 import java.io.FileNotFoundException
 import java.io.IOException
 
-class Grade9Phase3RegressionTest {
+class PracticeAutosaveAndResumeTest {
     private val jobs = mutableListOf<CoroutineScope>()
     private val gates = mutableListOf<CompletableDeferred<Unit>>()
     private fun model(): Grade9PracticeViewModel {

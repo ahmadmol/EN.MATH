@@ -9,7 +9,7 @@ import org.junit.Test
 import java.util.Locale
 import androidx.compose.ui.graphics.luminance
 
-class StudentPolishRegressionTest {
+class MathInputAndStorageFailureTest {
     private class Stores {
         val files = mutableMapOf<String, FixturePreferences>()
         fun repo() = LocalDemoRepository(false) { files.getOrPut(it) { FixturePreferences() }.prefs }

@@ -52,7 +52,7 @@ class TestLearningRepository(initialState: LearningState = LearningState(user = 
     }
 }
 
-class StudentFirstFixBatchTest {
+class AssignmentTabAndWeeklyGemsRulesTest {
 
     @Test
     fun assignmentSubmissionReturnsExplicitResultAndSavesOnlyOnSuccess() {

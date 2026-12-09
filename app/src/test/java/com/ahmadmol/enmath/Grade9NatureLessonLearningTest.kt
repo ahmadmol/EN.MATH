@@ -17,7 +17,7 @@ import org.junit.Test
  * 5. Practice integration, hints, corrections, and results navigation.
  * 6. Progress persistence, free re-practice, and offline student isolation without duplicated gems.
  */
-class Grade9Phase10LearningUnitTest {
+class Grade9NatureLessonLearningTest {
 
     private val goodResponses = listOf(
         "2",

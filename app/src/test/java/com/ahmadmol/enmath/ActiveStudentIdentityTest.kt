@@ -10,7 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 
-class Phase1ArchitectureFixesTest {
+class ActiveStudentIdentityTest {
 
     @Test
     fun activeStudentIdIsDerivedFromUserIdentity() {

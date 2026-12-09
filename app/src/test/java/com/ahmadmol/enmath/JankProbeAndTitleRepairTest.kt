@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** S00 urgent fixes: no exported QA receiver in the shipped package, and readable Arabic activity titles. */
-class S00UrgentFixesTest {
+class JankProbeAndTitleRepairTest {
     @Test fun jankProbeIsNeverEnabledForTheReleasePackage() {
         assertFalse(jankProbeEnabledFor("com.ahmadmol.enmath", applicationFlags = 0))
     }

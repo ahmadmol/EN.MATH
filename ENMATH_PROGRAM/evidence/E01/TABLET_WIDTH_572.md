@@ -1,6 +1,6 @@
 # B-02 — عرض الرئيسية على اللوحي 572dp بدل 640dp: السبب الجذري
 
-**الاختبار:** `StudentPolishHostTest.bacTabletDark200KeepsReadableWidth`. يعمل على `en-w800dp-h1200dp` بمقياس خط 200%، ويتوقع أن يكون عرض `screen-home` مساويًا لـ 640dp.
+**الاختبار:** `BacStudyAndFailureStateHostTest.bacTabletDark200KeepsReadableWidth`. يعمل على `en-w800dp-h1200dp` بمقياس خط 200%، ويتوقع أن يكون عرض `screen-home` مساويًا لـ 640dp.
 
 ## السبب
 في `features/student/ModernJourneyHome.kt` تُطبَّق المعدِّلات على قائمة الرئيسية بهذا الترتيب:

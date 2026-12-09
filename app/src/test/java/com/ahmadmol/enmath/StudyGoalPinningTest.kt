@@ -9,7 +9,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.json.JSONObject
 
-class Grade9Phase7RegressionTest {
+class StudyGoalPinningTest {
     @Test fun newDestinationsAreSecondaryAndGoalIdsAreEncoded() {
         val routes=com.ahmadmol.enmath.core.navigation.Routes
         assertEquals(5,routes.grade9Tabs.size)

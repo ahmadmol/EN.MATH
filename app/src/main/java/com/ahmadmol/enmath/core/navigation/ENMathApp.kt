@@ -248,8 +248,7 @@ fun ENMathApp(providedNav: NavHostController? = null, qaRoute: String? = null) {
         val tabs = if (teacher) Routes.teacherTabs else Routes.studentTabs(state.user?.studyStage)
         val inMain = route in tabs
         val studentNavigationVisible = showStudentNavigation(
-            route, visibleEntries.filterNot { it.destination is androidx.navigation.NavGraph }
-                .map { it.destination.route }, state.user != null, state.user?.studyStage,
+            route, visibleScreenRoutes(visibleEntries), state.user != null, state.user?.studyStage,
         )
         val teacherReference =
             teacher && route != Routes.TeacherHome && route in TeacherReferenceRoutes.screens
@@ -342,16 +341,11 @@ fun ENMathApp(providedNav: NavHostController? = null, qaRoute: String? = null) {
             }
         }
         fun tab(destination: String) {
-            nav.navigate(destination) {
-                popUpTo(
-                    if (app.state.value.user?.type == AccountType.Teacher) Routes.TeacherHome
-                    else Routes.Home
-                ) {
-                    saveState = true
-                }
-                launchSingleTop = true
-                restoreState = restoreStudentTabState(app.state.value.user?.studyStage, destination, teacher)
-            }
+            nav.navigateToTab(
+                destination,
+                root = if (app.state.value.user?.type == AccountType.Teacher) Routes.TeacherHome else Routes.Home,
+                restore = restoreStudentTabState(app.state.value.user?.studyStage, destination, teacher),
+            )
         }
         fun openLesson(id: String) {
             app.openLesson(id)
