@@ -87,7 +87,7 @@
         </div>
         <div class="row fs-wrap" style="gap:8px;margin-top:16px">${[['sparkle', t('جرّب', 'Try')], ['puzzle', t('استكشف', 'Explore')], ['target', t('5 أسئلة', '5 questions')]].map(([i, l], n) => `<span class="chip" style="${n === 0 ? 'background:var(--hintContainer);color:var(--hint)' : ''}">${ico(i, 16)}${l}</span>`).join(`<span style="color:var(--onSurfaceVariant)">${ico(AR ? 'chevL' : 'chevR', 16)}</span>`)}</div>`,
         { top: pTop(0, 7, `<span class="iconbtn tonal">${ico('sound', 22)}</span>`), bottom: dock(`<div class="row fs-col" style="gap:12px">${btn(t('جرّب أولًا', 'Try first'), 'primary grow', 'sparkle')}<span class="t-label muted" style="white-space:nowrap">${t('6 دقائق · <span class="pf-ltr">+10</span>', '6 min · <span class="pf-ltr">+10</span>')} <span style="color:var(--gem)">${icoFill('gem', 14)}</span></span></div>`) }),
-      'try-first': () => frame(tryBody(), { top: pTop(1, 7, `<span class="iconbtn tonal">${ico('book', 22)}</span>`, 'var(--hint)'), bottom: keypad() }),
+      'try-first': () => frame(tryBody(), { contentStyle: 'display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:12px', top: pTop(1, 7, `<span class="iconbtn tonal">${ico('book', 22)}</span>`, 'var(--hint)'), bottom: keypad() }),
       'try-feedback': () => frame(tryBody(), {
         top: pTop(1, 7, `<span class="iconbtn tonal">${ico('book', 22)}</span>`, 'var(--hint)'),
         overlay: fbSheet('form', t('فكرة ذكية!', 'Smart move!'),

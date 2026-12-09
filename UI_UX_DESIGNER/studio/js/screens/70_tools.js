@@ -282,7 +282,7 @@
     <div class="tl-kick" style="margin-top:6px">${label}</div>
     <div class="tl-ed fs-mwrap" style="margin-top:8px"><div class="tl-edm">${mm(edm)}</div></div>
     <div class="row t-label muted" style="gap:8px;margin-top:10px;align-items:flex-start">${ic('keyboard', 18)}<span>${note}</span></div>
-    <div class="card" style="margin-top:16px;padding:14px">
+    <div class="card fs-hide" style="margin-top:16px;padding:14px">
       <div class="t-label-l">${KBINFO[tab][0]}</div>
       <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${KBINFO[tab][1].map((c) => `<span class="chip" style="background:var(--surface)">${c}</span>`).join('')}</div>
     </div>`,
@@ -416,7 +416,7 @@
         <div class="t-label muted row" style="gap:6px;margin-top:10px">${ico('info', 16)}<span>${t('لن نُظهر الحل. سنفحص كل سطر مقابل السطر الذي قبله.', "We won't show the solution. Each line is checked against the one before it.")}</span></div>`,
       { top: topbar({ title: t('تحقّق من حلّي', 'Check my solution') }), bottom: mathKb('num', { enter: t('سطر', 'Line') }) }),
       'first-wrong': () => frame(`${probCard}
-        <div class="tl-sec row between"><span>${t('خطواتك', 'Your steps')}</span><span class="t-label muted" style="font-family:var(--font-text)">${t('سطر صحيح من 3', '1 of 3 correct')}</span></div>
+        <div class="tl-sec row between"><span>${t('خطواتك', 'Your steps')}</span><span class="t-label muted" style="font-family:var(--font-text)">${t('سطر واحد صحيح من 3', '1 of 3 correct')}</span></div>
         ${lineRow(1, L1, 'ok', t('صحيح: نشرنا القوس', 'Correct: bracket expanded'))}
         ${lineRow(2, `3${x}${o('−')}2${x}${o('=')}5<span class="tl-hl">${o('−')}6</span>`, 'bad', t('أول خطوة تحتاج مراجعة', 'First step to recheck'))}
         <div class="tl-whyp" style="margin-top:8px">

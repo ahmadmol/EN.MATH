@@ -280,7 +280,7 @@
   const line = (n, html, active) => `<div class="asm-line" style="${active ? 'background:var(--primaryContainer);box-shadow:inset 0 0 0 2px var(--primary)' : 'background:var(--surfaceContainer)'}"><span class="ln">${n}</span><span style="font-size:var(--s18)">${M.m(html)}</span>${active ? '<span class="asm-caret"></span>' : ''}</div>`;
   // Two rows: structure keys, then a «123» digits layer and the operators (review: the exam keypad had no digits).
   /* the shared keypad (05_keypad.js): its action key starts a new line; moving on sits above it */
-  const examPad = (next) => K.mathKb('num', { tabs: ['num', 'fn', 'calc'], enter: t('سطر جديد', 'New line'), above: `<div class="row" style="padding:6px 16px;background:var(--surface);border-top:1px solid var(--outlineVariant)">${next.replace('primary grow', 'primary block').replace('class="btn primary', 'style="min-height:48px" class="btn primary')}</div>` });
+  const examPad = (next) => K.mathKb('num', { tabs: ['num', 'fn', 'calc'], enter: t('سطر', 'Line'), above: `<div class="row" style="padding:6px 16px;background:var(--surface);border-top:1px solid var(--outlineVariant)">${next.replace('primary grow', 'primary block').replace('class="btn primary', 'style="min-height:48px" class="btn primary')}</div>` });
   const partHead = (n, l, text) => `<div class="row" style="gap:10px;align-items:flex-start;margin-top:14px">${pl(n, l)}<div class="grow t-body-l" style="font-size:var(--s16)">${text}</div><span class="asm-mk">${t('20 درجة', '20 marks')}</span></div>`;
 
   register('SCR-ASM-07', {
@@ -321,7 +321,7 @@
         <div class="row between" style="margin:14px 0 8px"><span class="t-label-l">${t('حلّك', 'Your working')}</span><span class="t-label muted">${t('يُحفظ كل سطر تلقائيًا', 'Each line autosaves')}</span></div>
         <div class="t-label muted" style="margin-bottom:6px">${t('سطران محفوظان فوق', '2 saved lines above')}</div>
         ${line(3, `${op('=')}${M.frac(vv('(x+1−2)(x+1+2)'), vv('(x+1)') + '<sup>2</sup>')}`, true)}`,
-        { top: exTop('2:14:36') + `<div style="padding:0 20px 8px;background:var(--surface)">${partChips(['d', 'd', 'c', '', ''])}</div>`, contentStyle: 'display:flex;flex-direction:column;justify-content:flex-end',
+        { top: exTop('2:14:36') + `<div style="padding:0 20px 8px;background:var(--surface);box-shadow:0 1px 0 var(--outlineVariant), 0 6px 8px -6px rgba(0,0,0,.18);position:relative;z-index:1">${partChips(['d', 'd', 'c', '', ''])}</div>`, contentStyle: 'display:flex;flex-direction:column;justify-content:flex-end',
           bottom: examPad(`${btn(t('التالي:', 'Next:') + ' ' + pl(2, 'b', 'inh'), 'primary grow')}`) }),
 
       'ten-left': () => frame(`
@@ -331,7 +331,7 @@
         <div class="t-label muted" style="margin-bottom:6px">${t('سطران محفوظان فوق', '2 saved lines above')}</div>
         ${line(3, `${vv('y')}${op('=')}${vv('f′(0)')}${vv('(x−0)')}${op('+')}${vv('f(0)')}`)}
         ${line(4, `${vv('y')}${op('=')}−3${vv('x')}`, true)}`,
-        { top: exTop('0:09:52', true) + `<div style="padding:0 20px 8px;background:var(--surface)">${partChips(['d', 'd', 'd', 'w', 'c'])}<div class="row t-label-l" style="gap:8px;min-height:48px;padding:6px 12px;border-radius:14px;margin:8px 0 0;background:var(--secondaryContainer);color:var(--onSecondaryContainer)">${ico('clock', 20)}<span class="grow">${t('بقيت 10 دقائق', '10 min left')} · ${pl(2, 'b')} ${t('فارغ', 'empty')}</span></div></div>`, contentStyle: 'display:flex;flex-direction:column;justify-content:flex-end',
+        { top: exTop('0:09:52', true) + `<div style="padding:0 20px 8px;background:var(--surface);box-shadow:0 1px 0 var(--outlineVariant), 0 6px 8px -6px rgba(0,0,0,.18);position:relative;z-index:1">${partChips(['d', 'd', 'd', 'w', 'c'])}<div class="row t-label-l" style="gap:8px;min-height:48px;padding:6px 12px;border-radius:14px;margin:8px 0 0;background:var(--secondaryContainer);color:var(--onSecondaryContainer)">${ico('clock', 20)}<span class="grow">${t('بقيت 10 دقائق', '10 min left')} · ${pl(2, 'b')} ${t('فارغ', 'empty')}</span></div></div>`, contentStyle: 'display:flex;flex-direction:column;justify-content:flex-end',
           bottom: examPad(`${btn(t('راجع وسلّم', 'Review & submit'), 'primary grow')}`) }),
     },
   });

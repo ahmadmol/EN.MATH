@@ -39,7 +39,7 @@
   const TABS = [['num', '123', 'أعداد', 'Numbers'], ['fn', `${I('f')}(${x})`, 'توابع', 'Functions'], ['rel', `${x} ≤`, 'علاقات', 'Relations'], ['calc', 'lim', 'تحليل', 'Calculus']];
   const mathKb = (tab = 'num', { enter = t('حلّ', 'Solve'), enterDim = false, press = '', tabs = ['num', 'fn', 'rel', 'calc'], above = '' } = {}) => {
     const rows = KB[tab];
-    const util = [`<span class="tl-k ut" aria-label="${t('حذف', 'Delete')}">${ico('backspace', 22)}</span>`, `<span class="tl-k ut">${ico('chevL', 22)}</span>`, `<span class="tl-k ut">${ico('chevR', 22)}</span>`,
+    const util = [`<span class="tl-k ut" aria-label="${t('حذف', 'Delete')}">${ico('backspace', 22)}</span>`, `<span class="tl-k ut" aria-label="${t('حرّك المؤشر يسارًا', 'Cursor left')}"><span style="display:inline-flex;align-items:center;gap:1px">${ico('chevL', 20)}<i style="width:2px;height:20px;background:currentColor;border-radius:1px"></i></span></span>`, `<span class="tl-k ut" aria-label="${t('حرّك المؤشر يمينًا', 'Cursor right')}"><span style="display:inline-flex;align-items:center;gap:1px"><i style="width:2px;height:20px;background:currentColor;border-radius:1px"></i>${ico('chevR', 20)}</span></span>`,
       `<span class="tl-k eq txt h2 ${enterDim ? 'dim' : ''}">${ico('check', 22)}<span>${enter}</span></span>`];
     /* tinted = structure/function keys (this tab's own rows, the template column of 123); plain = digits and shared rows */
     const isFn = (i, j) => (tab === 'num' ? j === 4 && i < 4 : i < 3);
@@ -48,7 +48,7 @@
     rows.forEach((r, i) => { grid += r.map((c, j) => cell(c, i, j)).join('') + (i < 4 ? util[i] : ''); });
     const shown = TABS.filter(([k]) => tabs.includes(k));
     return `${above}<div class="tl-kp">
-      ${shown.length > 1 ? `<div class="tl-kbtabs">${shown.map(([k, g, a, e]) => `<span class="${k === tab ? 'on' : ''}"><span class="gl">${g}</span><span class="fs-hide">${t(a, e)}</span></span>`).join('')}</div>` : ''}
+      ${shown.length > 1 ? `<div class="tl-kbtabs" style="direction:${K.AR ? 'rtl' : 'ltr'}">${shown.map(([k, g, a, e]) => `<span class="${k === tab ? 'on' : ''}"><span class="gl" dir="ltr" style="unicode-bidi:isolate">${g}</span>${shown.length > 3 ? '' : `<span class="fs-hide">${t(a, e)}</span>`}</span>`).join('')}</div>` : ''}
       <div class="tl-kgrid" style="grid-template-columns:repeat(5,1fr) 1.12fr">${grid}</div></div>`;
   };
   K.mathKb = mathKb;
