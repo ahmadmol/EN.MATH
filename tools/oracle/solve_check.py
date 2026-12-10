@@ -54,13 +54,32 @@ def domain(e, v):
     return continuous_domain(e, v, sp.S.Reals)
 
 
+def written_forbidden(text, v):
+    """Zeros of the denominators as written: SymPy cancels (x - 1)/(x - 1) to 1 while parsing, the forbidden value stays."""
+    s = text.replace('≤', '<=').replace('≥', '>=').replace('≠', '!=')
+    for op in ['<=', '>=', '!=', '<', '>', '=']:
+        s = s.replace(op, '|')
+    out = sp.S.EmptySet
+    for side in s.split('|'):
+        try:
+            e = parse_expr(to_sympy_text(side), local_dict=LOCALS, transformations=TRANSFORMS, evaluate=False)
+        except Exception:
+            continue
+        for node in sp.preorder_traversal(e):
+            if isinstance(node, sp.Pow) and node.exp.is_number and node.exp.is_negative and node.base.has(v):
+                zeros = sp.solveset(node.base, v, sp.S.Reals)
+                if isinstance(zeros, sp.FiniteSet):
+                    out = sp.Union(out, zeros)
+    return out
+
+
 def solve_one(text):
     l, op, r = relation(text)
     syms = sorted(l.free_symbols | r.free_symbols, key=lambda v: v.name)
     if len(syms) > 1:
         raise ValueError('one unknown expected')
     v = syms[0] if syms else X  # `0x = 5`: SymPy has already removed x
-    dom = sp.Intersection(domain(l, v), domain(r, v))
+    dom = sp.Complement(sp.Intersection(domain(l, v), domain(r, v)), written_forbidden(text, v))
     if op in ('=', '!='):
         if sp.simplify(l - r) == 0:
             eq = dom

@@ -140,6 +140,13 @@ object SignTables {
             }
         }
         if (rows.size == 1 && constant.isOne && factors.size == 1 && factors[0].exponent == 1 && !factors[0].denominator) rows.clear()
+        // A single power (x − 1)²: the row of the factor x − 1, then the square in the last row, not the same row twice
+        // (review round 2, mn-24).
+        if (rows.size == 1 && constant.isOne && factors.size == 1 && factors[0].exponent > 1 && !factors[0].denominator) {
+            val base = factors[0].base
+            val signs = tests.map { x -> if (signAt(base, x) > 0) Sign.PLUS else Sign.MINUS }
+            rows[0] = SignRow(base, 1, false, signs, rows[0].marks)
+        }
         val num = factors.filter { !it.denominator }.map { it.base to it.exponent }
         val den = factors.filter { it.denominator }.map { it.base to it.exponent }
         val top = X.product(constant, num)
@@ -289,6 +296,8 @@ internal object Inequalities {
         val factors = if (t.rows.isEmpty()) listOf(t.result) else t.rows.filter { it.factor.variables().isNotEmpty() }
         for (row in factors) {
             val f = row.factor
+            // A factor that is the unknown itself needs no step (`x = 0 → x = 0`, review round 2, mn-24).
+            if (f == x && !row.denominator) continue
             val q = X.poly(f, v) ?: continue
             val den = row.denominator
             val eq = Relation(f, RelOp.EQ, Expr.ZERO)
@@ -318,9 +327,13 @@ internal object Inequalities {
                         *Fmt.listArgs("roots", roots.map { Fmt.t(it) })
                     )
                     val kind = if (den) "inequality.forbidden" else "inequality.root"
+                    // ax² + c has two terms: x² = −c/a, not the discriminant of a trinomial (review round 2, mn-02).
+                    val binomial = if (b.isZero) "_binomial" else ""
+                    val k = -c / a
+                    val more = arrayOf("k" to Fmt.t(k), "r" to (roots.lastOrNull()?.let { Fmt.t(it) } ?: ""))
                     when (roots.size) {
                         2 -> w.add(
-                            "${kind}s_quadratic",
+                            if (binomial.isEmpty()) "${kind}s_quadratic" else "${kind}s$binomial",
                             eq,
                             Statement.AnyOf(
                                 roots.map {
@@ -328,16 +341,18 @@ internal object Inequalities {
                                 }
                             ),
                             Transform.ZeroProduct,
-                            *args
+                            *args,
+                            *more
                         )
                         1 -> w.add(
-                            "${kind}_double",
+                            "${kind}_double$binomial",
                             eq,
                             Relation(x, RelOp.EQ, roots[0]),
                             Transform.Recompute(SolveChecks.SAME_ROOTS),
-                            *args
+                            *args,
+                            *more
                         )
-                        else -> w.within(SetRole.BRANCH) { w.conclude("inequality.no_root", eq, RealSet.Empty, v, *args) }
+                        else -> w.within(SetRole.BRANCH) { w.conclude("inequality.no_root$binomial", eq, RealSet.Empty, v, *args, *more) }
                     }
                 }
                 else -> Unit

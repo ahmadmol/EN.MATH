@@ -147,7 +147,11 @@ internal object ExpLog {
             return set
         }
         val next = Relation(atom.exp, r.op, lnOf(k))
-        w.add(if (r.op == RelOp.EQ) "exp.take_ln" else "exp.take_ln_compare", r, next, Transform.ApplyBoth("ln"), "k" to Fmt.t(k))
+        if (r.op == RelOp.EQ) {
+            takeLn(r, next, atom, k, w)
+        } else {
+            w.add("exp.take_ln_compare", r, next, Transform.ApplyBoth("ln"), "k" to Fmt.t(k))
+        }
         return PolyRelation.solve(next, v, w)
     }
 
@@ -158,7 +162,7 @@ internal object ExpLog {
         }
         val u = (atom as Expr.Pow).exp
         val next = Relation(u, RelOp.EQ, lnOf(ti))
-        w.add("exp.take_ln", item, next, Transform.ApplyBoth("ln"), "k" to Fmt.t(ti))
+        takeLn(item, next, atom, ti, w)
         return if (u == Expr.Var(v)) RealSet.Finite(listOf(next.rhs)) else Linear.solve(next, v, w, conclude = false)
     }
 
@@ -209,13 +213,41 @@ internal object ExpLog {
         return Sets.union(items.map { back(it.rhs, it) })
     }
 
-    /** ln k, written −ln n for k = 1/n as in the textbook. */
+    /**
+     * `e^u = k ⇔ u = ln k`, with the unknown's own u (not the letter u of the rule) and, when ln k simplifies
+     * (`ln 1 = 0`, `ln 4 = 2 ln 2`, `ln(1/2) = −ln 2`), that simplification on the same row (review round 2, mn-09, mn-23).
+     */
+    private fun takeLn(before: Relation, next: Relation, atom: Expr, k: Expr, w: Work) {
+        val plain = Fmt.t(Expr.Fn(Func.LN, listOf(k)))
+        val value = Fmt.t(next.rhs)
+        val args = arrayOf("k" to Fmt.t(k), "atom" to Fmt.t(atom), "u" to Fmt.t(next.lhs), "lnk" to plain, "ln" to value)
+        w.add(if (value == plain) "exp.take_ln_u" else "exp.take_ln_value", before, next, Transform.ApplyBoth("ln"), *args)
+    }
+
+    /** ln k as the textbook leaves it: −ln n for k = 1/n, m·ln b for k = bᵐ (ln 4 = 2 ln 2), 0 for k = 1. */
     private fun lnOf(k: Expr): Expr {
         val r = (k as? Expr.Num)?.value
-        if (r != null && r.num == java.math.BigInteger.ONE && r.den > java.math.BigInteger.ONE) {
-            return X.s(Simplifier.neg(Expr.Fn(Func.LN, listOf(Expr.Num(com.ahmadmol.enmath.core.math.number.Rational.of(r.den))))))
+        if (r != null && r.signum > 0 && (r.num == java.math.BigInteger.ONE || r.den == java.math.BigInteger.ONE)) {
+            val n = if (r.den == java.math.BigInteger.ONE) r.num else r.den
+            val sign = if (r.den == java.math.BigInteger.ONE) 1 else -1
+            val (b, m) = perfectPower(n)
+            val ln = Simplifier.mul(
+                Expr.num(sign * m),
+                Expr.Fn(Func.LN, listOf(Expr.Num(com.ahmadmol.enmath.core.math.number.Rational.of(b))))
+            )
+            return X.s(ln)
         }
         return X.s(Expr.Fn(Func.LN, listOf(k)))
+    }
+
+    /** n = bᵐ with the largest m (n itself and 1 when n is not a perfect power). */
+    private fun perfectPower(n: java.math.BigInteger): Pair<java.math.BigInteger, Int> {
+        if (n <= java.math.BigInteger.ONE) return n to 1
+        for (m in n.bitLength() downTo 2) {
+            val b = com.ahmadmol.enmath.core.math.number.IntegerMath.exactRoot(n, m) ?: continue
+            return b to m
+        }
+        return n to 1
     }
 
     // ---- logarithm ----
