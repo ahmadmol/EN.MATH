@@ -29,6 +29,7 @@ import java.math.RoundingMode
  */
 object StepVerifier {
     private val MC = MathContext(60, RoundingMode.HALF_EVEN)
+    private val MC_HIGH = MathContext(100, RoundingMode.HALF_EVEN)
     private val ZERO_TOL = BigDecimal("1e-35")
     private val EXTRA_POINTS = listOf(
         "0.12", "-0.37", "0.71", "-0.62", "0.43", "-0.91",
@@ -209,7 +210,8 @@ object StepVerifier {
         val d = l.subtract(rr, MC)
         val zero = d.signum() == 0 ||
             d.abs() <= ZERO_TOL.multiply(maxOf(BigDecimal.ONE, l.abs(), rr.abs())) &&
-            !genuinelyTiny(l, rr, d)
+            !genuinelyTiny(l, rr, d) &&
+            !tinyAgainstZero(r, l, rr, env)
         return when (r.op) {
             RelOp.EQ -> zero
             RelOp.NE -> !zero
@@ -237,6 +239,37 @@ object StepVerifier {
     }
 
     private val TINY = BigDecimal("1e-30")
+
+    /**
+     * A tiny side against an exact 0 is a zero only when it is rounding noise of larger terms (`3·(1/3) − 1`). A side
+     * whose own terms are tiny is a genuinely non-zero value: `e^(2x) + 3e^x` at x = −1234.5, `x⁴` at x = 10⁻⁹.
+     */
+    private fun tinyAgainstZero(r: Relation, l: BigDecimal, rr: BigDecimal, env: Map<String, BigDecimal>): Boolean {
+        val (side, value) = when {
+            rr.signum() == 0 && l.signum() != 0 -> r.lhs to l
+            l.signum() == 0 && rr.signum() != 0 -> r.rhs to rr
+            else -> return false
+        }
+        if (value.abs() >= TINY) return false
+        val scale = termScale(side, env) ?: return false
+        return value.abs() > ZERO_TOL.multiply(scale)
+    }
+
+    /** Size of the terms that make up [e]: the rounding noise of its value is relative to it. */
+    private fun termScale(e: Expr, env: Map<String, BigDecimal>): BigDecimal? = when (e) {
+        is Expr.Add -> e.terms.map { termScale(it, env) ?: return null }.maxOrNull()
+        is Expr.Mul -> e.factors.fold(BigDecimal.ONE) { acc, f -> acc.multiply(termScale(f, env) ?: return null, MC) }
+        is Expr.Pow -> {
+            val n = (e.exp as? Expr.Num)?.value?.toIntOrNull()
+            when {
+                n != null && n > 0 -> termScale(e.base, env)?.pow(n, MC)
+                e.base.variables().isEmpty() -> Evaluator.evalOrNull(e, env, MC)?.abs() // e^u, a^u: relative noise only
+                else -> Evaluator.evalOrNull(e, env, MC)?.abs()?.max(BigDecimal.ONE)
+            }
+        }
+        is Expr.Fn -> Evaluator.evalOrNull(e, env, MC)?.abs()?.max(BigDecimal.ONE)
+        else -> Evaluator.evalOrNull(e, env, MC)?.abs()
+    }
 
     private fun truth(rs: List<Relation>, any: Boolean, env: Map<String, BigDecimal>): Boolean? {
         val values = rs.map { holds(it, env) }
@@ -281,20 +314,62 @@ object StepVerifier {
                     RealSet.All -> -1
                     else -> -2
                 }
-                if (count != listedCount) return "expected $count real solution(s), listed $listedCount"
+                // A denominator in x may cancel in the canonical form ((2x + 1)x²/(3x)): its zeros are not solutions.
+                val cancelled = hasVariableDenominator(rs[0].lhs, v) || hasVariableDenominator(rs[0].rhs, v)
+                if (if (cancelled) listedCount > count else count != listedCount) {
+                    return "expected $count real solution(s), listed $listedCount"
+                }
             }
         }
         // 3. Sampling: membership agrees with the truth of the problem around every boundary and between them.
         val probes = probePoints(set, rs, v)
-        for (x in probes) {
+        for (p in probes) {
+            val x = p.x
             val env = mapOf(v to x)
             val truth = truth(rs, any, env) ?: continue
             val r = domain[v]
             if (r != null && !r.contains(x.toDouble())) continue
-            if (truth != set.contains(x)) return "set disagrees with the problem at $v = ${x.round(MathContext(8))}"
+            if (truth != set.contains(x)) {
+                // A rounded boundary such as 1/3 may sit on a pole or on the edge of a logarithm's domain, where the
+                // problem is undefined and its computed value depends on the rounding.
+                if (p.exact != null && unstable(rs, v, p.exact)) continue
+                return "set disagrees with the problem at $v = ${x.round(MathContext(8))}"
+            }
         }
         return null
     }
+
+    private fun hasVariableDenominator(e: Expr, v: String): Boolean = when (e) {
+        is Expr.Pow ->
+            (e.exp as? Expr.Num)?.value?.signum?.let { it < 0 } == true &&
+                e.base.contains(v) ||
+                hasVariableDenominator(e.base, v) ||
+                hasVariableDenominator(e.exp, v)
+        is Expr.Add -> e.terms.any { hasVariableDenominator(it, v) }
+        is Expr.Mul -> e.factors.any { hasVariableDenominator(it, v) }
+        is Expr.Fn -> e.args.any { hasVariableDenominator(it, v) }
+        else -> false
+    }
+
+    /** The problem has no stable value at the exact point [at]: undefined there, or changing with the working precision. */
+    private fun unstable(rs: List<Relation>, v: String, at: Expr): Boolean {
+        for (r in rs) {
+            val low = differenceAt(r, v, at, MC) ?: return true
+            val high = differenceAt(r, v, at, MC_HIGH) ?: return true
+            if (low.subtract(high, MC).abs() > BigDecimal("1e-20").multiply(maxOf(BigDecimal.ONE, high.abs()))) return true
+        }
+        return false
+    }
+
+    private fun differenceAt(r: Relation, v: String, at: Expr, mc: MathContext): BigDecimal? {
+        val env = mapOf(v to (Evaluator.evalOrNull(at, emptyMap(), mc) ?: return null))
+        val l = Evaluator.evalOrNull(r.lhs, env, mc) ?: return null
+        val rr = Evaluator.evalOrNull(r.rhs, env, mc) ?: return null
+        return l.subtract(rr, mc)
+    }
+
+    /** A sample point; [exact] is set for a boundary known exactly (an end of the answer or a rational root). */
+    private class Probe(val x: BigDecimal, val exact: Expr? = null)
 
     private fun polynomialOf(r: Relation, v: String): UPoly? {
         val d = Simplifier.simplify(r.difference)
@@ -302,10 +377,14 @@ object StepVerifier {
         return null
     }
 
-    private fun probePoints(set: RealSet, rs: List<Relation>, v: String): List<BigDecimal> {
+    private fun probePoints(set: RealSet, rs: List<Relation>, v: String): List<Probe> {
         val marks = sortedSetOf<BigDecimal>()
+        val exact = HashMap<BigDecimal, Expr>()
         fun add(e: Expr) {
-            Evaluator.evalOrNull(e, emptyMap(), MC)?.let { marks += it }
+            Evaluator.evalOrNull(e, emptyMap(), MC)?.let {
+                marks += it
+                exact.putIfAbsent(it, e)
+            }
         }
         when (set) {
             is RealSet.Finite -> set.values.forEach(::add)
@@ -320,19 +399,19 @@ object StepVerifier {
         }
         // Rational roots of polynomial sides give the problem's own boundaries.
         for (r in rs) {
-            polynomialOf(r, v)?.rationalRoots()?.forEach { marks += it.toBigDecimal(MC) }
+            polynomialOf(r, v)?.rationalRoots()?.forEach { add(Expr.Num(it)) }
         }
-        val out = ArrayList<BigDecimal>()
+        val out = ArrayList<Probe>()
         val eps = BigDecimal("1e-9")
         val list = marks.toList()
         for (m in list) {
-            out += m
-            out += m.add(eps)
-            out += m.subtract(eps)
+            out += Probe(m, exact[m])
+            out += Probe(m.add(eps))
+            out += Probe(m.subtract(eps))
         }
-        list.zipWithNext().forEach { (p, q) -> out += p.add(q).divide(BigDecimal(2), MC) }
+        list.zipWithNext().forEach { (p, q) -> out += Probe(p.add(q).divide(BigDecimal(2), MC)) }
         val far = listOf("-1000000", "-1234.5", "-17.25", "-2.5", "-0.31", "0", "0.37", "1.9", "3.7", "21.5", "4321.5", "1000000")
-        far.forEach { out += BigDecimal(it) }
+        far.forEach { out += Probe(BigDecimal(it)) }
         return out
     }
 

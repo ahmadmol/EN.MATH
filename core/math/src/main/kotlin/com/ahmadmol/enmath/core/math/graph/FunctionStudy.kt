@@ -281,7 +281,9 @@ object FunctionStudy {
             val signs = testPoints(lo, hi).mapNotNull(::derivativeSign).toSet()
             if (signs.isEmpty()) throw GraphUnsupported("graph.unsupported.not_verified")
             if (signs == setOf(0)) {
-                if (!Asymptotics.isZero(d1)) throw GraphUnsupported("graph.unsupported.not_verified")
+                // f′ may be an unsimplified 0 that still contains x (f = (3x − 3)/(1 − x)): isZero takes constants only.
+                val zero = if (d1.contains(v)) identicallyZero(d1) else Asymptotics.isZero(d1)
+                if (!zero) throw GraphUnsupported("graph.unsupported.not_verified")
                 return 0
             }
             val nonZero = signs - 0
