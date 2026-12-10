@@ -72,6 +72,33 @@ internal object Shown {
         return Expr.Mul(listOf(Expr.Num(c)) + rest)
     }
 
+    /**
+     * a × b as the rule writes it, each operand kept whole (`2x × x`, `x × 1/x`, `−sin(2x) × sin(x)` with the sign
+     * in front), so that the printer can show the product of the two parts; a number is folded as in [mul].
+     */
+    fun times(a: Expr, b: Expr): Expr {
+        if (a is Expr.Num || b is Expr.Num) return mul(a, b)
+        val (sa, ra) = unsigned(a)
+        val (sb, rb) = unsigned(b)
+        // A lone 1/v is kept as the fraction 1/v next to the other factor.
+        val right = if (rb is Expr.Pow && (rb.exp as? Expr.Num)?.value?.signum == -1) Expr.Mul(listOf(Expr.ONE, rb)) else rb
+        val body = Expr.Mul(listOf(ra, right))
+        return if (sa * sb < 0) Expr.Mul(listOf(Expr.MINUS_ONE, body)) else body
+    }
+
+    private fun unsigned(e: Expr): Pair<Int, Expr> {
+        val c = ((e as? Expr.Mul)?.factors?.firstOrNull() as? Expr.Num)?.value
+        if (c == null || c.signum >= 0) return 1 to e
+        return -1 to mul(listOf<Expr>(Expr.Num(-c)) + (e as Expr.Mul).factors.drop(1))
+    }
+
+    /** −b keeping a product made by [times] whole (`2x × x − (x² + 1) × 1`). */
+    fun minus(b: Expr): Expr = when {
+        b is Expr.Mul && b.factors.size == 2 && b.factors[0] == Expr.MINUS_ONE -> b.factors[1]
+        b is Expr.Mul && b.factors.none { it is Expr.Num } -> Expr.Mul(listOf(Expr.MINUS_ONE, b))
+        else -> neg(b)
+    }
+
     fun neg(e: Expr): Expr = mul(Expr.MINUS_ONE, e)
 
     fun sub(a: Expr, b: Expr): Expr = add(a, neg(b))
@@ -94,13 +121,17 @@ internal object Shown {
     }
 }
 
-/** Markers printed in steps for values that are not real numbers. They are variables only in name. */
+/**
+ * Markers printed in steps for values that are not real numbers. They are variables only in name. "No limit" is
+ * written as the words of the book («غير موجودة»), not with the symbol ∄ (the app is Arabic-first; the step row
+ * shows it in both languages, the English explanation says "has no limit").
+ */
 object LimitNotation {
     val PLUS_INFINITY = Expr.Var("+∞")
     val MINUS_INFINITY = Expr.Var("−∞")
     val ZERO_PLUS = Expr.Var("0⁺")
     val ZERO_MINUS = Expr.Var("0⁻")
-    val NO_LIMIT = Expr.Var("∄")
+    val NO_LIMIT = Expr.Var("غير موجودة")
     internal val ALL = setOf(PLUS_INFINITY.name, MINUS_INFINITY.name, ZERO_PLUS.name, ZERO_MINUS.name, NO_LIMIT.name)
 }
 

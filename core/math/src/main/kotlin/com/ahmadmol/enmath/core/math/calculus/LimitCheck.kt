@@ -10,7 +10,7 @@ import java.math.RoundingMode
 /**
  * Numerical checker of `Recompute("limit;v;point;side")` steps (point: a number in ASCII, `+oo` or `-oo`; side:
  * `both`, `left`, `right`, or `seq` for a sequence). `before` is the function; `after` is the claimed value — a
- * number, one of the [LimitNotation] markers (+∞, −∞, 0⁺, 0⁻, ∄) — or another function of v, meaning that both
+ * number, one of the [LimitNotation] markers (+∞, −∞, 0⁺, 0⁻, «غير موجودة») — or another function of v, meaning that both
  * functions have the same limit.
  *
  * The function is evaluated at 160 significant digits at points approaching the limit: a ± 10⁻ᵏ for
