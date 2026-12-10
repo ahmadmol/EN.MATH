@@ -1,0 +1,43 @@
+# input	ar	en
+x² + 3x − 1	x تربيع زائد ثلاثة x ناقص واحد	x squared plus three x minus one
+x³ − 2x + 5	x تكعيب ناقص اثنان x زائد خمسة	x cubed minus two x plus five
+−x²	سالب x تربيع	negative x squared
+(x + 1)²	نفتح قوسًا x زائد واحد نغلق القوس تربيع	open bracket x plus one close bracket squared
+x^n	x أس n	x to the power n
+2^(x+1)	اثنان أس x زائد واحد	two to the power x plus one
+e^x	e أس x	e to the power x
+(x + 1)/(x − 1)	الكسر x زائد واحد على x ناقص واحد	the fraction x plus one over x minus one
+1/2	الكسر واحد على اثنان	the fraction one over two
+3/4 x	الكسر ثلاثة على أربعة، x	the fraction three over four, x
+√x	الجذر التربيعي لـ x	the square root of x
+√(x + 1)	الجذر التربيعي لـ x زائد واحد	the square root of x plus one
+∛8	الجذر التكعيبي لـ ثمانية	the cube root of eight
+√2/2	الكسر الجذر التربيعي لـ اثنان على اثنان	the fraction the square root of two over two
+2√3	اثنان ضرب الجذر التربيعي لـ ثلاثة	two times the square root of three
+sin x	جيب x	sine of x
+cos(2x)	جيب تمام اثنان x	cosine of two x
+tan x	ظل x	tangent of x
+sin²x	مربع جيب x	sine of x, squared
+ln x	اللوغاريتم النيبيري لـ x	natural log of x
+ln(x + 1)	اللوغاريتم النيبيري لـ x زائد واحد	natural log of x plus one
+log x	اللوغاريتم العشري لـ x	log of x
+|x − 3|	القيمة المطلقة لـ x ناقص ثلاثة	the absolute value of x minus three
+5!	خمسة عاملي	five factorial
+x = 2	x يساوي اثنان	x equals two
+x ≠ 0	x لا يساوي صفر	x is not equal to zero
+x < 3	x أصغر من ثلاثة	x is less than three
+x ≤ −1	x أصغر من أو يساوي سالب واحد	x is less than or equal to negative one
+2x + 1 ≥ 0	اثنان x زائد واحد أكبر من أو يساوي صفر	two x plus one is greater than or equal to zero
+x ∈ ]0, 1[	x ينتمي إلى المجال المفتوح من صفر إلى واحد	x belongs to the open interval from zero to one
+[0, 1]	المجال المغلق من صفر إلى واحد	the closed interval from zero to one
+[2, +∞[	المجال من اثنان إلى موجب ما لا نهاية، مغلق عند اثنان ومفتوح عند موجب ما لا نهاية	the interval from two to positive infinity, closed at two and open at positive infinity
+]−∞, 3]	المجال من سالب ما لا نهاية إلى ثلاثة، مفتوح عند سالب ما لا نهاية ومغلق عند ثلاثة	the interval from negative infinity to three, open at negative infinity and closed at three
+]1, 5]	المجال من واحد إلى خمسة، مفتوح عند واحد ومغلق عند خمسة	the interval from one to five, open at one and closed at five
+{1, 2, 3}	المجموعة المؤلفة من واحد، اثنان، ثلاثة	the set of one, two, three
+(2, −3)	النقطة اثنان، سالب ثلاثة	the point two, negative three
+1500	ألف وخمسمئة	one thousand five hundred
+2026	ألفان وستة وعشرون	two thousand twenty-six
+1000000	مليون	one million
+3.5	ثلاثة فاصلة خمسة	three point five
+−7	سالب سبعة	negative seven
+π r²	باي r تربيع	pi r squared
