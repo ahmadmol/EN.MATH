@@ -24,7 +24,11 @@ enum class GradeVerdict {
     /** The text does not parse; [GradeResult.parseError] has the position and the message. */
     UNREADABLE,
 
-    /** The text parses but is ambiguous (`1/2x`); the student is asked to add brackets, nothing is graded. */
+    /**
+     * The text parses but is genuinely ambiguous: the parser reported an ambiguity warning (`1/2x`, `√2x`, `e^2x`),
+     * and nothing else causes this verdict. The student is asked to add brackets; nothing is graded and no mark is
+     * lost (rule CLARIFY-ONLY-AMBIGUOUS, and CLARIFY-FREE in [com.ahmadmol.enmath.core.math.grade.exam.ExamGrader]).
+     */
     CLARIFY,
 
     /** The engine could not decide (no sample point in the domain, or numeric agreement under [NumericPolicy.REQUIRE_PROOF]). */
@@ -42,6 +46,9 @@ data class ItemResult(val index: Int, val verdict: GradeVerdict, val feedback: M
  * - [feedback]: what to tell the student (Arabic or English through [Message.text]).
  * - [score]: 1 for correct, 0 for wrong, a fraction for [GradeVerdict.PARTIAL]; [GradeVerdict.CORRECT_BUT_FORM] scores 1
  *   here (the mark scheme decides the form penalty).
+ * - [unmetForm]: for [GradeVerdict.CORRECT_BUT_FORM], the listed form that is not met. [FormPolicy.Solved] on an
+ *   INCORRECT or PARTIAL result marks an unsolved relation, or an unsolved component, that earned nothing
+ *   (rule UNSOLVED-ZERO).
  * - [method] and [proven]: how equivalence was established (G-ARCH control 2). NUMERIC means sampled agreement only.
  * - [interpretation]: the student's answer read back in canonical form ("this is what your answer means", §6.4).
  * - [interpreted]: for [GradeVerdict.CLARIFY], the verdict the literal reading would have received (analytics only).

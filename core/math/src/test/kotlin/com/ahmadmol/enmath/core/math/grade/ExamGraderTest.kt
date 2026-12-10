@@ -36,8 +36,8 @@ class ExamGraderTest {
                 PartSpec.fixed(AnswerSpec.SolutionSet("{2}")),
                 steps = listOf(StepMark("2x = 4", 1.0, PartSpec.fixed(AnswerSpec.EquivalentRelation("2x = 4"))))
             ),
-            // f) uses b) without follow-through
-            Part("f", 1.0, PartSpec.fixed(AnswerSpec.Number("3")), dependsOn = listOf("b"))
+            // f) uses b); the scheme declares no follow-through for it (rule FT-EXCEPTION)
+            Part("f", 1.0, PartSpec.fixed(AnswerSpec.Number("3")), dependsOn = listOf("b"), followThrough = false)
         )
     )
 
@@ -62,7 +62,7 @@ class ExamGraderTest {
         assertEquals(0.0, r.part("a").earned, 0.0)
         assertEquals(PartReason.FOLLOW_THROUGH, r.part("b").reason)
         assertEquals(2.0, r.part("b").earned, 0.0)
-        // f has no follow-through: b's value is not the reference, so f is marked against the reference only.
+        // f declares no follow-through: b's value is not the reference, so f is marked against the reference only.
         assertEquals(PartReason.DEPENDENCY, r.part("f").reason)
         assertEquals(0.0, r.part("f").earned, 0.0)
     }

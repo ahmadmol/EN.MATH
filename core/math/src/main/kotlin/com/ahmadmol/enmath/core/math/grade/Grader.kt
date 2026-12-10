@@ -33,8 +33,20 @@ import java.math.RoundingMode
  * Grading of one typed answer against an [AnswerSpec] (EDUCATIONAL_STRATEGY §6.3, ARCHITECTURE_PLAN §7.1).
  *
  * Order of decisions: unreadable text → value (equivalence on the domain, set comparison, tolerance) → requested form
- * (judged on the syntax tree) → common error (pluggable [Misconceptions]) → partial credit. Parser warnings
- * (`1/2x`, `√2x`, `e^2x`) always give [GradeVerdict.CLARIFY]: an ambiguous answer is never marked right or wrong.
+ * (judged on the syntax tree) → common error (pluggable [Misconceptions]) → partial credit.
+ *
+ * Owner-approved rules (ENMATH_PROGRAM/GRADING_POLICY.md):
+ * - **CLARIFY-ONLY-AMBIGUOUS**: input is "genuinely ambiguous" exactly when the parser reports an ambiguity warning
+ *   ([com.ahmadmol.enmath.core.math.parse.ParseWarning]: `1/2x`, `√2x`, `e^2x`). Such an answer always gets
+ *   [GradeVerdict.CLARIFY], whatever its literal reading is worth: it is never marked right or wrong. Unusual but
+ *   unambiguous input (`x++1`, Arabic digits, `×`, `÷`, extra spaces) is graded normally; input that does not parse is
+ *   [GradeVerdict.UNREADABLE], not CLARIFY.
+ * - **FORM-EXPLICIT**: [GradeVerdict.CORRECT_BUT_FORM] only arises from a form the spec lists ([AnswerSpec] `forms`)
+ *   or from a [Tolerance.DecimalPlaces] the spec declares. Without a listed form any equivalent answer is CORRECT.
+ * - **UNSOLVED-ZERO**: a relation that is equivalent to the answer but not solved for the unknown (`2x > 4` for
+ *   `x > 2`) earns nothing ([FormPolicy.Solved] is reported as the reason). In an answer with several components
+ *   (`x = 2 or 2x = 6`, `x = 1, 2y = 4`) only the unsolved component earns nothing; the solved ones are graded as
+ *   usual and the unsolved one counts as a wrong item.
  */
 object Grader {
     private val MC = MathContext(50, RoundingMode.HALF_EVEN)
@@ -323,6 +335,8 @@ object Grader {
             if (sets.any { it == null }) null else sets.filterNotNull().reduce(SetCompare::union)
         }
         if (student == null) {
+            // UNSOLVED-ZERO with several components: the solved ones are graded, the unsolved ones count as wrong items.
+            mixedUnsolved(oks.map { it.node }, expected, v)?.let { return clarifyIfWarned(it, warnings) }
             // A relation with the right solutions but not solved (2x > 4 for x > 2, or the problem copied): no credit,
             // but the feedback says it is equivalent and asks to isolate the unknown.
             val st = StudentInput.statement(node)
@@ -392,6 +406,72 @@ object Grader {
         )
         val d = Misconceptions.detect(ctx) ?: return base
         return base.copy(misconception = d.id, feedback = d.hint)
+    }
+
+    /**
+     * A relation in [vars] that is not solved for its unknown (`2x = 6`, `x² = 9`): one variable of [vars] appears, and
+     * it is not alone on one side. Returns that variable, or null.
+     */
+    internal fun unsolvedVariable(node: Node, vars: Collection<String>): String? {
+        if (node !is RelationNode || node.ops.size != 1 || node.ops[0] == RelOp.IN) return null
+        val st = StudentInput.statement(node) as? Statement.Relation ?: return null
+        val used = (st.lhs.variables() + st.rhs.variables()).filter { it in vars }.toSet()
+        if (used.size != 1) return null
+        val v = used.first()
+        val (l, r) = node.operands
+        fun has(n: Node) = Nodes.walk(n).any { it is VarNode && it.name == v }
+        fun alone(n: Node) = (n as? VarNode)?.name == v
+        if (alone(l) && !has(r) || alone(r) && !has(l)) return null
+        return v
+    }
+
+    private fun unsolvedPart(score: Double, interpretation: String?) = GradeResult(
+        if (score > 0) GradeVerdict.PARTIAL else GradeVerdict.INCORRECT,
+        Message("grade.unsolved_part"),
+        score = score,
+        unmetForm = FormPolicy.Solved,
+        interpretation = interpretation
+    )
+
+    /**
+     * UNSOLVED-ZERO for a solution set written as several components, some solved (`x = 2`) and some not (`2x = 6`):
+     * the unsolved components earn nothing and count as wrong items; the solved ones earn their share. Null when the
+     * answer is not of that shape (then the single-relation rule applies).
+     */
+    private fun mixedUnsolved(nodes: List<Node>, expected: RealSet, v: String): GradeResult? {
+        var solved: RealSet = RealSet.Empty
+        var solvedCount = 0
+        var unsolved = 0
+        for (n in nodes) {
+            val items = when (val b = Forms.setBody(n)) {
+                is TupleNode -> if (b.parenthesised) return null else b.items
+                is SystemNode -> b.items
+                else -> listOf(b)
+            }
+            var u = 0
+            for (item in items) {
+                val s = StudentInput.set(item, v)
+                when {
+                    s != null -> {
+                        solved = SetCompare.union(solved, s)
+                        solvedCount++
+                    }
+                    unsolvedVariable(item, listOf(v)) != null -> u++
+                    else -> return null
+                }
+            }
+            unsolved = maxOf(unsolved, u)
+        }
+        if (solvedCount == 0 || unsolved == 0) return null
+        val sv = SetCompare.finiteValues(solved)
+        val ev = SetCompare.finiteValues(expected)
+        val hits = if (sv != null && ev != null) {
+            ev.count { e -> sv.any { SetCompare.equal(RealSet.Finite(listOf(it)), RealSet.Finite(listOf(e))) } }
+        } else {
+            0
+        }
+        val score = if (sv != null && ev != null && hits > 0) hits.toDouble() / maxOf(ev.size, sv.size + unsolved) else 0.0
+        return unsolvedPart(score, solved.text())
     }
 
     private fun relationWithSolutions(spec: AnswerSpec.RelationWithSolutions, text: String): GradeResult {
@@ -467,7 +547,11 @@ object Grader {
         }
     }
 
-    private fun pointCoordinates(node: Node, vars: List<String>): List<Node>? {
+    /**
+     * Coordinates of a point answer, in [vars] order: `(1, 2)` or `x = 1, y = 2`. A coordinate written as an unsolved
+     * equation (`2y = 4`) is null (UNSOLVED-ZERO: that coordinate earns nothing). Null when the text is not a point.
+     */
+    private fun pointCoordinates(node: Node, vars: List<String>): List<Node?>? {
         val b = Forms.setBody(node)
         if (b is TupleNode && b.parenthesised) return b.items
         val items = when (b) {
@@ -475,15 +559,21 @@ object Grader {
             is SystemNode -> b.items
             else -> return null
         }
-        val byVar = HashMap<String, Node>()
+        val byVar = HashMap<String, Node?>()
         for (it in items) {
             if (it !is RelationNode || it.ops != listOf(RelOp.EQ)) return null
-            val name = (it.operands[0] as? VarNode)?.name ?: return null
-            byVar[name] = it.operands[1]
+            val name = (it.operands[0] as? VarNode)?.name
+            if (name != null) {
+                byVar[name] = it.operands[1]
+            } else {
+                val v = unsolvedVariable(it, vars) ?: return null
+                if (v in byVar) return null
+                byVar[v] = null
+            }
         }
         val used = vars.take(byVar.size)
         if (!byVar.keys.containsAll(used)) return null
-        return used.map { byVar.getValue(it) }
+        return used.map { byVar[it] }
     }
 
     private fun point(spec: AnswerSpec.Point, text: String): GradeResult {
@@ -494,9 +584,34 @@ object Grader {
         val eNode = StudentInput.trusted(spec.expected) as? TupleNode ?: throw IllegalArgumentException("Expected is not a point")
         val expected = eNode.items.map { StudentInput.exprOrNull(it) ?: throw IllegalArgumentException("Bad coordinate") }
         val coords = pointCoordinates(read.node, spec.variables)
-        val student = coords?.map { StudentInput.exprOrNull(it) }
-        if (coords == null || student == null || student.any { it == null } || student.size != expected.size) {
+        val student = coords?.map { c -> c?.let { StudentInput.exprOrNull(it) } }
+        if (coords == null ||
+            student == null ||
+            student.indices.any { coords[it] != null && student[it] == null } ||
+            student.size != expected.size
+        ) {
             return clarifyIfWarned(incorrect(Message("grade.expect.point", mapOf("n" to expected.size.toString()))), read.warnings)
+        }
+        if (student.any { it == null }) {
+            // UNSOLVED-ZERO: an unsolved coordinate earns nothing, the solved ones earn their share.
+            val ok = student.indices.map { i -> student[i]?.let { sameValue(it, expected[i], spec.tolerance) } == true }
+            val items = ok.mapIndexed { i, good ->
+                ItemResult(
+                    i,
+                    if (good) GradeVerdict.CORRECT else GradeVerdict.INCORRECT,
+                    Message(
+                        if (good) {
+                            "grade.correct"
+                        } else if (student[i] == null) {
+                            "grade.form.solved"
+                        } else {
+                            "grade.point.coordinate"
+                        }
+                    )
+                )
+            }
+            val interp = student.joinToString(", ", "(", ")") { it?.let(::show) ?: "?" }
+            return clarifyIfWarned(unsolvedPart(ok.count { it }.toDouble() / ok.size, interp).copy(items = items), read.warnings)
         }
         val s = student.map { it!! }
         val ok = s.indices.map { sameValue(s[it], expected[it], spec.tolerance) }
@@ -510,7 +625,7 @@ object Grader {
         val interp = s.joinToString(", ", "(", ")") { show(it) }
         val result = when {
             ok.all { it } -> {
-                val unmet = coords.firstNotNullOfOrNull { Forms.firstUnmet(spec.forms, it) }
+                val unmet = coords.firstNotNullOfOrNull { c -> c?.let { Forms.firstUnmet(spec.forms, it) } }
                 if (unmet == null) {
                     correct(Method.SYMBOLIC, true).copy(items = items)
                 } else {
@@ -543,35 +658,49 @@ object Grader {
         val oks = readings.map { it as Reading.Ok }
         val warnings = oks.flatMap { it.warnings }.distinct()
         val nodes = oks.flatMap { StudentInput.items(it.node) }
-        val student = nodes.map { StudentInput.exprOrNull(it) }
-        if (student.any {
-                it == null || it.variables().isNotEmpty()
-            }
+        // UNSOLVED-ZERO: an item written as an unsolved equation (`2x = 6`) earns nothing and counts as a wrong item.
+        val unsolved = nodes.map { n -> unsolvedVariable(n, Nodes.walk(n).filterIsInstance<VarNode>().map { it.name }.toSet()) != null }
+        val student = nodes.mapIndexed { i, n -> if (unsolved[i]) null else StudentInput.exprOrNull(n) }
+        if (unsolved.all { it } ||
+            student.indices.any { i -> !unsolved[i] && (student[i] == null || student[i]!!.variables().isNotEmpty()) }
         ) {
-            return clarifyIfWarned(incorrect(Message("grade.expect.values")), warnings)
+            val r = if (unsolved.isNotEmpty() && unsolved.all { it }) unsolvedPart(0.0, null) else incorrect(Message("grade.expect.values"))
+            return clarifyIfWarned(r, warnings)
         }
-        val s = student.map { it!! }
         val e = spec.expected.map { StudentInput.exprOrNull(StudentInput.trusted(it)) ?: throw IllegalArgumentException("Bad value $it") }
-        val good = BooleanArray(s.size)
+        val good = BooleanArray(student.size)
         if (spec.ordered) {
-            for (i in s.indices) good[i] = i < e.size && sameValue(s[i], e[i], spec.tolerance)
+            for (i in student.indices) good[i] = i < e.size && student[i]?.let { sameValue(it, e[i], spec.tolerance) } == true
         } else {
             val used = BooleanArray(e.size)
-            for (i in s.indices) {
-                val j = e.indices.firstOrNull { !used[it] && sameValue(s[i], e[it], spec.tolerance) } ?: continue
+            for (i in student.indices) {
+                val si = student[i] ?: continue
+                val j = e.indices.firstOrNull { !used[it] && sameValue(si, e[it], spec.tolerance) } ?: continue
                 used[j] = true
                 good[i] = true
             }
         }
         val hits = good.count { it }
-        val items = s.indices.map { i ->
+        val items = student.indices.map { i ->
             ItemResult(
                 i,
                 if (good[i]) GradeVerdict.CORRECT else GradeVerdict.INCORRECT,
-                Message(if (good[i]) "grade.correct" else "grade.values.item")
+                Message(
+                    if (good[i]) {
+                        "grade.correct"
+                    } else if (unsolved[i]) {
+                        "grade.form.solved"
+                    } else {
+                        "grade.values.item"
+                    }
+                )
             )
         }
-        val interp = s.joinToString(", ") { show(it) }
+        val interp = student.joinToString(", ") { it?.let(::show) ?: "?" }
+        if (unsolved.any { it }) {
+            return clarifyIfWarned(unsolvedPart(hits.toDouble() / maxOf(e.size, student.size), interp).copy(items = items), warnings)
+        }
+        val s = student.map { it!! }
         val result = when {
             hits == e.size && s.size == e.size -> {
                 val unmet = nodes.firstNotNullOfOrNull { Forms.firstUnmet(spec.forms, it) }

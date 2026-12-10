@@ -65,3 +65,8 @@ set	{-3, 3}	problem=x^2=9	{3, -3, 0}	PARTIAL	-	-
 set	{-3, 3}	problem=x^2=9	{-3, 3}	CORRECT	-	-
 set	[-1, 1]	problem=x^2≤1	[-1, 1]	CORRECT	-	-
 set	[-1, 1]	problem=x^2≤1	]-∞, -1] ∪ [1, +∞[	INCORRECT	-	-
+# UNSOLVED-ZERO with several components: the unsolved one earns nothing, the solved ones their share
+set	{2, 3}	-	x = 2 or 2x = 6	PARTIAL	solved	-
+set	{2, 3}	-	x = 5 or 2x = 6	INCORRECT	solved	-
+set	{2, 3}	-	x = 2 ; x = 3 ; 2x = 6	PARTIAL	solved	-
+set	{-3, 3}	-	x = 3 or x^2 = 9	PARTIAL	solved	-
