@@ -40,6 +40,16 @@ def lum(c):
     return 0.2126 * ch(c[0]) + 0.7152 * ch(c[1]) + 0.0722 * ch(c[2])
 def ratio(a, b): x, y = lum(a), lum(b); return (max(x, y) + 0.05) / (min(x, y) + 0.05)
 
+# hard-coded colours used by round-2 screens (fg light, fg dark, background, minimum, use, directions); '@--x' = a token, else a literal
+LIT = [('#9A5A08', '#FFC27A', ('mix', '#E08A1E', .16), 4.5, 'form card heading (amber)', 'ABC'),
+       ('#B8650A', '#FFC27A', ('mix', '#E08A1E', .16), 3.0, 'form card icon', 'ABC'),
+       ('#B8650A', '#FFB35C', ('mix', '#E08A1E', .18), 3.0, 'warning banner icon', 'ABC'),
+       ('#8A4C05', '#FFC27A', ('mix', '#E08A1E', .20), 4.5, '"you were sure" tag text', 'ABC'),
+       ('#2B1A00', '#2B1A00', ('lit', '#D9822B'), 3.0, 'review-due node icon (B)', 'B'),
+       ('#2B1A00', '#2B1A00', ('tok', '--gold', '#E08A1E'), 3.0, 'flag on / gold chip icon', 'ABC'),
+       ('#2B1A00', '#2B1A00', ('tok', '--gold', '#E0A400'), 3.0, 'energy cell icon', 'ABC'),
+       ('#2A8FBD', '#2A8FBD', ('surf',), 3.0, 'gem icon', 'ABC'), ('#D4501A', '#D4501A', ('surf',), 3.0, 'streak flame icon', 'ABC')]
+
 def main():
     B = []
     for f in sorted(CSS.glob('dir-*.css')): B += list(blocks(f.read_text(encoding='utf-8')))
@@ -63,6 +73,17 @@ def main():
                     r = ratio(over(f_, b), b); ok = r >= need
                     fails += 0 if ok else 1
                     rows.append([d, th, st, fg, bk2, f'{r:.2f}', need, 'PASS' if ok else 'FAIL', use])
+                surf = over(rgba(V[surf_key]), bg)
+                for fl, fd, bs, need, use, dirs in LIT:
+                    if d not in dirs: continue
+                    fs = fd if th == 'dark' else fl
+                    f_ = rgba(V[fs[1:]]) if fs.startswith('@') else rgba(fs)
+                    if bs[0] == 'mix': c = rgba(bs[1]); b = tuple(c[k] * bs[2] + surf[k] * (1 - bs[2]) for k in range(3)) + (1.0,)
+                    elif bs[0] == 'lit': b = rgba(bs[1])
+                    elif bs[0] == 'tok': b = over(rgba(V.get(bs[1], bs[2])), surf)
+                    else: b = surf
+                    r = ratio(over(f_, b), b); ok = r >= need; fails += 0 if ok else 1
+                    rows.append([d, th, st, fs, str(bs), f'{r:.2f}', need, 'PASS' if ok else 'FAIL', use])
     out = HERE / 'CONTRAST.csv'
     with out.open('w', newline='', encoding='utf-8') as fh:
         w = csv.writer(fh); w.writerow(['direction', 'theme', 'stage', 'fg', 'bg', 'ratio', 'min', 'result', 'use']); w.writerows(rows)

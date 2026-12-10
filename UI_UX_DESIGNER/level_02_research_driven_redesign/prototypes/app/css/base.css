@@ -74,3 +74,4 @@ body[data-theme="dark"] .oc-ic { background: color-mix(in srgb, var(--pri) 20%, 
 /* headless review shots: index.html?shot#screen?dir=A… renders the phone screen only */
 body.shot { padding: 0; display: block; background: #000; } body.shot #panel { display: none; }
 body.shot #phone { position: fixed; left: 0; top: 0; width: 393px; height: 852px; padding: 0; border-radius: 0; box-shadow: none; zoom: 1 !important; } body.shot #viewport { border-radius: 0; }
+[hidden]{display:none !important}

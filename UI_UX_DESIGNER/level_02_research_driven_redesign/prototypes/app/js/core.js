@@ -17,7 +17,7 @@
    Screens must not touch the panel; they only draw inside the viewport they are given. */
 (function () {
   const saved = /[?&]shot/.test(location.search) ? {} : JSON.parse(localStorage.getItem('em-d02') || '{}');
-  const state = Object.assign({ dir: 'A', stage: 'g9', theme: 'light', lang: 'ar', fs: 1, compStyle: '2d', motion: 'full',
+  const state = Object.assign({ dir: 'A', stage: 'g9', theme: 'light', lang: 'ar', fs: 1, compStyle: '2d', motion: (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'reduced' : 'full',
     compMode: 'full', comp: { kind: 'zain', hue: null, skin: 1, outfit: 'hoodie', accessory: 'none', name: '' } }, saved);
   const screens = {}; const stack = []; const handlers = {};
   let cleanup = null;
@@ -89,6 +89,7 @@
   const EM = {
     state, t, on, emit, wait, anim, M, screens,
     screen(id, def) { screens[id] = def; },
+    screenIds() { return Object.keys(screens); },
     set(k, v) { state[k] = v; save(); applyBody(); emit('settings', { k, v }); const cur = stack[stack.length - 1]; if (cur) draw(cur.id, cur.params, 'none'); },
     go(id, params, how = 'push') { stack.push({ id, params }); if (stack.length > 40) stack.shift(); draw(id, params, how); },
     replace(id, params, how = 'fade') { stack.pop(); stack.push({ id, params }); draw(id, params, how); },

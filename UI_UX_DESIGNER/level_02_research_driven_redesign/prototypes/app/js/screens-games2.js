@@ -688,7 +688,7 @@
   /* ---------- styles (geometry shared; colours from each direction's variables) ---------- */
   const css = document.createElement('style');
   css.textContent = `
-  .g-top .h2{display:block;line-height:1.3}.g-chips{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:46%}.g-chip,.g-clock{min-height:36px;padding:0 10px;gap:5px}
+  .g-top .h2{display:block;line-height:1.3}.g-chips{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:46%}.g-clock[hidden]{display:none !important}.g-chip,.g-clock{min-height:36px;padding:0 10px;gap:5px}
   .g-pause{flex:none}
   .g-msg{padding:12px 14px;border-radius:16px;line-height:1.65}.g-msg b{font-weight:700}.g-msg.ok{background:var(--ok-bg)}.g-msg.ok>b:first-child{color:var(--ok)}
   .g-msg.bad{background:var(--bad-bg)}.g-msg.bad>b:first-child{color:var(--red)}.g-msg.near{background:color-mix(in srgb,var(--hl) 60%,transparent)}.g-msg.info{background:var(--hl-2)}.g-again{color:var(--ink)}

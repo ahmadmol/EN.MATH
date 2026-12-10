@@ -36,7 +36,7 @@
         { n: 4, id: 'bac-1-u04', ar: 'نهاية متتالية', en: 'Limit of a sequence', progress: 0.45, weight: 6, pre: 1, lessons: ['نهاية متتالية: تذكرة', 'مبرهنات تخص النهايات', 'تقارب المتتاليات المطردة', 'متتاليات متجاورة'] },
         { n: 5, id: 'bac-1-u05', ar: 'التابع اللوغاريتمي النيبري', en: 'Natural logarithm', progress: 0.1, weight: 9, pre: 3, lessons: ['التابع اللوغاريتمي النيبري', 'لوغاريتم جداء', 'دراسة التابع ln', 'مشتق ln∘u', 'نهايات مهمة'] },
         { n: 6, id: 'bac-1-u06', ar: 'التابع الأسي', en: 'Exponential function', progress: 0.05, weight: 9, pre: 5, lessons: ['التابع الأسي النيبري', 'خواص التابع الأسي', 'دراسة التابع الأسي', 'نهايات مهمة', 'توابع من النمط aˣ', 'معادلات تفاضلية بسيطة'] },
-        { n: 7, id: 'bac-1-u07', ar: 'التكامل والتوابع الأصلية', en: 'Integration & antiderivatives', progress: 0, weight: 10, pre: 3, lessons: ['التوابع الأصلية', 'قواعد حساب التوابع الأصلية', 'التكامل المحدد وخواصه', 'التكامل وحساب المساحة'] } ] },
+        { n: 7, id: 'bac-1-u07', ar: 'التكامل والتوابع الأصلية', en: 'Integration & antiderivatives', progress: 0, weight: 10, pre: [5, 6], lessons: ['التوابع الأصلية', 'قواعد حساب التوابع الأصلية', 'التكامل المحدد وخواصه', 'التكامل وحساب المساحة'] } ] },
       { id: 'geo', ar: 'الجزء الثاني: الهندسة والجبر', en: 'Part 2: Geometry & algebra', units: [
         { n: 8, id: 'bac-2-u01', ar: 'الأشعة في الفراغ', en: 'Vectors in space', progress: 0.2, weight: 4, lessons: ['عموميات', 'الارتباط الخطي لثلاثة أشعة', 'المعلم في الفراغ', 'المسافة في الفراغ', 'مركز الأبعاد المتناسبة'] },
         { n: 9, id: 'bac-2-u02', ar: 'الجداء السلمي في الفراغ', en: 'Dot product in space', progress: 0.1, weight: 4, pre: 8, lessons: ['الجداء السلمي في المستوي (تذكرة)', 'الجداء السلمي في الفراغ', 'التعامد في الفراغ', 'المعادلة الديكارتية لمستوٍ'] },
@@ -52,7 +52,8 @@
 
   /* ---------- derived Bac numbers (one source for home, map, plan and result) ---------- */
   D.readiness = () => Math.round(units('bac').reduce((s, u) => s + u.weight * u.progress, 0));
-  D.unitReady = (u) => !u.pre || units('bac').find((q) => q.n === u.pre).progress >= 0.6; /* prerequisite at least 60% */
+  D.pres = (u) => [].concat(u.pre || []); /* a unit may need several units first */
+  D.unitReady = (u) => D.pres(u).every((n) => units('bac').find((q) => q.n === n).progress >= 0.6); /* every prerequisite at least 60% */
   D.priority = (u) => (D.unitReady(u) ? u.weight * (1 - u.progress) : 0);
   D.examDate = new Date(2027, 5, 5); /* the student sets it; prefilled with an approximate June date */
   D.daysLeft = () => Math.round((D.examDate - D.today) / 864e5);
@@ -148,16 +149,16 @@
       { id: 'm1', skill: ['اختزال الكسور', 'Reducing fractions'], q: '15/25', yours: '3/25', right: '3/5', misc: 'MISC-FRAC-01', miscAr: 'قسمة البسط وحده', miscEn: 'Divided only the top', status: 'open', when: 2 },
       { id: 'm2', skill: ['اختزال الكسور', 'Reducing fractions'], q: '12/20', yours: '8/16', right: '3/5', misc: 'MISC-FRAC-02', miscAr: 'طرح بدل القسمة', miscEn: 'Subtracted instead of dividing', status: 'open', when: 2 },
       { id: 'm3', skill: ['القاسم المشترك الأكبر', 'GCD'], q: 'gcd(18, 24)', yours: '3', right: '6', misc: 'MISC-GCD-01', miscAr: 'قاسم مشترك لا الأكبر', miscEn: 'A common divisor, not the greatest', status: 'open', when: 3, sure: true },
-      { id: 'm4', skill: ['الأعداد الحقيقية', 'Real numbers'], q: '√2 ∈ ℚ ?', yours: 'صح', right: 'خطأ', misc: 'MISC-REAL-01', miscAr: 'كل جذر عدد عادي', miscEn: 'Every root is rational', status: 'open', when: 5 },
-      { id: 'm5', skill: ['اختزال الكسور', 'Reducing fractions'], q: '14/21', yours: '7/21', right: '2/3', misc: 'MISC-FRAC-03', miscAr: 'اختزال ناقص', miscEn: 'Stopped too early', status: 'open', when: 1 },
-      { id: 'm6', skill: ['قواسم عدد صحيح', 'Divisors'], q: 'divisors of 12', yours: '2, 3, 4, 6', right: '1, 2, 3, 4, 6, 12', misc: 'MISC-DIV-01', miscAr: 'نسيان 1 والعدد نفسه', miscEn: 'Forgot 1 and the number itself', status: 'fixed', when: 6 } ],
+      { id: 'm4', skill: ['الأعداد الحقيقية', 'Real numbers'], q: '√2 ∈ ℚ ?', yours: ['صح', 'True'], right: ['خطأ', 'False'], misc: 'MISC-REAL-01', miscAr: 'كل جذر عدد عادي', miscEn: 'Every root is rational', status: 'open', when: 5 },
+      { id: 'm5', skill: ['اختزال الكسور', 'Reducing fractions'], q: '14/21', yours: '7/21', right: '2/3', misc: 'MISC-FRAC-01', miscAr: 'قسمة البسط وحده', miscEn: 'Divided only the top', status: 'open', when: 1 },
+      { id: 'm6', skill: ['قواسم عدد صحيح', 'Divisors'], q: [['t', 'قواسم', 'divisors of'], ['m', '12']], yours: '2, 3, 4, 6', right: '1, 2, 3, 4, 6, 12', misc: 'MISC-DIV-01', miscAr: 'نسيان 1 والعدد نفسه', miscEn: 'Forgot 1 and the number itself', status: 'fixed', when: 6 } ],
     bac: [
-      { id: 'n1', skill: ['إشارة المشتق', 'Sign of f′'], q: "f′(x) = (x − 1)(x + 3) on ]−3, 1[", yours: '+', right: '−', misc: 'MISC-SIGN-01', miscAr: 'إشارة الحدّ الأول وحده', miscEn: 'Used the first factor only', status: 'open', when: 1, sure: true },
-      { id: 'n2', skill: ['القيم الحدية', 'Extrema'], q: 'f(x) = x³ − 3x, f(1)', yours: '2', right: '−2', misc: 'MISC-SUB-01', miscAr: 'خطأ إشارة في التعويض', miscEn: 'Sign slip when substituting', status: 'open', when: 2 },
-      { id: 'n3', skill: ['النهايات عند اللانهاية', 'Limits at ∞'], q: 'lim (2x² − x)/(x² + 1), x → +∞', yours: '+∞', right: '2', misc: 'MISC-LIM-01', miscAr: 'حذف المقام', miscEn: 'Ignored the denominator', status: 'open', when: 4 },
-      { id: 'n4', skill: ['إشارة المشتق', 'Sign of f′'], q: 'f′(x) = 3x² − 3, sign on ]−1, 1[', yours: '+', right: '−', misc: 'MISC-SIGN-02', miscAr: '3x² موجب دائمًا، فالكل موجب', miscEn: '3x² ≥ 0 so the whole is positive', status: 'open', when: 2 },
+      { id: 'n1', skill: ['إشارة المشتق', 'Sign of f′'], q: [['t', 'إشارة', 'sign of'], ['m', 'f′(x) = (x − 1)(x + 3)'], ['t', 'على', 'on'], ['m', ']−3 , 1[']], yours: '+', right: '−', misc: 'MISC-SIGN-01', miscAr: 'أخذ إشارة عامل واحد (x + 3 > 0)', miscEn: 'Used one factor’s sign only (x + 3 > 0)', status: 'open', when: 1, sure: true },
+      { id: 'n2', skill: ['القيم الحدية', 'Extrema'], q: [['m', 'f(x) = x³ − 3x'], ['t', '، احسب', '; find'], ['m', 'f(1)']], yours: '2', right: '−2', misc: 'MISC-SUB-01', miscAr: 'خطأ إشارة في التعويض', miscEn: 'Sign slip when substituting', status: 'open', when: 2 },
+      { id: 'n3', skill: ['النهايات عند اللانهاية', 'Limits at ∞'], q: [['m', 'lim (2x² − x)/(x² + 1)'], ['t', 'عندما', 'as'], ['m', 'x → +∞']], yours: '+∞', right: '2', misc: 'MISC-LIM-01', miscAr: 'حذف المقام', miscEn: 'Ignored the denominator', status: 'open', when: 4 },
+      { id: 'n4', skill: ['إشارة المشتق', 'Sign of f′'], q: [['t', 'إشارة', 'sign of'], ['m', 'f′(x) = 3x² − 3'], ['t', 'على', 'on'], ['m', ']−1 , 1[']], yours: '+', right: '−', misc: 'MISC-SIGN-02', miscAr: '3x² موجب دائمًا، فالكل موجب', miscEn: '3x² ≥ 0 so the whole is positive', status: 'open', when: 2 },
       { id: 'n5', skill: ['مشتقات مألوفة', 'Usual derivatives'], q: '(1/x)′', yours: 'ln x', right: '−1/x²', misc: 'MISC-DER-01', miscAr: 'خلط المشتق بالأصلي', miscEn: 'Mixed derivative and antiderivative', status: 'open', when: 6 },
-      { id: 'n6', skill: ['الاستمرار', 'Continuity'], q: 'IVT conditions', yours: 'f(a)·f(b) < 0', right: 'continuous + f(a)·f(b) < 0', misc: 'MISC-IVT-01', miscAr: 'نسيان شرط الاستمرار', miscEn: 'Forgot continuity', status: 'fixed', when: 8 } ],
+      { id: 'n6', skill: ['الاستمرار', 'Continuity'], q: [['t', 'شروط مبرهنة القيم الوسطى', 'IVT conditions']], yours: 'f(a)·f(b) < 0', right: ['مستمر، و f(a)·f(b) < 0', 'continuous, and f(a)·f(b) < 0'], misc: 'MISC-IVT-01', miscAr: 'نسيان شرط الاستمرار', miscEn: 'Forgot continuity', status: 'fixed', when: 8 } ],
   };
 
   /* ---------- spaced review (FSRS-like due list; days from today; retention = predicted recall now) ---------- */

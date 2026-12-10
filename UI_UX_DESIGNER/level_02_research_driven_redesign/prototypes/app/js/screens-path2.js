@@ -134,8 +134,8 @@
     const pos = {}, lw = {}; rows.forEach((r, ri) => r.forEach((un, ci) => { pos[un] = [r.length === 1 ? W / 2 : W * (ci + 0.5) / r.length, 46 + ri * 96]; lw[un] = r.length === 3 ? 112 : 150; }));
     const H = 46 + rows.length * 96;
     const top = [...U].sort((a, b) => D.priority(b) - D.priority(a)).slice(0, 2).map((u) => u.n);
-    const edges = U.filter((u) => u.pre).map((u) => { const [x1, y1] = pos[u.pre], [x2, y2] = pos[u.n]; const ok = D.unitReady(u);
-      return `<path d="M${x1} ${y1} C${x1} ${(y1 + y2) / 2} ${x2} ${(y1 + y2) / 2} ${x2} ${y2}" class="sm-e ${ok ? 'ok' : ''}"/>`; }).join('');
+    const edges = U.flatMap((u) => D.pres(u).map((pn) => { const [x1, y1] = pos[pn], [x2, y2] = pos[u.n]; const ok = D.units('bac').find((q) => q.n === pn).progress >= 0.6;
+      return `<path d="M${x1} ${y1} C${x1} ${(y1 + y2) / 2} ${x2} ${(y1 + y2) / 2} ${x2} ${y2}" class="sm-e ${ok ? 'ok' : ''}"/>`; })).join('');
     const nodes = U.map((u) => { const [x, y] = pos[u.n], r = 15 + u.weight * 1.15, hot = top.includes(u.n), ready = D.unitReady(u);
       return `<g class="sm-n ${hot ? 'hot' : ''} ${ready ? '' : 'lock'}" transform="translate(${x} ${y})" data-u="${u.n}" tabindex="0" role="button" aria-label="${t(u.ar, u.en)}">
         <circle r="${r + 7}" class="sm-hit"/><circle r="${r}" class="sm-bg"/><circle r="${r}" class="sm-fg" stroke-dasharray="${(2 * Math.PI * r * u.progress).toFixed(1)} 999" transform="rotate(-90)"/>
@@ -153,7 +153,7 @@
         <p class="cap muted" style="margin:0">${t('الأثر = الوزن × ما ينقصك، فقط للوحدات التي أتقنت متطلبها بنسبة 60% فأكثر. الأوزان توضيحية حتى D-011.', 'Impact = weight × what’s missing, only for units whose prerequisite is ≥ 60%. Weights are illustrative until D-011.')}</p></div></div>${ui.nav('home')}`; },
     mount(el) { el.querySelectorAll('.sm-n').forEach((g) => g.addEventListener('click', () => { const u = D.units('bac').find((q) => q.n === Number(g.dataset.u)); EM.feedback('tap');
       ui.sheet(`<b class="h1">${t(u.ar, u.en)}</b><p class="b2 muted">${n(u.lessons.length)} ${t('دروس', 'lessons')} · ${t('الوزن', 'weight')} ${M.pct(u.weight)} · ${t('الإتقان', 'mastery')} ${M.pct(Math.round(u.progress * 100))}</p>
-        <ol class="mini-list num-list">${u.lessons.map((l) => `<li>${l}</li>`).join('')}</ol>${D.unitReady(u) ? '' : `<div class="banner">${icon('lock', 18)}<span>${t(`ابدأ بعد أن تبلغ «${D.units('bac').find((q) => q.n === u.pre).ar}» 60%.`, `Start once “${D.units('bac').find((q) => q.n === u.pre).en}” reaches 60%.`)}</span></div>`}
+        <ol class="mini-list num-list">${u.lessons.map((l) => `<li>${l}</li>`).join('')}</ol>${D.unitReady(u) ? '' : ((need) => `<div class="banner">${icon('lock', 18)}<span>${t(`ابدأ بعد أن تبلغ ${need.map((q) => `«${q.ar}»`).join(' و')} 60%.`, `Start once ${need.map((q) => `“${q.en}”`).join(' and ')} reach 60%.`)}</span></div>`)(D.pres(u).map((pn) => D.units('bac').find((q) => q.n === pn)).filter((q) => q.progress < 0.6))}
         ${u.path ? btn(t('افتح مسار الوحدة', 'Open the unit path'), { block: true, attrs: `data-close data-unitgo="${u.path}"` }) : `<p class="cap muted">${t('مسار هذه الوحدة قيد الإعداد في النموذج.', 'This unit’s path is in preparation in the prototype.')}</p>`}`);
       const b = document.querySelector('.sheet [data-unitgo]'); if (b) b.addEventListener('click', () => { D.unitPath.bac = b.dataset.unitgo; EM.reset('home', {}, 'fade'); }); })); } });
 
@@ -163,8 +163,9 @@
     const need = (u) => (u.progress >= 0.85 ? 1 : Math.ceil(u.lessons.length * 1.5 * (1 - u.progress)) + 1); /* sessions ≈ 40 min; +1 = unit test */
     const cap = Math.max(1, perWeek - 1); /* one session a week is kept for spaced review and fixing */
     const shortMocks = [8, 16];
-    const done = new Set(U.filter((u) => u.progress >= 0.6).map((u) => u.n)); const order = []; const left = U.slice();
-    while (left.length) { const ready = left.filter((u) => !u.pre || done.has(u.pre) || order.some((o) => o.n === u.pre));
+    /* a prerequisite with work left is scheduled before what needs it; only a nearly mastered one (≥ 85%) counts as done */
+    const done = new Set(U.filter((u) => u.progress >= 0.85).map((u) => u.n)); const order = []; const left = U.slice();
+    while (left.length) { const ready = left.filter((u) => D.pres(u).every((pn) => done.has(pn) || order.some((o) => o.n === pn)));
       ready.sort((a, b) => b.weight * (1 - b.progress) / need(b) - a.weight * (1 - a.progress) / need(a)); /* impact per session */ const pick = ready[0] || left[0]; order.push(pick); left.splice(left.indexOf(pick), 1); }
     let week = 1, used = 0; const rows = [];
     for (const u of order) { let k = need(u), start = null, end = null;
@@ -181,7 +182,8 @@
     const bars = P.rows.map((r) => `<div class="gt-r ${r.fits ? '' : 'miss'}"><span class="gt-l">${t(r.u.ar, r.u.en)}</span><span class="gt-t">${r.start ? `<i style="inset-inline-start:${(r.start - 1) * cell}%;width:${(r.end - r.start + 1) * cell}%"></i>` : ''}${r.fits ? '' : `<em>${t('لا تتسع', 'doesn’t fit')}</em>`}</span></div>`).join('');
     const marks = `<div class="gt-r gt-final"><span class="gt-l">${t('امتحانات تجريبية ومراجعة شاملة', 'Mock exams & full review')}</span><span class="gt-t"><i style="inset-inline-start:${(W - P.finalBlock) * cell}%;width:${P.finalBlock * cell}%"></i>${P.shortMocks.map((w) => `<b class="gt-m" style="inset-inline-start:${(w - 1) * cell}%" title="mock"></b>`).join('')}</span></div>`;
     const thisWeek = P.rows.filter((r) => r.start === 1).map((r) => t(r.u.ar, r.u.en));
-    const warn = P.coverage < 100 ? `<div class="banner warn">${icon('info', 18)}<span>${t(`بهذا الإيقاع تغطي ${P.coverage}% من وزن الامتحان قبل حزيران. جلسة إضافية في الأسبوع تغطي الباقي.`, `At this pace you cover ${P.coverage}% of the exam weight before June. One more session a week covers the rest.`).replace(/(\d+)%/, (m) => M.pct(parseInt(m, 10)))}</span></div>`
+    const fullAt = [perWeek + 1, perWeek + 2, perWeek + 3, perWeek + 4].find((k) => k <= 7 && compilePlan(k).coverage === 100);
+    const warn = P.coverage < 100 ? `<div class="banner warn">${icon('info', 18)}<span>${t(`بهذا الإيقاع تغطي ${M.pct(P.coverage)} من وزن الامتحان قبل حزيران، والخطة تبدأ بالأعلى أثرًا. ${fullAt ? `لتغطية كل الوحدات تحتاج ${n(fullAt)} جلسات في الأسبوع.` : 'حتى 7 جلسات في الأسبوع لا تغطي كل شيء؛ ركّز على الأعلى أثرًا.'}`, `At this pace you cover ${P.coverage}% of the exam weight before June; the plan starts with the highest impact. ${fullAt ? `To cover every unit you need ${fullAt} sessions a week.` : 'Even 7 sessions a week don’t cover everything; focus on the highest impact.'}`)}</span></div>`
       : `<div class="banner ok">${icon('check', 18)}<span>${t(`تتسع كل الوحدات، ويبقى ${n(P.learnWeeks * P.cap - P.needTotal)} جلسة احتياطية.`, `Every unit fits, with ${P.learnWeeks * P.cap - P.needTotal} spare sessions.`)}</span></div>`;
     return `<div class="card plan-head"><div class="row"><div class="grow"><small class="cap muted">${t('الامتحان', 'Exam')}</small><b class="h2" style="display:block">${date(D.examDate, true)} · ${n(D.daysLeft())} ${t('يومًا', 'days')}</b></div><span class="chip" data-go="pace">${icon('gear', 14)} ${t('الإيقاع', 'Pace')}</span></div>
       <div class="pw" role="group" aria-label="${t('جلسات في الأسبوع', 'Sessions per week')}">${[3, 4, 5, 6, 7].map((k) => `<button class="chip ${k === perWeek ? 'on' : ''}" data-pw="${k}">${n(k)}</button>`).join('')}<span class="cap muted">${t('جلسات/أسبوع · 40 د', 'sessions/week · 40 min')}</span></div></div>
@@ -272,7 +274,7 @@
     render: () => { const P0 = D.path[EM.state.stage];
       return `${ui.status()}<div class="body ms"><div class="ms-hero">${ui.rewardMark ? ui.rewardMark(0, 8, 230, true) : ''}</div>
         <h1 class="d1" style="text-align:center;margin:8px 0 2px">${t(`أنهيت الوحدة ${P0.unit.n}`, `Unit ${P0.unit.n} complete`)}</h1><p class="b1 muted" style="text-align:center;margin:0">${t(P0.unit.ar, P0.unit.en)}</p>
-        <div class="res-grid" style="margin-top:16px">${[[t('محطات', 'Stations'), allStations().length], [t('مهارات متقنة', 'Mastered skills'), 6], [t('جواهر', 'Gems'), '+30']].map(([a, b]) => `<div class="card rg"><b class="d2 num">${b}</b><span class="cap muted">${a}</span></div>`).join('')}</div>
+        <div class="res-grid" style="margin-top:16px">${[[t('محطات', 'Stations'), allStations().length], [t('مهارات متقنة', 'Mastered skills'), 6], [t('جواهر', 'Gems'), '+25']].map(([a, b]) => `<div class="card rg"><b class="d2 num">${b}</b><span class="cap muted">${a}</span></div>`).join('')}</div>
         <div class="card row ms-comp" style="gap:12px;margin-top:10px"><div class="ms-c"></div><p class="b2 grow" style="margin:0">${t('فصل جديد من قصة رفيقك انفتح في غرفته.', 'A new chapter of your companion’s story opened in their room.')}</p></div></div>
         <div class="foot col" style="gap:8px">${btn(t('الوحدة التالية', 'Next unit'), { block: true, attrs: 'data-go="home" data-how="fade"' })}${btn(t('شارك الإنجاز (صورة فقط، بلا بيانات)', 'Share (image only, no data)'), { kind: 'ghost', block: true, attrs: 'data-soon' })}</div>`; },
     mount(el) { const c = EM.companion.mount(el.querySelector('.ms-c'), { size: 64, react: false }); setTimeout(() => { c.set('streak'); EM.feedback('reward'); }, 900); if (ui.playReward) ui.playReward(el.querySelector('.ms-hero')); return () => c.destroy(); } });
@@ -292,21 +294,21 @@
   body[data-dir="A"] .nd.s-IN_PROGRESS{background:linear-gradient(to top,color-mix(in srgb,var(--pri) 30%,var(--paper)) calc(var(--p,.5)*100%),var(--paper) 0);border-color:var(--pri)}
   body[data-dir="C"] .nd.s-IN_PROGRESS .star path{fill:color-mix(in srgb,var(--star-c) 45%,transparent);stroke:var(--star-c)}
   body[data-dir="B"] .nd.k-MILESTONE.s-LOCKED,body[data-dir="B"] .nd.k-UNIT_TEST.s-LOCKED{background:color-mix(in srgb,var(--gold) 40%,var(--line))}
-  body[data-dir="B"] .nd.s-REVIEW_DUE{background:#D9822B}body[data-dir="B"] .nd.s-REVIEW_DUE{color:#9A4F08}body[data-theme="dark"][data-dir="B"] .nd.s-REVIEW_DUE{color:#FFB35C}
+  body[data-dir="B"] .nd.s-REVIEW_DUE{background:#D9822B}body[data-dir="B"] .nd.s-REVIEW_DUE{color:#2B1A00}body[data-theme="dark"][data-dir="B"] .nd.s-REVIEW_DUE{color:#2B1A00}
   .ps-legend{margin-bottom:10px}.ps-grid{display:grid;grid-template-columns:64px repeat(var(--cols),1fr);gap:4px 2px;align-items:center;margin-bottom:10px}
   .ps-h{font-size:calc(var(--fs)*9.5px);text-align:center;color:var(--ink-2);line-height:1.15}.ps-k{font-size:calc(var(--fs)*11px);font-weight:600;line-height:1.2}
   .ps-c{display:grid;place-items:center;min-height:48px}.ps-na{text-align:center;color:var(--ink-2)}
   body.fs-large .ps-grid{grid-template-columns:repeat(4,1fr)}body.fs-large .ps-h,body.fs-large .ps-grid>span:first-child{display:none}body.fs-large .ps-k{grid-column:1/-1;margin-top:8px}
   .urow2{display:flex;align-items:center;gap:12px;width:100%;text-align:start}.urow2.on{box-shadow:inset 0 0 0 2px var(--pri) !important}.urow2.prep{opacity:.62}.urow2[disabled]{cursor:default}
   .td-hero .rosette{flex:none}.missions{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px;margin:12px 0}.missions li{display:flex;align-items:center;gap:10px}.missions li.done b{text-decoration:line-through;text-decoration-color:var(--ok);color:var(--ink-2)}
-  .rhythm{margin-bottom:10px}.oc-ic.flame{color:#F06A2B}
+  .rhythm{margin-bottom:10px}.oc-ic.flame{color:#D4501A}
   .sm{position:relative;width:357px;margin:4px auto 10px}.sm-svg{position:absolute;inset:0;overflow:visible}
   .sm-e{fill:none;stroke:var(--line);stroke-width:2;stroke-dasharray:4 5}.sm-e.ok{stroke:var(--gold,var(--pri));stroke-dasharray:none;opacity:.8}
   .sm-n{cursor:pointer}.sm-hit{fill:transparent}.sm-bg{fill:var(--paper);stroke:var(--line);stroke-width:6}.sm-fg{fill:none;stroke:var(--pri);stroke-width:6;stroke-linecap:round}
   .sm-n.hot .sm-bg{fill:color-mix(in srgb,var(--gold,var(--pri)) 22%,var(--paper));stroke:var(--gold,var(--pri))}.sm-n.lock{opacity:.55}.sm-p{font:700 12px Inter;text-anchor:middle;fill:var(--ink)}
   .sm-l{position:absolute;text-align:center;font-size:calc(var(--fs)*11px);line-height:1.2;font-weight:600;color:var(--ink);text-shadow:0 0 3px var(--bg),0 0 3px var(--bg)}
   .prio{margin:8px 0;padding-inline-start:20px;display:flex;flex-direction:column;gap:6px}
-  .plan-head .pw,.pace .pw{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}.pace label.h2{display:block;margin:16px 0 6px}.pace .card{margin-top:6px}.warnc{box-shadow:inset 0 0 0 2px #E08A1E !important}
+  .plan-head .pw,.pace .pw{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}.pw .chip{min-width:44px;min-height:44px;justify-content:center}.pace label.h2{display:block;margin:16px 0 6px}.pace .card{margin-top:6px}.warnc{box-shadow:inset 0 0 0 2px #E08A1E !important}
   .gt{margin-top:10px}.gt-axis{display:flex;justify-content:space-between;font-size:calc(var(--fs)*11px);color:var(--ink-2);margin-bottom:6px}
   .gt-r{display:grid;grid-template-columns:118px 1fr;gap:8px;align-items:center;min-height:26px}.gt-l{font-size:calc(var(--fs)*11.5px);line-height:1.2}
   .gt-t{position:relative;height:12px;background:color-mix(in srgb,var(--line) 50%,transparent);border-radius:6px}.gt-t i{position:absolute;top:0;bottom:0;background:var(--pri);border-radius:6px;min-width:6px}

@@ -35,3 +35,42 @@
 - **Item 8:** no M3E shape-morph motion; the wordmark is plain.
 
 These are the first tasks of the full-flow round, in the direction the owner picks.
+
+---
+
+# D02 round 2: independent review
+
+**Reviewer:** one fresh agent that hadn't seen the work. It ran the three checks, drove the prototype in the browser, called the graders directly and read a sample of renders.
+**Score:** **74/100** (round 1: 66). It confirmed full flows, sound games maths (G1, G3, G8 checked by hand), a mock-exam scheme that adds up, and the strategy rules held: no hints in tests, no hearts, gems never buy content, every lock offers a test-out, and the G9 streak has 2 shields.
+**After the fixes:** each blocker and major was re-checked by a new in-app self-test that runs the real graders and flows (`checks/selftest.sh`: **42/42**), plus sympy (125/125), the games check (199/199) and contrast (224 pairs, 0 failing). The round was not re-scored.
+
+## Findings and what happened to them
+| # | Sev. | Finding | Status |
+|---|---|---|---|
+| 1 | Blocker | The keypad's minus (U+2212) cost a mark on a correct `3(x−1)(x+1)` in the composite | **Fixed.** Input is normalised before grading; self-test covers keypad-typed answers. |
+| 2 | Blocker | Every right answer was option A (quiz, unit test, test-out, twins, review, exercises) | **Fixed.** Options are shuffled per attempt with a mixed generator; always picking one letter now scores ≤ 50% (self-test). |
+| 3 | Major | `2/16` was accepted as "reduced" | **Fixed:** gcd = 1 is required. |
+| 4–6 | Major | The amber "form" card was used for accepted answers, wrong reasons and an extraneous root; several diagnoses named the wrong misconception (input, plot, match, blanks, −3/−4) | **Fixed.** Accepted alternatives and tolerance snaps show as correct. A wrong reason (true/false) and x = −1 outside the domain are wrong. The step builder has its own headings for "no progress" and "show the steps". Each diagnosis is keyed to the actual value. |
+| 7–8 | Major | The quiz result gave one fixed misconception for any wrong option; m5 and n1 labels were wrong | **Fixed.** Each distractor carries its own diagnosis; m5 is "divided the top only", n1 is "used one factor's sign (x + 3 > 0)". |
+| 9–10 | Major | Twin m4 tested the opposite misconception; the fix round always said "fixed N" and changed nothing | **Fixed.** The twin asks about √5. Only right answers close a mistake; zero right shows "nothing closed this time", with no rosette. |
+| 11–12 | Major | The plan put Integration before ln/exp, and Limits late; the banner said "one more session covers the rest", which was false | **Fixed.** Units can have several prerequisites (Integration needs 5 and 6), and any prerequisite with work left is scheduled first. The banner names the pace that really reaches 100% (6/week from 3, 4 or 5), checked by the self-test. |
+| 13–14 | Major | The mock exam relied on teacher-marked reasoning (§6.3 forbids it); the IVT part showed the values it marks | **Fixed.** Justification is chosen or ordered and machine-marked; the student sets each sign of f in the IVT table. |
+| 15 | Major | A submitted test could be reopened and resubmitted | **Fixed.** Submitting replaces the stack and freezes the attempt (the self-test caught a crash in the locked screen, also fixed). |
+| 16 | Major | Calm mode still showed the clock in G1, G3 and G8 | **Fixed:** `[hidden]` now wins over `display:flex`. |
+| 17–18 | Major | "You're close" at 0/8; mastery claims ignored the PROFICIENT precondition (§7) | **Fixed.** Below 60% it says "not yet"; only skills already proficient become mastered. |
+| 19 | Major | Maths stayed at fixed px at 200% text | **Fixed** in exercises, keypad, composite, table and notebook (`calc(var(--fs)*…)`). |
+| 20 | Major | The OS reduced-motion setting was ignored | **Fixed:** the motion setting starts from `prefers-reduced-motion`. |
+| 21 | Major | A quiz station used the same ✓ as a completed one | **Fixed:** a new quiz icon. |
+| 22 | Major | English question text in the Arabic notebook | **Fixed:** questions are Arabic words plus LTR maths islands (D-007). |
+| 23 | Major | Some renders did not show what their names said; three files had garbage names; no companion renders | **Fixed.** `pre` is read as a string; the separators are fixed; the bad files were removed; everything was re-rendered, including 5 WebGL companion shots. |
+| 24 | Major | `math_round2.py` claimed to check the screens but re-typed the values | **Fixed.** Its header now says it checks the maths only; the screens are checked by `selftest.sh` (real graders, plan, shuffles, flows, and all 50 screens in g9/bac × ar/en). |
+| 39 | Minor | The contrast check skipped hard-coded colours | **Fixed.** 100 more pairs measured; 21 failed and were corrected (dark ink on amber and gold, darker flame, dark-theme form icon). |
+| 25–36 | Minor | Touch targets, ✗ on wrong matches, geometry clamp, "Result" and "Flag" buttons, practice showing review dates, missions mismatch, gem earning and caps, energy refill, identity English text, commuted factors, a bare x = 3 in the step builder | **Fixed**, except some touch targets: keypad tabs and pace chips are 44 px now, but categorise chips, home hero chips, the placement "skip" chip and the exam-report summary are still 40–41 px. |
+
+## Still open (listed for the owner, not blocking)
+- Hint ladders stop at 1–3 levels and don't end in a worked step (§6.4.2).
+- In the step builder, the feedback card can cover the step it judges.
+- Equality chains split across two maths islands in one geometry feedback line.
+- Test lengths are shortened in the prototype (8 items), and the 24-hour test-out limit is shown as text only.
+- The shop "Buy" button is not wired.
+- Round-2 screens were rendered in direction B only, apart from the A/B/C comparison set. The self-test opens all 50 screens in A, but that is not a visual check.

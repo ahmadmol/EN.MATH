@@ -67,7 +67,8 @@
   const typeKey = (cur, k) => (k === 'del' ? cur.slice(0, -1) : k === '^2' || k === '^3' ? cur + k : k === 'e^' ? cur + 'e^' : cur + k);
 
   /* ---------- small shared UIs ---------- */
-  const optsUI = (list, sel, o = {}) => `<div class="opts">${list.map((x, i) => `<button class="card opt ${sel === i || (Array.isArray(sel) && sel.includes(i)) ? 'sel' : ''} ${o.mark && o.mark[i] ? o.mark[i] : ''}" data-i="${i}"><span class="key">${t('أبجد'[i], 'ABCD'[i])}</span><span class="grow">${x}</span></button>`).join('')}</div>`;
+  const perm = (n, seed) => { let x = seed | 0; const r = () => { x = (x + 0x6D2B79F5) | 0; let q = Math.imul(x ^ (x >>> 15), 1 | x); q = (q + Math.imul(q ^ (q >>> 7), 61 | q)) ^ q; return ((q ^ (q >>> 14)) >>> 0) / 4294967296; }; /* mulberry32 */ const o = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
+  const optsUI = (list, sel, o = {}) => `<div class="opts">${(o.seed ? perm(list.length, o.seed) : list.map((_, i) => i)).map((i, d) => { const x = list[i]; return `<button class="card opt ${sel === i || (Array.isArray(sel) && sel.includes(i)) ? 'sel' : ''} ${o.mark && o.mark[i] ? o.mark[i] : ''}" data-i="${i}"><span class="key">${t('أبجد'[d], 'ABCD'[d])}</span><span class="grow">${x}</span></button>`; }).join('')}</div>`;
   const box = (val, on, label) => `<button class="slot2 ${on ? 'on' : ''}" data-slot aria-label="${label || t('خانة الإجابة', 'Answer box')}"><span class="math" dir="ltr">${val ? pp(val) : '<span class="ph">▭</span>'}</span></button>`;
   const svgPt = (svg, ev, W, H) => { const r = svg.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * W, (ev.clientY - r.top) / r.height * H]; };
   function drag(el, move, end) { el.addEventListener('pointerdown', (e) => { e.preventDefault(); el.setPointerCapture(e.pointerId); const mv = (ev) => move(ev); const up = (ev) => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); end && end(ev); }; el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); move(e); }); }
@@ -80,7 +81,7 @@
   X.choice = { n: 1, id: 'choice', wave: 1, stage: 'g9', ar: 'اختيار من متعدد', en: 'Multiple choice',
     q: () => t(`اكتب ${F(15, 25)} في أبسط صورة`, `Write ${F(15, 25)} in simplest form`),
     list: () => [F(3, 5), F(3, 25), F(10, 20), F(6, 10)],
-    ui(a) { return optsUI(this.list(), a, { mark: this._mark }); },
+    ui(a) { return optsUI(this.list(), a, { mark: this._mark, seed: 7 }); },
     wire(root, A) { root.querySelectorAll('.opt').forEach((o) => o.addEventListener('click', () => A.set(Number(o.dataset.i)))); },
     check(a) { return [{ r: 'ok' }, { r: 'bad', fb: t(`${F(3, 25)} يعني أنك قسمت البسط وحده على 5. القسمة تكون على البسط والمقام معًا، وإلا تغيّرت القيمة: ${F(3, 25)} = ${M.m('0.12')} بينما ${F(15, 25)} = ${M.m('0.6')}.`, `${F(3, 25)} means only the top was divided by 5. Divide top and bottom together, or the value changes: 0.12 vs 0.6.`) },
       { r: 'bad', fb: t(`طرحتَ 5 من الحدّين. الاختزال قسمة لا طرح: ${F(10, 20)} = ${F(1, 2)} ≠ ${F(15, 25)}.`, `You subtracted 5 from both. Reducing is division: ${F(10, 20)} = ${F(1, 2)} ≠ ${F(15, 25)}.`) },
@@ -90,17 +91,18 @@
     alt: () => t('بديل الوصول أصلي: كل خيار زر يُقرأ «الخيار أ، ثلاثة على خمسة».', 'Native: each option is a button read as “option A, three fifths”.') };
 
   /* 2 · true / false with a reason (Bac) */
-  X.tf = { n: 2, id: 'true_false_reason', wave: 1, stage: 'bac', ar: 'صح/خطأ مع تعليل', en: 'True/false + reason',
+  X.tf = { n: 2, id: 'true_false_reason', wave: 1, stage: 'bac', ar: 'صح/خطأ مع تعليل', en: 'True/false + reason', noForm: true,
+    formNote: () => t('لا «شكل» هنا: الحكم والتعليل يُختاران من أزرار. التعليل غير المناسب خطأ، لا مسألة شكل.', 'No “form” here: verdict and reason are buttons. An unfitting reason is wrong, not a form issue.'),
     q: () => t(`صح أم خطأ؟ من أجل كل ${M.m(`${v('x')} > 0`)}: ${M.m(`ln(2${v('x')}) = 2 ln ${v('x')}`)}`, `True or false? For every x > 0: ln(2x) = 2 ln x`),
     reasons: () => [M.m(`ln(2${v('x')}) = ln 2 + ln ${v('x')}`), t(`التابع ${M.m('ln')} متزايد تمامًا`, 'ln is strictly increasing'), M.m(`ln(2${v('x')}) = ln 2 × ln ${v('x')}`)],
     ui(a) { a = a || {}; return `<div class="tf">${[[1, t('صح', 'True')], [0, t('خطأ', 'False')]].map(([k, l]) => `<button class="card tfb ${a.v === k ? 'sel' : ''}" data-v="${k}">${l}</button>`).join('')}</div>
-      ${a.v === 0 ? `<b class="h2 tf-why">${t('لماذا؟ اختر التعليل', 'Why? Pick the reason')}</b>${optsUI(this.reasons(), a.r)}` : ''}`; },
+      ${a.v === 0 ? `<b class="h2 tf-why">${t('لماذا؟ اختر التعليل', 'Why? Pick the reason')}</b>${optsUI(this.reasons(), a.r, { seed: 8 })}` : ''}`; },
     wire(root, A) { root.querySelectorAll('.tfb').forEach((b) => b.addEventListener('click', () => A.set({ v: Number(b.dataset.v) }))); root.querySelectorAll('.opt').forEach((o) => o.addEventListener('click', () => A.set(Object.assign({}, A.get(), { r: Number(o.dataset.i) })))); },
     ready: (a) => a && (a.v === 1 || a.r !== undefined),
     check(a) { if (a.v === 1) return { r: 'bad', fb: t(`«صح» يعني ${M.m(`ln(2${v('x')}) = ln(${v('x')}<sup>2</sup>)`)}، أي ${M.m(`2${v('x')} = ${v('x')}<sup>2</sup>`)}، وهذا لا يصح إلا عند ${M.m(`${v('x')} = 2`)}. جرّب ${M.m(`${v('x')} = 1`)}: ${M.m('ln 2 ≠ 0')}.`, 'True would mean ln(2x) = ln(x²), i.e. 2x = x², only at x = 2. Try x = 1: ln 2 ≠ 0.') };
-      if (a.r === 0) return { r: 'ok' }; if (a.r === 1) return { r: 'form', fb: t('الحكم صحيح، لكن التعليل لا يبرّره: الاطّراد صحيح ولا علاقة له بهذه المساواة. التعليل يُصحَّح وحده.', 'Right verdict, but that reason doesn’t justify it: monotonicity is true and irrelevant here. The reason is marked on its own.') };
+      if (a.r === 0) return { r: 'ok' }; if (a.r === 1) return { r: 'bad', fb: t('الحكم صحيح، لكن التعليل لا يبرّره: الاطّراد صحيح ولا علاقة له بهذه المساواة. السؤال يُصحَّح بالحكم والتعليل معًا.', 'Right verdict, but that reason doesn’t justify it: monotonicity is true and irrelevant here. Verdict and reason are marked together.') };
       return { r: 'bad', fb: t(`اللوغاريتم يحوّل الجداء إلى مجموع لا إلى جداء: ${M.m(`ln(ab) = ln a + ln b`)}.`, 'The logarithm turns a product into a sum, not a product: ln(ab) = ln a + ln b.') }; },
-    pre: { entered: { v: 0, r: 0 }, correct: { v: 0, r: 0 }, wrong: { v: 1 }, form: { v: 0, r: 1 } }, hints: [() => t(`جرّب قيمة سهلة: ${M.m(`${v('x')} = 1`)}.`, 'Try an easy value: x = 1.'), () => M.m('ln(ab) = ln a + ln b')],
+    pre: { entered: { v: 0, r: 0 }, correct: { v: 0, r: 0 }, wrong: { v: 0, r: 1 }, form: null }, hints: [() => t(`جرّب قيمة سهلة: ${M.m(`${v('x')} = 1`)}.`, 'Try an easy value: x = 1.'), () => M.m('ln(ab) = ln a + ln b')],
     answer: () => t(`خطأ، لأن ${M.m(`ln(2${v('x')}) = ln 2 + ln ${v('x')}`)}`, 'False, since ln(2x) = ln 2 + ln x'), why: () => M.m(`2 ln ${v('x')} = ln(${v('x')}<sup>2</sup>) ≠ ln(2${v('x')})`),
     alt: () => t('أصلي: زرّان «صح/خطأ» ثم قائمة تعليلات، كلها أزرار تُقرأ بالترتيب.', 'Native: two buttons, then a list of reasons, all read in order.') };
 
@@ -111,10 +113,13 @@
     wire(root, A) { const i = root.querySelector('[data-alt]'); i && i.addEventListener('change', () => A.set(i.value.trim())); },
     key(a, k) { return typeKey(a || '', k); },
     check(a) { const m = (a || '').match(/^(-?\d+)\/(\d+)$/);
-      if (!same(a, '18/24')) { const val = ev(a); return { r: 'bad', fb: t(`إجابتك ${M.m(pp(a))} ≈ ${M.m(dg(val.toFixed(3)))}، بينما ${F(18, 24)} = ${M.m(dg('0.75'))}. يبدو أنك قسمت البسط والمقام على عددين مختلفين: الاختزال يقسم الاثنين على العدد نفسه.`, `Your ${pp(a)} ≈ ${val.toFixed(3)}, but 18/24 = 0.75. You divided top and bottom by different numbers; reducing uses the same one.`) }; }
+      if (!same(a, '18/24')) { const val = ev(a); const base = t(`إجابتك ${M.m(pp(a))} ≈ ${M.m(dg(val.toFixed(3)))}، بينما ${F(18, 24)} = ${M.m(dg('0.75'))}. `, `Your ${pp(a)} ≈ ${val.toFixed(3)}, but 18/24 = 0.75. `);
+        if (same(a, '24/18')) return { r: 'bad', fb: base + t('قلبت الكسر: البسط يبقى في الأعلى.', 'You flipped the fraction: the top stays on top.') };
+        if (m && +m[1] > 0 && 18 % +m[1] === 0 && 24 % +m[2] === 0 && 18 / +m[1] !== 24 / +m[2]) return { r: 'bad', fb: base + t(`قسمت 18 على ${M.m(dg(18 / +m[1]))} و24 على ${M.m(dg(24 / +m[2]))}: الاختزال يقسم الاثنين على العدد نفسه.`, `You divided 18 by ${18 / +m[1]} and 24 by ${24 / +m[2]}: reducing divides both by the same number.`) };
+        return { r: 'bad', fb: base + t('اقسم البسط والمقام على العدد نفسه.', 'Divide top and bottom by the same number.') }; }
       if (m && gcd(+m[1], +m[2]) === 1) return { r: 'ok' };
       if (m) return { r: 'form', fb: t(`${M.m(pp(a))} تساوي ${F(18, 24)}، لكنها ليست مختزلة: ${M.m(dg(m[1]))} و${M.m(dg(m[2]))} يقبلان القسمة على ${M.m(dg(gcd(+m[1], +m[2])))}. أكمل الاختزال.`, `${pp(a)} is equal but not reduced: ${m[1]} and ${m[2]} share ${gcd(+m[1], +m[2])}.`) };
-      return { r: 'form', fb: t(`${M.m(pp(a))} هي القيمة الصحيحة، لكن السؤال يطلب كسرًا مختزلًا لا عددًا عشريًا (سياسة الشكل: كسر مختزل).`, `${pp(a)} is the right value, but the question asks for a reduced fraction, not a decimal (form policy: reduced fraction).`) }; },
+      return { r: 'form', fb: /\./.test(a) ? t(`${M.m(pp(a))} هي القيمة الصحيحة، لكن السؤال يطلب كسرًا مختزلًا لا عددًا عشريًا (سياسة الشكل: كسر مختزل).`, `${pp(a)} is the right value, but the question asks for a reduced fraction, not a decimal (form policy: reduced fraction).`) : t(`${M.m(pp(a))} تساوي ${F(18, 24)}، لكن السؤال يطلب أبسط صورة: ${F(3, 4)}.`, `${pp(a)} equals 18/24, but the question asks for the simplest form: 3/4.`) }; },
     pre: { entered: '3/4', correct: '3/4', wrong: '3/8', form: '9/12' }, hints: [() => t('ما أكبر عدد يقسم 18 و24 معًا؟', 'What is the largest number dividing 18 and 24?'), () => t(`القاسم المشترك الأكبر هو ${M.m('6')}.`, 'The GCD is 6.'), () => M.m(`${M.frac('18 ÷ 6', '24 ÷ 6')}`)],
     answer: () => F(3, 4), why: () => t(`${M.m('gcd(18, 24) = 6')}، فنقسم الحدّين على 6 مرة واحدة.`, 'gcd(18, 24) = 6, so divide both by 6 once.') };
 
@@ -129,7 +134,8 @@
     ready: (a) => a && a.s.every((x) => x !== ''),
     check(a) { const [p, q] = a.s; const vp = ev(p), vq = ev(q);
       if (vp === 6 && vq === 9) return /^\d+$/.test(p) && /^\d+$/.test(q) ? { r: 'ok' } : { r: 'form', fb: t(`القيمتان صحيحتان، لكن اكتب كل خانة عددًا واحدًا: ${M.m(pp(p))} = ${M.m(dg(6))}.`, `Both values are right, but write each box as one number: ${pp(p)} = 6.`) };
-      return { r: 'bad', fb: t(`إجابتك تعني ${M.m(`${v('x')}<sup>2</sup> + ${dg(p)}${v('x')} + ${dg(q)}`)}. تحقق عند ${M.m(`${v('x')} = 1`)}: ${M.m(`(1 + 3)<sup>2</sup> = ${dg(16)}`)} بينما ${M.m(`1 + ${dg(p)} + ${dg(q)} = ${dg(1 + vp + vq)}`)}. الحد الأوسط هو ${M.m(`2 × 3 × ${v('x')}`)}.`, `Yours means x² + ${p}x + ${q}. Check x = 1: (1 + 3)² = 16 but 1 + ${p} + ${q} = ${1 + vp + vq}. The middle term is 2 × 3 × x.`) }; },
+      const tip = [vp !== 6 ? t(`الحد الأوسط هو ${M.m(`2 × 3 × ${v('x')} = 6${v('x')}`)}.`, 'The middle term is 2 × 3 × x = 6x.') : '', vq !== 9 ? t(`والحد الأخير ${M.m('3<sup>2</sup> = 9')}.`, 'The last term is 3² = 9.') : ''].join(' ');
+      return { r: 'bad', fb: t(`إجابتك تعني ${M.m(`${v('x')}<sup>2</sup> + ${dg(p)}${v('x')} + ${dg(q)}`)}. تحقق عند ${M.m(`${v('x')} = 1`)}: ${M.m(`(1 + 3)<sup>2</sup> = ${dg(16)}`)} بينما ${M.m(`1 + ${dg(p)} + ${dg(q)} = ${dg(1 + vp + vq)}`)}. `, `Yours means x² + ${p}x + ${q}. Check x = 1: (1 + 3)² = 16 but 1 + ${p} + ${q} = ${1 + vp + vq}. `) + tip }; },
     pre: { entered: { s: ['6', ''], f: 1 }, correct: { s: ['6', '9'], f: 1 }, wrong: { s: ['3', '9'], f: 1 }, form: { s: ['2×3', '9'], f: 1 } }, hints: [() => M.m(`(a + b)<sup>2</sup> = a<sup>2</sup> + 2ab + b<sup>2</sup>`), () => t(`هنا ${M.m(`a = ${v('x')}`)} و${M.m('b = 3')}.`, 'Here a = x and b = 3.')],
     answer: () => M.m(`${v('x')}<sup>2</sup> + 6${v('x')} + 9`), why: () => M.m(`2 × ${v('x')} × 3 = 6${v('x')}, 3<sup>2</sup> = 9`) };
 
@@ -141,7 +147,7 @@
     wire(root, A) { const mv = (i, d) => { const a = (A.get() || [2, 0, 3, 1]).slice(); const j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; A.set(a); };
       root.querySelectorAll('[data-up]').forEach((b) => b.addEventListener('click', () => mv(Number(b.dataset.up), -1))); root.querySelectorAll('[data-dn]').forEach((b) => b.addEventListener('click', () => mv(Number(b.dataset.dn), 1))); },
     ready: () => true,
-    check(a) { const k = a.join(''); if (k === '0123') return { r: 'ok' }; if (k === '1023') return { r: 'form', fb: t(`ترتيب آخر صحيح: الطرح أولًا ثم الإضافة يعطي ${M.m(`3${v('x')} = 6 − ${v('x')}`)} ثم ${M.m(`4${v('x')} = 6`)}. مقبول، فالسؤال يقبل الترتيبين.`, 'Another valid order: subtracting first gives 3x = 6 − x, then 4x = 6. Accepted: both orders are valid.') };
+    check(a) { const k = a.join(''); if (k === '0123') return { r: 'ok' }; if (k === '1023') return { r: 'form', accept: true, fb: t(`ترتيب آخر صحيح: الطرح أولًا ثم الإضافة يعطي ${M.m(`3${v('x')} = 6 − ${v('x')}`)} ثم ${M.m(`4${v('x')} = 6`)}. مقبول، فالسؤال يقبل الترتيبين.`, 'Another valid order: subtracting first gives 3x = 6 − x, then 4x = 6. Accepted: both orders are valid.') };
       return { r: 'bad', fb: t(`القسمة على 4 تأتي بعد أن يجتمع ${M.m(v('x'))} في طرف والأعداد في الآخر: عندها فقط نصل إلى ${M.m(`4${v('x')} = 6`)}. والتبسيط آخر خطوة.`, 'Dividing by 4 comes after x is on one side and numbers on the other: only then is it 4x = 6. Simplifying is last.') }; },
     pre: { entered: [0, 2, 1, 3], correct: [0, 1, 2, 3], wrong: [2, 0, 1, 3], form: [1, 0, 2, 3] }, hints: [() => t(`اجمع ${M.m(v('x'))} في طرف واحد أولًا.`, 'Gather x on one side first.')],
     answer: () => M.m(`4${v('x')} + 5 = 11 → 4${v('x')} = 6 → ${v('x')} = ${M.frac(6, 4)} = ${M.frac(3, 2)}`), why: () => t('كل خطوة تبقي المعادلة مكافئة؛ القسمة تحتاج معاملًا واحدًا لـ x.', 'Each step keeps the equation equivalent; dividing needs a single coefficient of x.') };
@@ -159,7 +165,7 @@
       root.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => { const a = A.get() || { m: {}, p: null }; if (a.p === null) return; const m = Object.assign({}, a.m); Object.keys(m).forEach((k) => { if (m[k] === Number(b.dataset.r)) delete m[k]; }); m[a.p] = Number(b.dataset.r); A.set({ m, p: null }); })); },
     ready: (a) => a && Object.keys(a.m).length === PAIRS.length,
     check(a) { const bad = PAIRS.map((_, i) => i).filter((i) => a.m[i] !== i); this._bad = bad; if (!bad.length) return { r: 'ok' };
-      return { r: 'bad', fb: bad.includes(3) && a.m[3] === 1 ? t(`وصلت ${F(1, v('x'))} بـ ${F(1, v('x'))}… بل وصلت ${M.m(`ln ${v('x')}`)} عكسيًا: ${M.m(`ln ${v('x')}`)} هو تابع أصلي لـ ${F(1, v('x'))}، لا مشتقه. مشتق ${F(1, v('x'))} هو ${M.m(`−${M.frac(1, `${v('x')}<sup>2</sup>`)}`)}.`, 'ln x is an antiderivative of 1/x, not its derivative. (1/x)′ = −1/x².')
+      return { r: 'bad', fb: a.m[1] === 3 && a.m[3] === 1 ? t(`بدّلت بين ${M.m(`ln ${v('x')}`)} و${F(1, v('x'))}: ${M.m(`(ln ${v('x')})′ = ${M.frac(1, v('x'))}`)}، أما ${M.m(`(${M.frac(1, v('x'))})′ = −${M.frac(1, `${v('x')}<sup>2</sup>`)}`)}. التابع لا يكون مشتق نفسه إلا ${M.m(`${v('e')}<sup>${v('x')}</sup>`)}.`, 'You swapped ln x and 1/x: (ln x)′ = 1/x, while (1/x)′ = −1/x². Only eˣ is its own derivative.')
         : t(`راجع ${bad.length} توصيلًا. تذكّر: ${M.m(`(${v('x')}<sup>n</sup>)′ = n${v('x')}<sup>n−1</sup>`)}.`, `Check ${bad.length} matches. Remember (xⁿ)′ = n·xⁿ⁻¹.`) }; },
     pre: { entered: { m: { 0: 0, 1: 1, 2: 2 }, p: 3 }, correct: { m: { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4 }, p: null }, wrong: { m: { 0: 0, 1: 3, 2: 2, 3: 1, 4: 4 }, p: null }, form: null },
     hints: [() => M.m(`(${v('x')}<sup>n</sup>)′ = n${v('x')}<sup>n−1</sup>`), () => t(`${F(1, v('x'))} = ${M.m(`${v('x')}<sup>−1</sup>`)}`, '1/x = x⁻¹')],
@@ -224,7 +230,8 @@
     ready: (a) => a && a.A && a.B,
     check(a) { const near = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) <= 0.25, exact = (p, q) => p[0] === q[0] && p[1] === q[1];
       if (near(a.A, [2, -1]) && near(a.B, [-1, 3])) return exact(a.A, [2, -1]) && exact(a.B, [-1, 3]) ? { r: 'ok' } : { r: 'form', fb: t('النقطتان داخل هامش السماح (± 0.25)، فثُبّتتا على تقاطع الشبكة. مقبولة.', 'Both points are within tolerance (± 0.25), so they snap to the grid. Accepted.'), accept: true };
-      if (near(a.B, [3, -1]) || near(a.A, [-1, 2])) return { r: 'bad', fb: t(`بدّلت الإحداثيين: عيّنت ${M.m(`(${a.A ? a.A.join(', ') : ''})`)}. الإحداثي الأول ${M.m('x')} أفقي (يمين/يسار)، والثاني ${M.m('y')} عمودي.`, 'You swapped the coordinates. The first, x, is horizontal; the second, y, vertical.') };
+      const sw = near(a.A, [-1, 2]) ? ['A', a.A, '(2, −1)'] : near(a.B, [3, -1]) ? ['B', a.B, '(−1, 3)'] : null; const fm = (q) => `(${q.map((z) => String(z).replace('-', '−')).join(', ')})`;
+      if (sw) return { r: 'bad', fb: t(`بدّلت إحداثيي ${M.m(sw[0])}: عيّنت ${M.m(fm(sw[1]))} بدل ${M.m(sw[2])}. الإحداثي الأول ${M.m('x')} أفقي (يمين/يسار)، والثاني ${M.m('y')} عمودي.`, `You swapped ${sw[0]}’s coordinates: ${fm(sw[1])} instead of ${sw[2]}. The first, x, is horizontal; the second, y, vertical.`) };
       return { r: 'bad', fb: t(`${M.m('A(2, −1)')}: سر 2 يمينًا ثم 1 نزولًا.`, 'A(2, −1): 2 right, then 1 down.') }; },
     pre: { entered: { A: [2, -1], B: null, on: 'B' }, correct: { A: [2, -1], B: [-1, 3], on: 'B' }, wrong: { A: [-1, 2], B: [-1, 3], on: 'B' }, form: { A: [2.1, -0.9], B: [-1, 3.1], on: 'B' } }, hints: [() => t('الأول أفقي، والثاني عمودي.', 'First horizontal, then vertical.')],
     answer: () => M.m('A(2, −1), B(−1, 3)'), why: () => t('الزوج المرتب: (x, y).', 'An ordered pair: (x, y).') };
@@ -294,7 +301,7 @@
   /* 13 · geometry manipulation (wave 3, built now for G9 geometry) */
   X.geometry = { n: 13, id: 'geometry_construct', wave: 3, stage: 'g9', ar: 'تحريك شكل هندسي', en: 'Move a shape',
     q: () => t(`مثلث قائم في ${M.m('B')} و${M.m('AB = 4')}. اسحب ${M.m('C')} حتى يصبح ${M.m(`tan Â = ${M.frac(3, 4)}`)}`, 'Right angle at B, AB = 4. Drag C until tan Â = 3/4'),
-    ui(a, o) { const h = a ? a.h : 2; const s = 44, Ax = 40, By = 210, Bx = Ax + 4 * s, Cy = By - h * s; const hyp = Math.hypot(4, h);
+    ui(a, o) { const h = a ? a.h : 2; const s = 40, Ax = 40, By = 210, Bx = Ax + 4 * s, Cy = By - h * s; const hyp = Math.hypot(4, h);
       return `<div class="card geo"><svg viewBox="0 0 300 240" class="geo-svg" dir="ltr"><path d="M${Ax} ${By}L${Bx} ${By}L${Bx} ${Cy}Z" fill="color-mix(in srgb,var(--pri) 14%,transparent)" stroke="var(--pri)" stroke-width="3" stroke-linejoin="round"/>
         <path d="M${Bx - 14} ${By}V${By - 14}H${Bx}" fill="none" stroke="var(--ink)" stroke-width="1.5"/><path d="M${Ax + 26} ${By}A26 26 0 0 0 ${Ax + 26 * Math.cos(Math.atan(h / 4))} ${By - 26 * Math.sin(Math.atan(h / 4))}" fill="none" stroke="var(--gold,var(--pri))" stroke-width="2.5"/>
         <text x="${Ax - 14}" y="${By + 6}" class="pt-l">A</text><text x="${Bx + 8}" y="${By + 6}" class="pt-l">B</text><text x="${Bx + 10}" y="${Cy + 4}" class="pt-l">C</text>
@@ -302,13 +309,13 @@
         <circle class="h-c" cx="${Bx}" cy="${Cy}" r="13" fill="var(--pri)" stroke="var(--paper)" stroke-width="3"/></svg>
         <div class="geo-read" dir="ltr"><span class="math">tan Â = ${M.frac('BC', 'AB')} = ${M.frac(dg(h.toFixed(2)), dg(4))} ≈ ${dg((h / 4).toFixed(2))}</span><span class="math muted">sin Â ≈ ${dg((h / hyp).toFixed(2))} · cos Â ≈ ${dg((4 / hyp).toFixed(2))}</span></div></div>
         ${o.alt ? `<label class="alt-in"><span class="cap muted">${t('بديل السحب: اكتب الطول BC', 'Drag alternative: type the length BC')}</span><input dir="ltr" data-alt value="${a ? a.h : ''}"></label>` : ''}`; },
-    wire(root, A) { const svg = root.querySelector('.geo-svg'), hc = root.querySelector('.h-c'); drag(hc, (e) => { const [, y] = svgPt(svg, e, 300, 240); A.set({ h: Math.max(0.5, Math.min(4.4, Math.round((210 - y) / 44 * 100) / 100)) }, true); }, () => A.set(A.get()));
+    wire(root, A) { const svg = root.querySelector('.geo-svg'), hc = root.querySelector('.h-c'); drag(hc, (e) => { const [, y] = svgPt(svg, e, 300, 240); A.set({ h: Math.max(0.5, Math.min(4.6, Math.round((210 - y) / 40 * 100) / 100)) }, true); }, () => A.set(A.get()));
       const i = root.querySelector('[data-alt]'); i && i.addEventListener('change', () => { const val = ev(i.value); if (Number.isFinite(val)) A.set({ h: val }); }); },
     ready: () => true,
     check(a) { if (Math.abs(a.h - 3) <= 0.05) return a.h === 3 ? { r: 'ok' } : { r: 'form', fb: t(`${M.m(`BC = ${a.h}`)} داخل هامش السماح (± 0.05) فثُبّت على ${M.m('3')}. مقبول.`, `BC = ${a.h} is within tolerance (± 0.05), snapped to 3. Accepted.`), accept: true };
-      if (Math.abs(a.h - 16 / 3) <= 0.1) return { r: 'bad', fb: t(`مثلثك يعطي ${M.m(`tan Â = ${M.frac(dg(a.h.toFixed(2)), 4)} ≈ ${dg((a.h / 4).toFixed(2))}`)} = ${F(4, 3)}: قلبت النسبة. الظل = المقابل ÷ المجاور.`, 'Yours gives tan Â = 4/3: you flipped the ratio. tan = opposite ÷ adjacent.') };
+      if (Math.abs(a.h - 4) <= 0.05) return { r: 'bad', fb: t(`${M.m('BC = AB = 4')} يعطي ${M.m('tan Â = 1')} وزاوية ${M.m('45°')}. يبدو أنك جعلت الضلعين متساويين؛ نريد ${M.m(`${M.frac('BC', '4')} = ${M.frac(3, 4)}`)}.`, 'BC = AB = 4 gives tan Â = 1 (45°). We need BC/4 = 3/4.') };
       return { r: 'bad', fb: t(`${M.m(`tan Â = ${M.frac('BC', '4')}`)} ولتساوي ${F(3, 4)} يجب أن يكون ${M.m('BC = 3')}.`, 'tan Â = BC/4, so for 3/4, BC = 3.') }; },
-    pre: { entered: { h: 2.5 }, correct: { h: 3 }, wrong: { h: 5.33 }, form: { h: 3.04 } }, hints: [() => t('الظل = المقابل ÷ المجاور.', 'tan = opposite ÷ adjacent.'), () => M.m(`${M.frac('BC', '4')} = ${M.frac(3, 4)}`)],
+    pre: { entered: { h: 2.5 }, correct: { h: 3 }, wrong: { h: 4 }, form: { h: 3.04 } }, hints: [() => t('الظل = المقابل ÷ المجاور.', 'tan = opposite ÷ adjacent.'), () => M.m(`${M.frac('BC', '4')} = ${M.frac(3, 4)}`)],
     answer: () => M.m('BC = 3, AC = 5'), why: () => t(`${M.m('AC = √(4² + 3²) = 5')}، فـ ${M.m(`sin Â = ${M.frac(3, 5)}`)} و${M.m(`cos Â = ${M.frac(4, 5)}`)}.`, 'AC = 5, so sin Â = 3/5 and cos Â = 4/5.') };
 
   /* 14 · find the error (Bac) */
@@ -323,7 +330,7 @@
     ready: (a) => a && a.line !== undefined && (a.line !== 1 || a.fix),
     check(a) { this._badLine = undefined; if (a.line !== 1) { this._badLine = a.line; return { r: 'bad', fb: a.line === 3 ? t(`السطر 4 نشرٌ صحيح للسطر 3: ${M.m('3(4x² + 4x + 1) = 12x² + 12x + 3')}. الخطأ قبله، فالخطأ ينتقل إلى ما بعده.`, 'Line 4 correctly expands line 3. The error is earlier and carries forward.') : t('هذا السطر صحيح بذاته. ابحث عن أول سطر يتغير فيه المعنى.', 'This line is right in itself. Find the first line where the meaning changes.') }; }
       if (!same(a.fix, '6(2x+1)^2')) return { r: 'bad', fb: t(`المشتق ${M.m(pp(a.fix))} لا يساوي مشتق ${M.m(`(2${v('x')} + 1)<sup>3</sup>`)}. قاعدة السلسلة: ${M.m(`(u<sup>3</sup>)′ = 3u<sup>2</sup> · u′`)} و${M.m(`u′ = 2`)}.`, 'Not the derivative. Chain rule: (u³)′ = 3u²·u′ with u′ = 2.') };
-      return /^6\(2x\+1\)\^2$/.test(a.fix.replace(/\s/g, '')) ? { r: 'ok' } : { r: 'form', fb: t(`${M.m(pp(a.fix))} تساوي ${M.m(`6(2${v('x')} + 1)<sup>2</sup>`)}، لكن السؤال يطلب الصيغة المحلّلة: تُظهر عامل السلسلة 2 وتسهّل دراسة الإشارة.`, `${pp(a.fix)} is equal, but the question wants the factored form: it shows the chain factor and makes the sign easy.`) }; },
+      return /^(6\(2x\+1\)\^2|\(2x\+1\)\^2\*?6|6\(1\+2x\)\^2|\(1\+2x\)\^2\*?6)$/.test(a.fix.replace(/\s/g, '').replace(/−/g, '-')) ? { r: 'ok' } : { r: 'form', fb: t(`${M.m(pp(a.fix))} تساوي ${M.m(`6(2${v('x')} + 1)<sup>2</sup>`)}، لكن السؤال يطلب الصيغة المحلّلة: تُظهر عامل السلسلة 2 وتسهّل دراسة الإشارة.`, `${pp(a.fix)} is equal, but the question wants the factored form: it shows the chain factor and makes the sign easy.`) }; },
     pre: { entered: { line: 1, fix: '6(2x+1)^' }, correct: { line: 1, fix: '6(2x+1)^2' }, wrong: { line: 3, fix: '' }, form: { line: 1, fix: '24x^2+24x+6' } }, hints: [() => t('تابع مركب: ما مشتق ما داخل القوس؟', 'A composite: what is the derivative of the inside?'), () => M.m(`(u<sup>n</sup>)′ = n·u<sup>n−1</sup>·u′`)],
     answer: () => M.m(`f′(${v('x')}) = 6(2${v('x')} + 1)<sup>2</sup>`), why: () => t('نسي السطر 2 ضرب المشتق الداخلي 2.', 'Line 2 forgot the inner derivative 2.') };
 
@@ -340,10 +347,11 @@
     key(a, k) { a = a || { done: [], cur: '' }; return { done: a.done, cur: typeKey(a.cur, k) }; },
     ready: (a) => a && a.cur, checkLabel: t('افحص الخطوة', 'Check step'),
     check(a) { const s = norm(a.cur), lvl = SB.steps[s];
-      if (lvl) { if (s === 'x=-1') return { r: 'form', fb: t(`${M.m('x = −1')} حل للمعادلة الجبرية، لكنه خارج المجال ${M.m(']2 , +∞[')}: ${M.m('ln(−1)')} غير معرّف. يُرفض.`, 'x = −1 solves the algebra but lies outside ]2, +∞[: ln(−1) is undefined. Rejected.') };
+      if (lvl) { if (s === 'x=-1') return { r: 'bad', fb: t(`${M.m('x = −1')} حل للمعادلة الجبرية، لكنه خارج المجال ${M.m(']2 , +∞[')}: ${M.m('ln(−1)')} غير معرّف. يُرفض.`, 'x = −1 solves the algebra but lies outside ]2, +∞[: ln(−1) is undefined. Rejected.') };
+        if (s === 'x=3' && a.done.length < 3) return { r: 'form', head: t('النتيجة وحدها لا تكفي', 'The result alone isn’t enough'), fb: t('هذا التمرين يطلب الحل خطوة بخطوة: اكتب أول خطوة تكافئ المعادلة.', 'This exercise asks for the steps: write the first step that is equivalent to the equation.') };
         a.done = a.done.concat(a.cur); a.cur = ''; return s === 'x=3' ? { r: 'ok' } : { r: 'step', fb: t('خطوة مكافئة وتقرّبك من الهدف. تابع.', 'Equivalent and closer to the goal. Keep going.') }; }
       if (SB.misc[s] === 'sum') return { r: 'bad', fb: t(`هذه الخطوة لا تكافئ السابقة: ${M.m('ln a + ln b = ln(ab)')} لا ${M.m('ln(a + b)')}. إجابتك تعني ${M.m('ln(2x − 2)')}، وعند ${M.m('x = 3')} تعطي ${M.m('ln 4 ≠ ln 3')}.`, 'Not equivalent: ln a + ln b = ln(ab), not ln(a + b). At x = 3 yours gives ln 4 ≠ ln 3.') };
-      if (SB.misc[s] === 'noprog') return { r: 'form', fb: t('خطوة مكافئة فعلًا (ضربت في 2)، لكنها لا تقرّبك من الهدف. جرّب التحليل إلى جداء.', 'Equivalent (you multiplied by 2), but no closer to the goal. Try factoring.') };
+      if (SB.misc[s] === 'noprog') return { r: 'form', head: t('مكافئة، لكنها لا تتقدّم', 'Equivalent, but no progress'), fb: t('خطوة مكافئة فعلًا (ضربت في 2)، لكنها لا تقرّبك من الهدف. جرّب التحليل إلى جداء.', 'Equivalent (you multiplied by 2), but no closer to the goal. Try factoring.') };
       return { r: 'bad', fb: t('لم يستطع المحرك ربط هذه الخطوة بالسابقة. تحقق منها بتعويض قيمة.', 'The engine couldn’t link this step to the previous one. Check it by substituting a value.') }; },
     pre: { entered: { done: ['ln(x(x-2))=ln3', 'x(x-2)=3'], cur: 'x^2-2x-3=0' }, correct: { done: ['ln(x(x-2))=ln3', 'x(x-2)=3', 'x^2-2x-3=0', '(x-3)(x+1)=0'], cur: 'x=3' }, wrong: { done: [], cur: 'ln(2x-2)=ln3' }, form: { done: ['ln(x(x-2))=ln3', 'x(x-2)=3', 'x^2-2x-3=0'], cur: '2x^2-4x-6=0' } },
     hints: [() => M.m('ln a + ln b = ln(ab)'), () => t('ثم: لوغاريتمان متساويان ⟺ ما داخلهما متساوٍ.', 'Then: equal logs ⟺ equal insides.'), () => M.m('x² − 2x − 3 = (x − 3)(x + 1)')],
@@ -353,7 +361,7 @@
   X.strategy = { n: 16, id: 'choose_strategy', wave: 1, stage: 'g9', ar: 'اختر الطريقة', en: 'Choose the method',
     q: () => t(`حلّ ${M.m(`(${v('x')} − 2)(${v('x')} + 5) = 0`)}. أي طريقة تختار؟`, 'Solve (x − 2)(x + 5) = 0. Which method?'),
     list: () => [t('خاصية الجداء الصفري: كل عامل = 0', 'Zero-product property: each factor = 0'), t(`النشر ثم الحل: ${M.m(`${v('x')}<sup>2</sup> + 3${v('x')} − 10 = 0`)}`, 'Expand, then solve x² + 3x − 10 = 0'), t(`القسمة على ${M.m(`(${v('x')} − 2)`)}`, 'Divide by (x − 2)')],
-    ui(a) { a = a || {}; return `${optsUI(this.list(), a.m)}${a.m === 0 ? `<div class="card ruled fade st-cont"><div class="fl"><span>${M.m(`${v('x')} − 2 = 0`)} ${t('أو', 'or')} ${M.m(`${v('x')} + 5 = 0`)}</span></div><div class="fl"><span>${M.m(`${v('x')} = 2`)} ${t('أو', 'or')} ${M.m(`${v('x')} = −5`)}</span></div></div>` : ''}`; },
+    ui(a) { a = a || {}; return `${optsUI(this.list(), a.m, { seed: 3 })}${a.m === 0 ? `<div class="card ruled fade st-cont"><div class="fl"><span>${M.m(`${v('x')} − 2 = 0`)} ${t('أو', 'or')} ${M.m(`${v('x')} + 5 = 0`)}</span></div><div class="fl"><span>${M.m(`${v('x')} = 2`)} ${t('أو', 'or')} ${M.m(`${v('x')} = −5`)}</span></div></div>` : ''}`; },
     wire(root, A) { root.querySelectorAll('.opt').forEach((o) => o.addEventListener('click', () => A.set({ m: Number(o.dataset.i) }))); },
     ready: (a) => a && a.m !== undefined,
     check(a) { return [{ r: 'ok' }, { r: 'form', fb: t('طريقة صحيحة لكنها أطول: الجداء جاهز، والنشر يضيّع هديته. تُقبل، ونقترح الأقصر.', 'Valid but longer: the product is ready-made, and expanding throws that away. Accepted; we suggest the shorter one.'), accept: true },
@@ -384,19 +392,19 @@
         const showKp = T.kp && (!T.kpWhen || T.kpWhen(a)) && phase !== 'done';
         if (showKp && !kpEl.querySelector('.kp2')) EM.ui.bindKp2(kpEl, { slots: T.slots, onKey: (k) => { if (k === 'redraw') return draw(); A.set(T.key(a, k)); } });
         if (!showKp) kpEl.innerHTML = ''; }
-      function feedback(kind, html) {
+      function feedback(kind, html, head2) {
         fb.hidden = false; fb.dataset.k = kind; fb.className = `pl-fb ${kind === 'ok' ? 'ok' : kind === 'form' ? 'form' : kind === 'na' ? 'neutral' : kind === 'step' ? 'ok' : 'bad'}`;
-        const head = { ok: EM.companion.line('correct'), bad: tries > 1 ? t('لنصلحها لاحقًا', 'We’ll fix it later') : t('ليس بعد', 'Not yet'), form: t('القيمة صحيحة، والشكل لا', 'Right value, not the asked form'), na: t('لا ينطبق هنا', 'Not applicable here'), step: t('خطوة صحيحة', 'Valid step') }[kind];
-        fb.innerHTML = `<div class="row" style="gap:12px;align-items:flex-start">${kind === 'form' || kind === 'na' ? `<span class="fb-orb">${icon(kind === 'na' ? 'info' : 'pencil', 22)}</span>` : EM.ui.mark(kind === 'ok' || kind === 'step')}<div class="grow"><b class="h2">${head}</b><div class="b2">${html}</div></div></div>`;
+        const head = { ok: EM.companion.line('correct'), bad: tries > 1 ? t('لنصلحها لاحقًا', 'We’ll fix it later') : t('ليس بعد', 'Not yet'), form: t('القيمة صحيحة، والشكل لا', 'Right value, not the asked form'), na: t('لا ينطبق هنا', 'Not applicable here'), step: t('خطوة صحيحة', 'Valid step') }[kind]; const hd = head2 || head;
+        fb.innerHTML = `<div class="row" style="gap:12px;align-items:flex-start">${kind === 'form' || kind === 'na' ? `<span class="fb-orb">${icon(kind === 'na' ? 'info' : 'pencil', 22)}</span>` : EM.ui.mark(kind === 'ok' || kind === 'step')}<div class="grow"><b class="h2">${hd}</b><div class="b2">${html}</div></div></div>`;
         EM.anim(fb, [{ transform: 'translateY(30px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.2,1.3,.4,1)' });
       }
       const whyLine = () => (T.why ? `<details class="why"><summary>${t('لماذا؟', 'Why?')}</summary>${T.why()}</details>` : '');
       function verdict() {
         const r = T.check(a); draw();
-        if (r.r === 'ok') { phase = 'done'; EM.feedback('correct'); feedback('ok', whyLine()); setCheck(true, t('تابع', 'Continue')); check.dataset.next = 1; kpEl.innerHTML = ''; return; }
+        if (r.r === 'ok' || (r.r === 'form' && r.accept)) { phase = 'done'; EM.feedback('correct'); feedback('ok', (r.fb ? `<div>${r.fb}</div>` : '') + whyLine()); setCheck(true, t('تابع', 'Continue')); check.dataset.next = 1; kpEl.innerHTML = ''; return; }
         if (r.r === 'step') { EM.feedback('correct'); feedback('step', r.fb); setCheck(false); return; }
-        if (r.r === 'form') { EM.feedback('tap'); feedback('form', r.fb + (r.accept ? `<div class="cap muted">${t('مقبولة: لا تُحسب خطأ.', 'Accepted: not counted as a mistake.')}</div>` : `<div class="cap muted">${t('لا تُحسب خطأ؛ أعد كتابتها بالشكل المطلوب.', 'Not counted as a mistake; rewrite it in the asked form.')}</div>`));
-          if (r.accept) { phase = 'done'; setCheck(true, t('تابع', 'Continue')); check.dataset.next = 1; } else setCheck(true, t('أعد الكتابة', 'Rewrite')), check.dataset.retry = 1; return; }
+        if (r.r === 'form') { EM.feedback('tap'); feedback('form', r.fb + `<div class="cap muted">${t('لا تُحسب خطأ؛ أعد كتابتها بالشكل المطلوب.', 'Not counted as a mistake; rewrite it in the asked form.')}</div>`, r.head);
+          setCheck(true, t('أعد الكتابة', 'Rewrite')); check.dataset.retry = 1; return; }
         tries++; EM.feedback('wrong'); hintB.disabled = false;
         if (tries === 1) { feedback('bad', `<b>${t('هذا ما تعنيه إجابتك:', 'What your answer means:')}</b> ${r.fb || ''}`); setCheck(true, t('حاول مرة أخرى', 'Try again')); check.dataset.retry = 1; }
         else { phase = 'done'; feedback('bad', `${r.fb || ''}<div class="sol">${t('الإجابة:', 'Answer:')} ${T.answer()}</div>${whyLine()}<div class="cap muted">${t('يعود إليك سؤال مثله بأرقام جديدة في جولة الإصلاح.', 'A similar question with new numbers returns in the fix round.')}</div>`); setCheck(true, t('تابع', 'Continue')); check.dataset.next = 1; }
@@ -428,27 +436,28 @@
 
   const css = document.createElement('style');
   css.textContent = `
-  .kp2{padding:4px 12px 0}.kp2-tabs{display:flex;gap:4px;margin-bottom:6px;overflow-x:auto;scrollbar-width:none}.kp2-t{flex:none;min-height:40px;padding:0 12px;border-radius:12px;font:600 13px Inter;color:var(--ink-2);background:var(--paper);box-shadow:inset 0 0 0 1px var(--line)}
+  .mpc.bad::after,.dz2.bad::after{content:'✗';margin-inline-start:6px;color:var(--red);font-weight:700}
+  .kp2{padding:4px 12px 0}.kp2-tabs{display:flex;gap:4px;margin-bottom:6px;overflow-x:auto;scrollbar-width:none}.kp2-t{flex:none;min-height:44px;padding:0 12px;border-radius:12px;font:600 calc(var(--fs)*13px) Inter;color:var(--ink-2);background:var(--paper);box-shadow:inset 0 0 0 1px var(--line)}
   .kp2-t.on{background:var(--pri);color:var(--on-pri)}.kp2-t.dig{margin-inline-start:auto;font-family:"Plex Arabic",Inter}
-  .kp2-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.kp2-keys .kp-k{min-height:46px;font-size:20px}.kp2-keys .kp-k sup{font-size:.6em}
+  .kp2-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.kp2-keys .kp-k{min-height:46px;font-size:calc(var(--fs)*20px)}.kp2-keys .kp-k sup{font-size:.6em}
   .kt-fr{display:flex;flex-direction:column;align-items:center;gap:2px}.kt-fr i{width:14px;height:10px;border:2px solid currentColor;border-radius:2px;display:block}.kt-fr b{width:20px;height:2px;background:currentColor;display:block}
-  .ans2{display:flex;justify-content:center;align-items:center;gap:6px;margin:14px 0;flex-wrap:wrap}.slot2{min-width:120px;min-height:56px;padding:4px 14px;border-radius:14px;background:var(--paper);box-shadow:inset 0 0 0 2px var(--line);font-size:26px;display:inline-grid;place-items:center}
-  .slot2.on{box-shadow:inset 0 0 0 2.5px var(--pri)}.slot2 .math{font-size:1em}.ph{color:var(--ink-2);opacity:.6}.blank-eq{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;font-size:22px}.blank-eq .slot2{min-width:64px;font-size:22px}
-  .alt-in{display:flex;flex-direction:column;gap:4px;margin-top:10px}.alt-in input,.nin{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink);font:600 18px Inter;padding:0 12px}
+  .ans2{display:flex;justify-content:center;align-items:center;gap:6px;margin:14px 0;flex-wrap:wrap}.slot2{min-width:120px;min-height:56px;padding:4px 14px;border-radius:14px;background:var(--paper);box-shadow:inset 0 0 0 2px var(--line);font-size:calc(var(--fs)*26px);display:inline-grid;place-items:center}
+  .slot2.on{box-shadow:inset 0 0 0 2.5px var(--pri)}.slot2 .math{font-size:1em}.ph{color:var(--ink-2);opacity:.6}.blank-eq{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;font-size:calc(var(--fs)*22px)}.blank-eq .slot2{min-width:64px;font-size:calc(var(--fs)*22px)}
+  .alt-in{display:flex;flex-direction:column;gap:4px;margin-top:10px}.alt-in input,.nin{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink);font:600 calc(var(--fs)*18px) Inter;padding:0 12px}
   .alt-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.alt-cat{gap:6px}.alt-cat .chip{min-height:44px}
   .tf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.tfb{min-height:64px;font:700 calc(var(--fs)*18px) var(--font-display)}.tfb.sel{box-shadow:inset 0 0 0 2.5px var(--pri) !important}.tf-why{display:block;margin:6px 0}
-  .mp{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mpc{min-height:56px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:20px;position:relative}.mpc.sel{box-shadow:inset 0 0 0 2.5px var(--pri) !important}.mpc.done{opacity:.85;background:color-mix(in srgb,var(--pri) 10%,var(--paper)) !important}.mpc.bad{box-shadow:inset 0 0 0 2.5px var(--red) !important}.mp-n{font-size:15px;color:var(--pri);font-weight:700}
-  .dz2{font-size:19px;min-height:48px}.dz2.picked{outline:3px solid var(--pri);outline-offset:2px}.dz2.bad{box-shadow:inset 0 0 0 2px var(--red) !important;color:var(--red)}
+  .mp{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mpc{min-height:56px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:calc(var(--fs)*20px);position:relative}.mpc.sel{box-shadow:inset 0 0 0 2.5px var(--pri) !important}.mpc.done{opacity:.85;background:color-mix(in srgb,var(--pri) 10%,var(--paper)) !important}.mpc.bad{box-shadow:inset 0 0 0 2.5px var(--red) !important}.mp-n{font-size:calc(var(--fs)*15px);color:var(--pri);font-weight:700}
+  .dz2{font-size:calc(var(--fs)*19px);min-height:48px}.dz2.picked{outline:3px solid var(--pri);outline-offset:2px}.dz2.bad{box-shadow:inset 0 0 0 2px var(--red) !important;color:var(--red)}
   .nl{padding:8px !important}.nl-svg{width:100%;display:block;touch-action:none}.nl-t{font:600 13px Inter;fill:var(--ink)}.nl-hint{font:600 12px "Plex Arabic";fill:var(--ink-2)}.nl-read{text-align:center;min-height:18px}
   .pp-svg,.gm-svg,.geo-svg{width:100%;display:block;touch-action:none}.ax-t{font:500 11px Inter;fill:var(--ink-2)}.pt-l{font:700 14px Inter;fill:var(--ink)}
-  .gm-read,.geo-read{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:20px;padding:6px 0}.geo-read .muted{font-size:15px}
+  .gm-read,.geo-read{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:calc(var(--fs)*20px);padding:6px 0}.geo-read .muted{font-size:calc(var(--fs)*15px)}
   .sl2s{display:flex;flex-direction:column;gap:8px;margin-top:10px}.sl2{display:grid;grid-template-columns:90px 1fr 76px;gap:8px;align-items:center}.sl2 input[type=range]{width:100%;accent-color:var(--pri);height:32px}
   .fbar2{display:grid;height:64px;border:2.5px solid var(--ink);border-radius:10px;overflow:hidden;margin:12px 0}.fbar2 button{border-inline-end:1.5px solid var(--ink);background:var(--paper);min-height:48px}.fbar2 button:last-child{border-inline-end:0}.fbar2 button.on{background:var(--pri)}
   .fm-ctl .chip{min-width:48px;justify-content:center}
-  .bal{padding:6px !important}.bal-svg{width:100%;display:block}.bx-t{font:700 14px Inter;fill:var(--on-pri);font-style:italic}.bal-eq{text-align:center;font-size:24px}.ops{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.ops.alt{flex-direction:column}.ops.alt .chip{justify-content:flex-start}
-  .fe{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px}.fe-l{width:100%;display:flex;align-items:center;gap:10px;min-height:56px;font-size:19px;text-align:start}.fe-l.sel{box-shadow:inset 0 0 0 2.5px var(--pri) !important}.fe-l.bad{box-shadow:inset 0 0 0 2.5px var(--red) !important;background:var(--bad-bg) !important}.fe-n{color:var(--ink-2);font-size:13px;width:16px}.fe-fix{margin-top:12px}
-  .sb{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px}.sb li{display:flex;align-items:center;gap:10px;font-size:20px}.sb .num{font-size:13px;color:var(--ink-2)}.sb-ok .ic{color:var(--ok)}.sb-cur .slot2{width:100%;min-height:52px;font-size:21px}
-  .st-cont{margin-top:10px}.pl-fb.form{background:color-mix(in srgb,#E08A1E 16%,var(--paper))}.pl-fb.form .h2{color:#9A5A08}body[data-theme="dark"] .pl-fb.form .h2{color:#FFC27A}.pl-fb.form .fb-orb{color:#B8650A}
+  .bal{padding:6px !important}.bal-svg{width:100%;display:block}.bx-t{font:700 14px Inter;fill:var(--on-pri);font-style:italic}.bal-eq{text-align:center;font-size:calc(var(--fs)*24px)}.ops{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.ops.alt{flex-direction:column}.ops.alt .chip{justify-content:flex-start}
+  .fe{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px}.fe-l{width:100%;display:flex;align-items:center;gap:10px;min-height:56px;font-size:calc(var(--fs)*19px);text-align:start}.fe-l.sel{box-shadow:inset 0 0 0 2.5px var(--pri) !important}.fe-l.bad{box-shadow:inset 0 0 0 2.5px var(--red) !important;background:var(--bad-bg) !important}.fe-n{color:var(--ink-2);font-size:calc(var(--fs)*13px);width:16px}.fe-fix{margin-top:12px}
+  .sb{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px}.sb li{display:flex;align-items:center;gap:10px;font-size:calc(var(--fs)*20px)}.sb .num{font-size:calc(var(--fs)*13px);color:var(--ink-2)}.sb-ok .ic{color:var(--ok)}.sb-cur .slot2{width:100%;min-height:52px;font-size:calc(var(--fs)*21px)}
+  .st-cont{margin-top:10px}.pl-fb.form{background:color-mix(in srgb,#E08A1E 16%,var(--paper))}.pl-fb.form .h2{color:#9A5A08}body[data-theme="dark"] .pl-fb.form .h2{color:#FFC27A}.pl-fb.form .fb-orb{color:#B8650A}body[data-theme="dark"] .pl-fb.form .fb-orb{color:#FFC27A}
   .ex-alt.on{background:var(--pri);color:var(--on-pri)}
   .cat-row .cat-st{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.cat-row .chip{min-height:40px;padding:0 10px;font-size:calc(var(--fs)*12px)}.cat-note{margin-bottom:10px}
   body.fs-large .mp{grid-template-columns:1fr}body.fs-large .alt-row{grid-template-columns:1fr}body.fs-large .sl2{grid-template-columns:1fr 76px}body.fs-large .sl2 span{grid-column:1/-1}`;

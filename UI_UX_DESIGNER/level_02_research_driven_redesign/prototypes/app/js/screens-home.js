@@ -91,7 +91,7 @@
   }
   function g9Hero() {
     const s = D.students.g9, dir = EM.state.dir;
-    const missions = [['أكمل محطة', 'Finish a station', 1], ['راجع مهارة مستحقة', 'Review a due skill', 1], ['أصلح خطأين', 'Fix two mistakes', 0]];
+    const missions = [['أكمل محطة', 'Finish a station', 0], ['راجع مهارة مستحقة', 'Review a due skill', 1], ['أصلح خطأين', 'Fix two mistakes', 0]]; /* same state as the today screen */
     const week = `<div class="week">${['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'].map((d, k) => `<span class="wd ${s.week[k] ? 'on' : ''} ${k === 5 ? 'today' : ''}"><i></i><small>${t(d, 'SSMTWTF'[k])}</small></span>`).join('')}</div>`;
     if (dir === 'A') return `<div class="card taped today" data-go="today" role="button"><div class="row"><b class="h2 grow">${t('صفحة اليوم', 'Today’s page')}</b><span class="cap muted">${t('الخميس', 'Thu')}</span></div>
       <ul class="todo">${missions.map(([a, e, d]) => `<li class="${d ? 'done' : ''}"><span class="box">${d ? icon('check', 16) : ''}</span>${t(a, e)}</li>`).join('')}</ul>${week}</div>`;
@@ -123,7 +123,7 @@
       : dir === 'B' ? `<span class="tiles">${Array.from({ length: 8 }, (_, k) => `<i class="${k < Math.round(p * 8) ? 'on' : ''}"></i>`).join('')}</span>`
       : `<span class="stars">${Array.from({ length: 5 }, (_, k) => `<i style="opacity:${k < Math.round(p * 5) ? 1 : .18}">✦</i>`).join('')}</span>`;
     /* gain = exam weight × what is still missing, but only for units whose prerequisite is at least 60% mastered */
-    const ready = (u) => !u.pre || units.find((q) => q.n === u.pre).progress >= .6;
+    const ready = (u) => EM.data.unitReady(u);
     const pr = (u) => ready(u) ? (u.weight / 100) * (1 - u.progress) : 0;
     const top = [...units].sort((a, b) => pr(b) - pr(a)).slice(0, 2).map((u) => u.n);
     return `<p class="b2 muted">${t('كل وحدة بحسب وزنها في الامتحان وإتقانك الحقيقي. المميَّز = أعلى أثر تستطيع البدء به الآن.', 'Each unit by its exam weight and your real mastery. Marked = highest impact you can start now.')}</p>

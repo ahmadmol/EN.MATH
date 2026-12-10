@@ -1,5 +1,7 @@
-"""sympy check of every mathematical claim added in D02 round 2 (exercises, quizzes, composite, mock exam, fix-round twins,
-smart review, placement). Usage: PYTHONIOENCODING=utf-8 python checks/math_round2.py (sympy from the user site)  -> exit 1 on any failure."""
+"""sympy check of the mathematical values shown in D02 round 2 (exercises, quizzes, composite, mock exam, fix-round twins,
+smart review, placement). The values are typed here from the screens; this script checks that the maths is true, not that a
+screen shows it or grades it. What the screens do (graders, keypad input, shuffles, plan order, misconception labels) is
+tested by the in-app self-test: checks/selftest.sh. Usage: PYTHONIOENCODING=utf-8 python checks/math_round2.py (sympy from the user site)  -> exit 1 on any failure."""
 import sys
 from sympy import (Rational as R, sqrt, gcd, symbols, diff, limit, oo, log, exp, simplify, expand, factor, solve, Eq, I, Abs, arg, pi,
                    binomial, Interval, nsimplify, sympify, S, Poly)
@@ -62,9 +64,19 @@ check('exam5 E(X)=6/5', 0 * R(binomial(2, 2), tot) + 1 * R(6, tot) + 2 * R(3, to
 check('exam marks 15+25+20+20+20=100', 15 + 25 + 20 + 20 + 20 == 100)
 earned = [5 + 5 + 2, 4 + 5 + 5 + 3, 8 + 6 + 0, 5 + 5 + 5 + 0, 6 + 3 + 8]; check('exam report total 75', sum(earned) == 75)
 
+# ---------- per-option diagnoses in the quiz bank (screens-assess.js md) ----------
+check('q1 9/12 and 6/8 equal 18/24 but reducible; 2/3 is 18/9 over 24/8', R(9, 12) == R(18, 24) and gcd(9, 12) == 3 and gcd(6, 8) == 2 and (18 // 9, 24 // 8) == (2, 3))
+check('q2 72 = lcm(24,36)', 72 == 24 * 36 // gcd(24, 36)); check('q3 (2+1)/12 = 3/12; 8/12 = 2/3', R(2, 3) == R(8, 12))
+check('q4 10*sqrt5 = sqrt500', 10 * sqrt(5) == sqrt(500)); check('q6 4/3*9/8 = 3/2', R(4, 3) * R(9, 8) == R(3, 2))
+check('q8 1/sqrt2 times sqrt2 on top only = sqrt2; bottom only: sqrt2*sqrt2 = 2', sqrt(2) * sqrt(2) == 2)
+check('bac q1 f(2) = -2, (x^3)′ without -5 = 12', (x ** 3 - 5 * x).subs(x, 2) == -2 and diff(x ** 3, x).subs(x, 2) == 12)
+check('bac q2 (u′v + uv′) numerator 4x-1', expand(2 * (x - 1) + (2 * x + 1)) == 4 * x - 1)
+check('bac q6 f′ = 2x - 4 = 0 at x = 2', solve(diff(x ** 2 - 4 * x + 1, x), x) == [2])
+check('n1 on ]-3,1[: x-1 < 0 and x+3 > 0, product negative', all(((x - 1)).subs(x, t_) < 0 and (x + 3).subs(x, t_) > 0 for t_ in [R(-5, 2), 0, R(1, 2)]))
+check('m5 14/21 -> 7/21 divides the top only (7/21 = 1/3)', R(7, 21) == R(1, 3) and R(7, 21) != R(14, 21))
 # ---------- fix-round twins and smart review (screens-review.js) ----------
-check('twin m1 21/35=3/5', R(21, 35) == R(3, 5)); check('twin m2 16/24=2/3', R(16, 24) == R(2, 3)); check('twin m3 gcd(20,30)=10', gcd(20, 30) == 10); check('twin m4 sqrt49=7', sqrt(49) == 7)
-check('twin m5 18/27=2/3, gcd 9', R(18, 27) == R(2, 3) and gcd(18, 27) == 9)
+check('twin m1 21/35=3/5', R(21, 35) == R(3, 5)); check('twin m2 16/24=2/3', R(16, 24) == R(2, 3)); check('twin m3 gcd(20,30)=10', gcd(20, 30) == 10); check('twin m4 sqrt5 irrational (5 not a square)', not sqrt(5).is_rational and sqrt(49) == 7)
+check('twin m5 10/25=2/5; top-only 2/25 differs', R(10, 25) == R(2, 5) and R(2, 25) != R(10, 25))
 check('twin n1 (x-2)(x+1)<0 on ]-1,2[', all(((x - 2) * (x + 1)).subs(x, t_) < 0 for t_ in [R(-1, 2), 0, 1, R(19, 10)]))
 check('twin n2 f(-1)=2 for x^3-3x', (x ** 3 - 3 * x).subs(x, -1) == 2); check('twin n3 lim (3x+1)/(x-2)=3', limit((3 * x + 1) / (x - 2), x, oo) == 3)
 check('twin n4 3x^2-12<0 on ]-2,2[', all((3 * x ** 2 - 12).subs(x, t_) < 0 for t_ in [R(-19, 10), 0, R(19, 10)]) and expand(3 * (x - 2) * (x + 2)) == 3 * x ** 2 - 12)

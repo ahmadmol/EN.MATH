@@ -72,7 +72,7 @@
       CHALLENGE: { ar: 'تحدٍّ', en: 'Challenge', icon: 'bolt' },
       FIX: { ar: 'إصلاح', en: 'Fix', icon: 'wrench' },
       REVIEW: { ar: 'مراجعة', en: 'Review', icon: 'refresh' },
-      QUIZ: { ar: 'اختبار قصير', en: 'Quiz', icon: 'check' },
+      QUIZ: { ar: 'اختبار قصير', en: 'Quiz', icon: 'quiz' },
       UNIT_TEST: { ar: 'اختبار الوحدة', en: 'Unit test', icon: 'flag' },
       GAME: { ar: 'لعبة', en: 'Game', icon: 'game' },
       MILESTONE: { ar: 'معلم', en: 'Milestone', icon: 'star' },
