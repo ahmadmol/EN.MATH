@@ -77,10 +77,13 @@ sealed class FormPolicy(val id: String) {
     override fun toString() = id
 
     companion object {
-        private val SIMPLE = listOf(
-            AnyEquivalent, ReducedFraction, SimplifiedRadical, RationalizedDenominator, Factored, Expanded,
-            IntegerForm, Exact, IntervalNotation, SetNotation, Solved
-        ).associateBy { it.id }
+        // Lazy: the objects below extend this class, so an eager list would be read while they are being created.
+        private val SIMPLE by lazy {
+            listOf(
+                AnyEquivalent, ReducedFraction, SimplifiedRadical, RationalizedDenominator, Factored, Expanded,
+                IntegerForm, Exact, IntervalNotation, SetNotation, Solved
+            ).associateBy { it.id }
+        }
 
         /** Reads a policy id as written in content: `reduced_fraction`, `decimal(2)`, … */
         fun parse(id: String): FormPolicy {
