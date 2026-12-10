@@ -4,7 +4,7 @@
 body[data-dir="A"] #viewport {
   --font-display: "Readex Pro", "Plex Arabic", sans-serif; --font-body: "Plex Arabic", "Inter", sans-serif;
   --bg: #FBF8F1; --paper: #FFFDF8; --ink: #1D2742; --ink-2: #5A6378; --line: rgba(37, 84, 214, .16);
-  --pri: #2350D0; --on-pri: #fff; --pri-2: #1A3FA8; --hl: #FFE36B; --hl-2: #A8EBCD; --red: #C93A28; --ok: #17805A; --ok-bg: #DDF5E9; --bad-bg: #FDE7E2;
+  --pri: #2350D0; --on-pri: #fff; --pri-2: #1A3FA8; --hl: #FFE36B; --hl-2: #A8EBCD; --red: #B3301F; --ok: #12704E; --ok-bg: #DDF5E9; --bad-bg: #FDE7E2;
   --tape: rgba(255, 210, 120, .78); --math-ink: #1D2742; --grid: 22px; --radius: 14px 18px 13px 17px;
   background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
 }

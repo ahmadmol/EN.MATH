@@ -63,7 +63,7 @@
       const side = dir === 'B' ? (it.i % 2 ? 'L' : 'R') : (x < W / 2 ? 'R' : 'L');
       const lab = cur ? '' : `<div class="lab lab-${side} st-${st.state}" style="top:${y - 22}px;${side === 'R' ? `left:${x + s / 2 + 10}px;width:${W - x - s / 2 - 10}px` : `left:0;width:${x - s / 2 - 10}px`}">
           <b>${t(st.ar, st.en)}</b><small>${t(D.kinds[st.kind].ar, D.kinds[st.kind].en)}${st.score ? ' · ' + st.score : ''}${st.count ? ' · ' + st.count + t(' أخطاء', ' mistakes') : ''}</small></div>`;
-      const bacChip = stage === 'bac' && cur ? `<span class="tag">${M.pct(3, 1)} ${t('جاهزية', 'readiness')}</span>` : '';
+      const bacChip = stage === 'bac' && cur ? `<span class="tag">${M.pct(Math.max(1, Math.round(((D.units ? D.units('bac').find((u) => u.n === P.unit.n) : null) || { weight: 18 }).weight * 0.05)), 1)} ${t('جاهزية', 'readiness')}</span>` : '';
       const curLab = cur ? `<div class="curlab" style="top:${y + s / 2 + 8}px;left:${x - 110}px"><b class="h2">${t(st.ar, st.en)}</b><span class="cap muted">${t(D.kinds[st.kind].ar, D.kinds[st.kind].en)} · ${st.minutes} ${t('د', 'min')}</span>${bacChip}</div>` : '';
       return `<button class="nd nd-${dir} s-${st.state}" data-st="${st.id}" style="left:${x - s / 2}px;top:${y - s / 2}px;width:${s}px;height:${s}px" aria-label="${t(st.ar, st.en)} · ${stateText(st.state)}">
         ${dir === 'C' ? starSVG(st.state) : ''}<span class="nd-i">${icon(KIND_IC(st), cur ? 30 : 24)}</span>${cur ? `<span class="nd-ring"></span>` : ''}</button>${lab}${curLab}`;
@@ -80,22 +80,22 @@
     const petals = Array.from({ length: n }, (_, k) => { const a = (k / n) * 360; return `<path d="M0 -6 C8 -18 8 -34 0 -44 C-8 -34 -8 -18 0 -6Z" transform="rotate(${a})" class="${k < done ? 'pt on' : 'pt'}"/>`; }).join('');
     return `<svg class="rosette" width="${size}" height="${size}" viewBox="-50 -50 100 100"><circle r="47" class="ro-ring"/>${petals}<path d="M0 -12 L4 -4 12 0 4 4 0 12 -4 4 -12 0 -4 -4Z" class="ro-c"/></svg>`;
   }
-  EM.ui.rosette = rosette; EM.ui.starSVG = starSVG;
+  EM.ui.rosette = rosette; EM.ui.starSVG = starSVG; EM.ui.pathListHTML = () => pathListHTML();
 
   /* ---------- top blocks ---------- */
   const stats = () => { const s = D.students[EM.state.stage];
     return `<div class="row stats">${EM.state.stage === 'g9' ? `<span class="chip st-streak">${icon('flame', 16)}<b class="num">${s.streak}</b></span>` : `<span class="chip">${icon('calendar', 16)}<b class="num">${s.rhythm}</b></span>`}<span class="chip">${icon('gem', 16)}<b class="num">${s.gems}</b></span></div>`; };
   function headerHTML() {
     const s = D.students[EM.state.stage], P = D.path[EM.state.stage];
-    return `<header class="home-top"><div class="grow"><small class="cap muted">${t(`الوحدة ${P.unit.n}`, `Unit ${P.unit.n}`)}</small><b class="h1">${t(P.unit.ar, P.unit.en)}</b></div>${stats()}</header>`;
+    return `<header class="home-top"><button class="grow unit-btn" data-units aria-label="${t('اختر الوحدة', 'Choose unit')}"><small class="cap muted">${t(`الوحدة ${P.unit.n}`, `Unit ${P.unit.n}`)} ▾</small><b class="h1">${t(P.unit.ar, P.unit.en)}</b></button>${stats()}</header>`;
   }
   function g9Hero() {
     const s = D.students.g9, dir = EM.state.dir;
     const missions = [['أكمل محطة', 'Finish a station', 1], ['راجع مهارة مستحقة', 'Review a due skill', 1], ['أصلح خطأين', 'Fix two mistakes', 0]];
     const week = `<div class="week">${['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'].map((d, k) => `<span class="wd ${s.week[k] ? 'on' : ''} ${k === 5 ? 'today' : ''}"><i></i><small>${t(d, 'SSMTWTF'[k])}</small></span>`).join('')}</div>`;
-    if (dir === 'A') return `<div class="card taped today"><div class="row"><b class="h2 grow">${t('صفحة اليوم', 'Today’s page')}</b><span class="cap muted">${t('الخميس', 'Thu')}</span></div>
+    if (dir === 'A') return `<div class="card taped today" data-go="today" role="button"><div class="row"><b class="h2 grow">${t('صفحة اليوم', 'Today’s page')}</b><span class="cap muted">${t('الخميس', 'Thu')}</span></div>
       <ul class="todo">${missions.map(([a, e, d]) => `<li class="${d ? 'done' : ''}"><span class="box">${d ? icon('check', 16) : ''}</span>${t(a, e)}</li>`).join('')}</ul>${week}</div>`;
-    if (dir === 'B') return `<div class="card framed today-B"><div class="row" style="gap:14px">${rosette(5, 12, 74)}<div class="grow"><b class="h2">${t('مهام اليوم', 'Today')}</b>
+    if (dir === 'B') return `<div class="card framed today-B" data-go="today" role="button"><div class="row" style="gap:14px">${rosette(5, 12, 74)}<div class="grow"><b class="h2">${t('مهام اليوم', 'Today')}</b>
       <div class="cap muted">${missions.map(([a, e, d]) => `<span class="mi ${d ? 'done' : ''}">${d ? '✦' : '◇'} ${t(a, e)}</span>`).join('')}</div></div></div>${week}</div>`;
     return '';
   }
@@ -105,7 +105,8 @@
       <div class="row" style="gap:14px">${ui.ring(s.readiness, 86, `<b class="num" style="font-size:20px">${s.readiness}%</b>`, 8)}
       <div class="grow"><small class="cap muted">${t('جاهزيتك للامتحان', 'Exam readiness')}</small><div class="h1"><span class="hl num">${s.examDays}</span> ${t('يومًا', 'days left')}</div>
       <div class="cap" style="color:var(--ok);font-weight:700">▲ ${M.pct(s.readinessDelta)} ${t('هذا الأسبوع', 'this week')}</div></div></div>
-      <div class="insight b2">${icon('target', 18)}<span>${t(`أعلى أثر الآن: «الاشتقاق» يزن ${M.pct(18)} من العلامة وإتقانك فيه ${M.pct(31)}.`, 'Biggest gain now: Derivatives weigh 18% of the mark; you’re at 31%.')}</span></div></div>
+      ${(() => { const u = D.units ? [...D.units('bac')].sort((a, b) => D.priority(b) - D.priority(a))[0] : { ar: 'الاشتقاق', en: 'Derivatives', weight: 18, progress: .31 }; return `<div class="insight b2">${icon('target', 18)}<span>${t(`أعلى أثر الآن: «${u.ar}» تزن ${M.pct(u.weight)} من العلامة وإتقانك فيها ${M.pct(Math.round(u.progress * 100))}.`, `Biggest gain now: ${u.en} weighs ${u.weight}% of the mark; you’re at ${Math.round(u.progress * 100)}%.`)}</span></div>`; })()}
+      <div class="row hero-links"><button class="chip" data-go="today">${icon('calendar', 14)} ${t('خطة اليوم', 'Today')}</button><button class="chip" data-go="mock-exam">${icon('flag', 14)} ${t('امتحان تجريبي', 'Mock exam')}</button><button class="chip" data-go="notebook">${icon('wrench', 14)} ${t('الأخطاء', 'Mistakes')}</button></div></div>
       <div class="segmented" role="tablist">${[['path', 'المسار', 'Path'], ['map', 'خريطة الإتقان', 'Mastery map'], ['plan', 'الخطة', 'Plan']].map(([k, a, e], i) => `<button class="sg ${i === 0 ? 'on' : ''}" data-view="${k}" role="tab">${t(a, e)}</button>`).join('')}</div>`;
   }
   function nextCardC() {
@@ -136,7 +137,7 @@
     return `<p class="b2 muted">${t('خطة عكسية من تاريخ الامتحان، تتعدّل وحدها حين يتغير إتقانك.', 'A reverse plan from exam day; it adjusts as your mastery changes.')}</p>
       <ol class="plan">${weeks.map(([a, e, la, le, d, n], i) => `<li class="card ${i === 0 ? 'now' : ''}"><div class="row"><b class="h2 grow">${t(a, e)}</b>${n ? `<span class="cap num">${d}/${n} ${t('جلسات', 'sessions')}</span>` : ''}</div>
         <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">${(EM.state.lang === 'en' ? le : la).map((x) => ui.chip(x)).join('')}</div></li>`).join('')}</ol>
-      ${btn(t('عدّل الإيقاع', 'Adjust pace'), { kind: 'quiet', block: true, attrs: 'data-soon' })}`;
+      ${btn(t('عدّل الإيقاع', 'Adjust pace'), { kind: 'quiet', block: true, attrs: 'data-go="pace"' })}`;
   }
 
   /* ---------- station sheet ---------- */
@@ -146,7 +147,7 @@
     const loop = [['لماذا يهمني؟', 'Why it matters'], ['المفهوم بيدك', 'The idea, hands-on'], ['مثال محلول يتلاشى', 'Fading worked example'], ['تدريب موجّه', 'Guided practice'], ['تدريب مستقل', 'Independent practice'], ['جولة الإصلاح', 'Fix round']];
     const close = ui.sheet(`<div class="row" style="gap:12px"><span class="oc-ic">${icon(k.icon, 22)}</span><div class="grow"><small class="cap muted">${t(k.ar, k.en)} · ${stateText(st.state)}</small><b class="h1" style="display:block">${t(st.ar, st.en)}</b></div></div>
       ${locked ? `<div class="banner" style="margin-top:14px">${icon('lock', 18)}<span>${st.why ? t(st.why.ar, st.why.en) : t('تُفتح بعد المحطة السابقة.', 'Opens after the previous station.')}</span></div>
-        ${btn(t('اختبر نفسك لتتخطى', 'Test out to skip'), { kind: 'quiet', block: true, icon: 'bolt', attrs: 'data-close data-soon' })}`
+        ${btn(t('اختبر نفسك لتتخطى', 'Test out to skip'), { kind: 'quiet', block: true, icon: 'bolt', attrs: `data-close data-go="quiz" data-params='{"mode":"testout"}'` })}`
       : `${st.kind === 'LEARN' ? `<ol class="loop">${loop.map(([a, e], i) => `<li class="${st.progress && i < 2 ? 'done' : ''}"><i>${i + 1}</i>${t(a, e)}</li>`).join('')}</ol>` : `<p class="b1 muted">${st.kind === 'GAME' ? t('الرياضيات هي آلية اللعب: كل حركة عملية حقيقية.', 'The maths is the mechanic: every move is a real operation.') : st.kind === 'FIX' ? t('أخطاؤك الحقيقية تعود بنسخ جديدة. الخطأ لا يُصلح إلا بإجابة صحيحة على نسخة جديدة.', 'Your real mistakes come back as new versions. A mistake is fixed only on a new version.') : t('أسئلة مختلطة من هذا البحث.', 'Mixed questions from this section.')}</p>`}
         <div class="row cap muted" style="gap:14px;margin:10px 0 14px">${st.minutes ? `<span>${icon('clock', 14)} ${st.minutes} ${t('د', 'min')}</span>` : ''}<span>${icon('star', 14)} +10 XP</span>${EM.state.stage === 'bac' ? `<span>${icon('target', 14)} ${M.pct(3, 1)} ${t('جاهزية', 'readiness')}</span>` : ''}</div>
         ${btn(st.progress ? t('تابع', 'Continue') : t('ابدأ', 'Start'), { block: true, attrs: `data-close data-go="${go}"` })}`}`);
@@ -163,7 +164,7 @@
       const body = el.querySelector('.home-body'); let comp = null;
       const wire = () => {
         const v = el.querySelector('.view');
-        v.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', () => { EM.feedback('tap'); const st = D.path[EM.state.stage].sections.flatMap((s) => s.stations).find((s) => s.id === b.dataset.st); openStation(st); }));
+        v.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', () => { EM.feedback('tap'); const st = D.path[EM.state.stage].sections.flatMap((s) => s.stations).find((s) => s.id === b.dataset.st); (EM.ui.openStation || openStation)(st); }));
         const ch = v.querySelector('.path-comp'); if (ch) { comp && comp.destroy(); comp = EM.companion.mount(ch, { size: 92, bubble: true }); setTimeout(() => comp && comp.say(EM.state.stage === 'bac' ? t('جدول التغيرات يرفع جاهزيتك أكثر من غيره الآن.', 'Variations tables raise your readiness most right now.') : t('اختزال الكسور: 6 دقائق. نبدأ؟', 'Reduced fractions: 6 minutes. Shall we?'), 3400), 700); }
         const cur = v.querySelector('.s-CURRENT'); if (cur && EM.state.stage === 'g9') body.scrollTop = Math.max(0, cur.offsetTop + v.offsetTop - body.clientHeight * .62);
         v.querySelectorAll('.sec[data-si]').forEach((h) => h.addEventListener('click', () => { const si = Number(h.dataset.si); expanded.has(si) ? expanded.delete(si) : expanded.add(si); EM.feedback('tap');
@@ -171,12 +172,13 @@
         ui.bind(v);
       };
       wire();
+      const ub = el.querySelector('[data-units]'); ub && ub.addEventListener('click', () => { EM.feedback('tap'); EM.ui.unitsSheet && EM.ui.unitsSheet(); });
       el.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => {
         el.querySelectorAll('[data-view]').forEach((x) => x.classList.toggle('on', x === b)); EM.feedback('tap');
         const v = el.querySelector('.view'), k = b.dataset.view;
-        v.innerHTML = k === 'path' ? pathHTML() : k === 'map' ? masteryMap() : plan();
+        v.innerHTML = k === 'path' ? pathHTML() : k === 'map' ? (EM.ui.skillsMapHTML ? `<p class="b2 muted">${t('حجم الدائرة = الوزن، والقوس = إتقانك. انقر وحدة.', 'Circle = weight, arc = mastery. Tap a unit.')}</p>${EM.ui.skillsMapHTML()}${btn(t('الخريطة كاملة', 'Full map'), { kind: 'quiet', block: true, attrs: 'data-go="skills-map"' })}` : masteryMap()) : (EM.ui.planHTML ? EM.ui.planHTML(D.students.bac.sessionsWeek || 5) : plan());
         EM.anim(v, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260 });
-        if (k === 'path') wire(); else { comp && comp.destroy(); comp = null; ui.bind(v); }
+        if (k === 'path') wire(); else { comp && comp.destroy(); comp = null; ui.bind(v); v.querySelectorAll('[data-pw]').forEach((b) => b.addEventListener('click', () => { D.students.bac.sessionsWeek = Number(b.dataset.pw); el.querySelector('[data-view="plan"]').click(); })); v.querySelectorAll('.sm-n').forEach((g) => g.addEventListener('click', () => EM.go('skills-map'))); }
       }));
       return () => comp && comp.destroy();
     } });
@@ -194,13 +196,13 @@
       return `${ui.status()}${ui.top({ title: t('أنا', 'Me'), back: false, actions: `<button class="iconbtn" data-soon aria-label="${t('الإعدادات', 'Settings')}">${icon('gear', 22)}</button>` })}<div class="body">
         <div class="card me-hero"><div class="me-c"></div><div class="grow"><b class="h1">${s.name()}</b><div class="cap muted">${EM.state.stage === 'bac' ? t('البكالوريا العلمية', 'Scientific Bac') : t('الصف التاسع', 'Grade 9')}</div>
           <div class="row" style="gap:6px;margin-top:8px">${stats().replace('class="row stats"', 'class="row"')}</div></div></div>
-        <div class="me-grid">${[['chart', 'تقدمي', 'Progress'], ['calendar', 'خطتي', 'My plan'], ['wrench', 'دفتر الأخطاء', 'Mistakes'], ['star', 'إنجازاتي', 'Achievements']].map(([ic, a, e]) => `<button class="card mg" data-soon><span class="oc-ic">${icon(ic, 20)}</span><b class="b1">${t(a, e)}</b></button>`).join('')}</div>
+        <div class="me-grid">${[['chart', 'خريطة المهارات', 'Skills map', EM.state.stage === 'bac' ? 'skills-map' : 'path-states'], ['calendar', EM.state.stage === 'bac' ? 'خطتي' : 'مهمة اليوم', EM.state.stage === 'bac' ? 'My plan' : 'Today', EM.state.stage === 'bac' ? 'bac-plan' : 'today'], ['wrench', 'دفتر الأخطاء', 'Mistakes', 'notebook'], ['refresh', 'مراجعة ذكية', 'Smart review', 'smart-review'], ['shop', 'المتجر', 'Shop', 'shop'], ['bolt', 'طاقة التحدي', 'Energy', 'energy'], ['game', 'الألعاب', 'Games', 'games-hub'], ['sparkle', 'الهوية', 'Identity', 'identity']].map(([ic, a, e, go]) => `<button class="card mg" data-go="${go}"><span class="oc-ic">${icon(ic, 20)}</span><b class="b1">${t(a, e)}</b></button>`).join('')}</div>
         <button class="card row room" data-go="companion-lab"><span class="grow"><b class="h2">${t('غرفة رفيقك', 'Your companion’s room')}</b><br><span class="cap muted">${t('خصّصه بالجواهر: لون، لباس، إكسسوار', 'Customise with gems: colour, outfit, accessory')}</span></span>${icon(EM.state.lang === 'en' ? 'fwd' : 'back', 20)}</button></div>${ui.nav('me')}`; },
     mount(el) { const c = EM.companion.mount(el.querySelector('.me-c'), { size: 84 }); return () => c.destroy(); } });
 
   const css = document.createElement('style');
   css.textContent = `
-  .home-top{display:flex;align-items:center;gap:10px;padding:4px 18px 10px;flex:none}.home-top .h1{display:block;line-height:1.25}.stats{gap:6px}.stats .chip{min-height:34px;padding:0 10px}.st-streak .ic{color:#F06A2B}
+  .home-top{display:flex;align-items:center;gap:10px;padding:4px 18px 10px;flex:none}.unit-btn{text-align:start;min-height:48px}.hero-links{gap:6px;flex-wrap:wrap;margin-top:10px}.hero-links .chip{min-height:40px}.home-top .h1{display:block;line-height:1.25}.stats{gap:6px}.stats .chip{min-height:34px;padding:0 10px}.st-streak .ic{color:#F06A2B}
   .home-body{position:relative;padding-top:4px}
   .path{position:relative;width:${W}px;margin:6px auto 0}.path-ln{position:absolute;inset:0;overflow:visible}
   .nd{position:absolute;display:grid;place-items:center;z-index:2;transition:transform .15s}.nd:active{transform:scale(.94)}.nd-i{position:relative;z-index:1;display:grid}

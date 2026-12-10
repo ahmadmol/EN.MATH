@@ -1,0 +1,82 @@
+"""sympy check of every mathematical claim added in D02 round 2 (exercises, quizzes, composite, mock exam, fix-round twins,
+smart review, placement). Usage: PYTHONIOENCODING=utf-8 python checks/math_round2.py (sympy from the user site)  -> exit 1 on any failure."""
+import sys
+from sympy import (Rational as R, sqrt, gcd, symbols, diff, limit, oo, log, exp, simplify, expand, factor, solve, Eq, I, Abs, arg, pi,
+                   binomial, Interval, nsimplify, sympify, S, Poly)
+x, n = symbols('x n', real=True)
+ok = fail = 0
+def check(name, cond):
+    global ok, fail
+    if bool(cond): ok += 1
+    else: fail += 1; print('FAIL', name)
+
+# ---------- exercise engine (screens-ex2.js) ----------
+check('ex1 15/25 = 3/5', R(15, 25) == R(3, 5)); check('ex1 distractor 3/25 = 0.12', R(3, 25) == R(12, 100)); check('ex1 10/20 = 1/2', R(10, 20) == R(1, 2)); check('ex1 6/10 equal not reduced', R(6, 10) == R(15, 25) and gcd(6, 10) == 2)
+check('ex2 ln(2x) != 2 ln x except x=2', solve(Eq(log(2 * x), 2 * log(x)), x) == [2]); check('ex2 x=1 ln2 != 0', log(2) != 0)
+check('ex3 18/24 = 3/4', R(18, 24) == R(3, 4) and gcd(18, 24) == 6); check('ex3 9/12 equal, gcd 3', R(9, 12) == R(3, 4) and gcd(9, 12) == 3); check('ex3 3/8 != 3/4', R(3, 8) != R(3, 4))
+check('ex4 (x+3)^2', expand((x + 3) ** 2) == x ** 2 + 6 * x + 9); check('ex4 wrong check at x=1: 16 vs 1+3+9=13', (1 + 3) ** 2 == 16 and 1 + 3 + 9 == 13)
+check('ex5 3x+5=11-x -> 4x+5=11', simplify((3 * x + 5 + x) - (11 - x + x)) == 4 * x + 5 - 11)
+check('ex5 x = 3/2', solve(Eq(3 * x + 5, 11 - x), x) == [R(3, 2)]); check('ex5 alt order 3x = 6 - x', solve(Eq(3 * x, 6 - x), x) == [R(3, 2)])
+for f_, d_ in [(x ** 3, 3 * x ** 2), (log(x), 1 / x), (exp(x), exp(x)), (1 / x, -1 / x ** 2), (sqrt(x), 1 / (2 * sqrt(x)))]: check(f'ex6 d/dx {f_}', simplify(diff(f_, x) - d_) == 0)
+for v_, rat in [(sqrt(2), False), (R(1, 4), True), (-3, True), (pi, False), (sqrt(9), True), (R(1, 3), True), (sqrt(5), False)]: check(f'ex7 {v_} rational={rat}', S(v_).is_rational == rat)
+check('ex8 -3/4 = -0.75 between -1 and -1/2', R(-3, 4) == R(-75, 100) and -1 < R(-3, 4) < R(-1, 2))
+check('ex10 line through (0,1),(2,5): y=2x+1', (5 - 1) / (2 - 0) == 2); check('ex10 wrong m=1/2 gives y=2 at x=2', R(1, 2) * 2 + 1 == 2)
+check('ex11 6/8 = 3/4', R(6, 8) == R(3, 4)); check('ex11 3/8 != 3/4', R(3, 8) != R(3, 4))
+check('ex12 2x+3=11 -> x=4', solve(Eq(2 * x + 3, 11), x) == [4])
+check('ex13 tanA=3/4 with AB=4 -> BC=3, AC=5', R(3, 4) * 4 == 3 and sqrt(4 ** 2 + 3 ** 2) == 5); check('ex13 sin=3/5 cos=4/5', R(3, 5) ** 2 + R(4, 5) ** 2 == 1); check('ex13 flipped 16/3 gives 4/3', R(16, 3) / 4 == R(4, 3))
+f14 = (2 * x + 1) ** 3
+check('ex14 derivative 6(2x+1)^2', simplify(diff(f14, x) - 6 * (2 * x + 1) ** 2) == 0); check('ex14 line 2 wrong', simplify(diff(f14, x) - 3 * (2 * x + 1) ** 2) != 0)
+check('ex14 line 4 = expansion of line 3', expand(3 * (4 * x ** 2 + 4 * x + 1)) == 12 * x ** 2 + 12 * x + 3); check('ex14 form 24x^2+24x+6 equal', expand(6 * (2 * x + 1) ** 2) == 24 * x ** 2 + 24 * x + 6)
+xp = symbols('xp', positive=True)
+sol = [s for s in solve(Eq(log(x) + log(x - 2), log(3)), x)]
+check('ex15 ln x + ln(x-2) = ln 3 -> x = 3 only', sol == [3]); check('ex15 x^2-2x-3 = (x-3)(x+1)', expand((x - 3) * (x + 1)) == x ** 2 - 2 * x - 3); check('ex15 misc ln(2x-2) at 3 = ln 4', log(2 * 3 - 2) == log(4))
+check('ex16 (x-2)(x+5)=0', set(solve((x - 2) * (x + 5), x)) == {2, -5}); check('ex16 expansion', expand((x - 2) * (x + 5)) == x ** 2 + 3 * x - 10)
+
+# ---------- quiz banks (screens-assess.js) ----------
+check('g9 q1', R(18, 24) == R(3, 4)); check('g9 q2 gcd(24,36)=12', gcd(24, 36) == 12); check('g9 q3 2/3+1/4=11/12', R(2, 3) + R(1, 4) == R(11, 12))
+check('g9 q4 sqrt50=5sqrt2', sqrt(50) == 5 * sqrt(2)); check('g9 q5 sqrt8 irrational, sqrt16 rational', sqrt(8).is_rational is False and sqrt(16).is_rational)
+check('g9 q6 3/4 / 9/8 = 2/3', R(3, 4) / R(9, 8) == R(2, 3)); check('g9 q7 0.125 = 1/8', nsimplify('0.125') == R(1, 8)); check('g9 q8 1/sqrt2 = sqrt2/2', simplify(1 / sqrt(2) - sqrt(2) / 2) == 0)
+check('bac q1 f=x^3-5x f\'(2)=7', diff(x ** 3 - 5 * x, x).subs(x, 2) == 7)
+check('bac q2 ((2x+1)/(x-1))\' = -3/(x-1)^2', simplify(diff((2 * x + 1) / (x - 1), x) + 3 / (x - 1) ** 2) == 0)
+check('bac q3 tangent y=2x-1', diff(x ** 2, x).subs(x, 1) == 2 and 1 == 2 * 1 - 1)
+fp = 3 * (x - 1) * (x + 1); check('bac q4 f\' < 0 on ]-1,1[', all(fp.subs(x, t_) < 0 for t_ in [R(-9, 10), 0, R(9, 10)]) and fp.subs(x, 2) > 0)
+check('bac q5 (e^2x)\'', simplify(diff(exp(2 * x), x) - 2 * exp(2 * x)) == 0); check('bac q6 min of x^2-4x+1 at 2', solve(diff(x ** 2 - 4 * x + 1, x), x) == [2])
+check('bac q7 sqrt\'(4) = 1/4', diff(sqrt(x), x).subs(x, 4) == R(1, 4)); check('bac q8 ln(x^2+1)\'', simplify(diff(log(x ** 2 + 1), x) - 2 * x / (x ** 2 + 1)) == 0)
+
+# ---------- composite problem and mock exam ----------
+f = x ** 3 - 3 * x + 1
+check('comp a limits', limit(f, x, -oo) == -oo and limit(f, x, oo) == oo); check('comp b f\' factored', expand(diff(f, x) - 3 * (x - 1) * (x + 1)) == 0 and diff(f, x) == 3 * x ** 2 - 3)
+check('comp c f(-1)=3 f(1)=-1', f.subs(x, -1) == 3 and f.subs(x, 1) == -1)
+check('comp d f(1)=-1 f(2)=3', f.subs(x, 1) == -1 and f.subs(x, 2) == 3); check('comp d f(1.5)=-0.125', f.subs(x, R(3, 2)) == R(-1, 8)); check('comp d f(1.6)=0.296', f.subs(x, R(8, 5)) == R(296, 1000))
+check('comp d f increasing on ]1,2[', all(diff(f, x).subs(x, t_) > 0 for t_ in [R(11, 10), R(3, 2), R(19, 10)]))
+roots = [r for r in Poly(f, x).nroots() if 1 < r < 2]; check('comp d unique root in ]1,2[ and in ]1.5,1.6[', len(roots) == 1 and 1.5 < roots[0] < 1.6)
+check('comp marks 2+2+3+3=10', 2 + 2 + 3 + 3 == 10); check('exam ex2 marks 4+5+8+8=25', 4 + 5 + 8 + 8 == 25)
+check('exam1 lim (2x^2-x)/(x^2+1) = 2', limit((2 * x ** 2 - x) / (x ** 2 + 1), x, oo) == 2); check('exam1 lim (e^x-1)/x = 1', limit((exp(x) - 1) / x, x, 0) == 1); check('exam1 lim ln x / x = 0', limit(log(x) / x, x, oo) == 0)
+u = [R(2)]
+for k in range(6): u.append(u[-1] / 2 + 3)
+check('exam3 v_n = u_n - 6 geometric ratio 1/2', all((u[k + 1] - 6) == (u[k] - 6) / 2 for k in range(6))); check('exam3 u_n = 6 - 4(1/2)^n', all(u[k] == 6 - 4 * R(1, 2) ** k for k in range(7)))
+check('exam3 lim u_n = 6', limit(6 - 4 * R(1, 2) ** n, n, oo) == 6)
+z = 1 + I; check('exam4 |1+i|=sqrt2', Abs(z) == sqrt(2)); check('exam4 arg = pi/4', arg(z) == pi / 4); check('exam4 z^2 = 2i', expand(z ** 2) == 2 * I); check('exam4 z^4 = -4', expand(z ** 4) == -4)
+tot = binomial(5, 2); check('exam5 P(two red)=3/10', R(binomial(3, 2), tot) == R(3, 10)); check('exam5 P(one each)=3/5', R(3 * 2, tot) == R(3, 5))
+check('exam5 E(X)=6/5', 0 * R(binomial(2, 2), tot) + 1 * R(6, tot) + 2 * R(3, tot) == R(6, 5)); check('exam5 probabilities sum to 1', R(1, 10) + R(6, 10) + R(3, 10) == 1)
+check('exam marks 15+25+20+20+20=100', 15 + 25 + 20 + 20 + 20 == 100)
+earned = [5 + 5 + 2, 4 + 5 + 5 + 3, 8 + 6 + 0, 5 + 5 + 5 + 0, 6 + 3 + 8]; check('exam report total 75', sum(earned) == 75)
+
+# ---------- fix-round twins and smart review (screens-review.js) ----------
+check('twin m1 21/35=3/5', R(21, 35) == R(3, 5)); check('twin m2 16/24=2/3', R(16, 24) == R(2, 3)); check('twin m3 gcd(20,30)=10', gcd(20, 30) == 10); check('twin m4 sqrt49=7', sqrt(49) == 7)
+check('twin m5 18/27=2/3, gcd 9', R(18, 27) == R(2, 3) and gcd(18, 27) == 9)
+check('twin n1 (x-2)(x+1)<0 on ]-1,2[', all(((x - 2) * (x + 1)).subs(x, t_) < 0 for t_ in [R(-1, 2), 0, 1, R(19, 10)]))
+check('twin n2 f(-1)=2 for x^3-3x', (x ** 3 - 3 * x).subs(x, -1) == 2); check('twin n3 lim (3x+1)/(x-2)=3', limit((3 * x + 1) / (x - 2), x, oo) == 3)
+check('twin n4 3x^2-12<0 on ]-2,2[', all((3 * x ** 2 - 12).subs(x, t_) < 0 for t_ in [R(-19, 10), 0, R(19, 10)]) and expand(3 * (x - 2) * (x + 2)) == 3 * x ** 2 - 12)
+check('twin n5 (ln x)\'=1/x and x ln x - x is antiderivative', diff(log(x), x) == 1 / x and simplify(diff(x * log(x) - x, x) - log(x)) == 0)
+check('notebook n2 f(1) for x^3-3x = -2', (x ** 3 - 3 * x).subs(x, 1) == -2); check('notebook n1 (x-1)(x+3)<0 on ]-3,1[', ((x - 1) * (x + 3)).subs(x, 0) < 0)
+check('review gcd(16,40)=8', gcd(16, 40) == 8); check('review 18 has 6 divisors', len([d for d in range(1, 19) if 18 % d == 0]) == 6)
+check('review oblique asymptote y=x+1', limit((x + 1 + 1 / x) - (x + 1), x, oo) == 0); check('review (x^4)\'=4x^3', diff(x ** 4, x) == 4 * x ** 3)
+
+# ---------- placement items (screens-path2.js) ----------
+check('pl 3/4+1/4=1', R(3, 4) + R(1, 4) == 1); check('pl -7+4=-3', -7 + 4 == -3); check('pl 3x-5=10 -> 5', solve(Eq(3 * x - 5, 10), x) == [5]); check('pl gcd(12,18)=6', gcd(12, 18) == 6)
+check('pl 2/3 > 3/5', R(2, 3) > R(3, 5)); check('pl 18/24=3/4', R(18, 24) == R(3, 4)); check('pl sqrt50=5sqrt2', sqrt(50) == 5 * sqrt(2)); check('pl (x+3)^2', expand((x + 3) ** 2) == x ** 2 + 6 * x + 9)
+check('pl lim (2x^2-x)/(x^2+1)=2', limit((2 * x ** 2 - x) / (x ** 2 + 1), x, oo) == 2); check('pl u5 = 3 + 5*2 = 13', 3 + 5 * 2 == 13)
+check('pl (x-1)(x+3) < 0 on ]-3,1[', ((x - 1) * (x + 3)).subs(x, -1) < 0); check('pl ln(e^2)+ln1=2', simplify(log(exp(2)) + log(1)) == 2)
+
+print(f'{ok} checks passed, {fail} failed'); sys.exit(1 if fail else 0)

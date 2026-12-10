@@ -5,7 +5,7 @@ body[data-dir="B"] #viewport {
   --font-display: "Readex Pro", "Plex Arabic", sans-serif; --font-body: "Plex Arabic", "Inter", sans-serif; --display-track: -.01em;
   --bg: #F5EFE3; --paper: #FFFCF5; --ink: #1C2830; --ink-2: #5C6468; --line: rgba(160, 120, 40, .28);
   --pri: #0D5C63; --on-pri: #FFF8EA; --pri-2: #083F44; --gold: #A87B22; --gold-2: #E3C46B; --terra: #B4502A; --hl: #F3DFA6; --hl-2: #CFE7DF;
-  --red: #B4502A; --ok: #0D7A5A; --ok-bg: #DCEFE5; --bad-bg: #F7E1D7; --math-ink: #1C2830; --cut: 12px;
+  --red: #9C4120; --ok: #0A6B4E; --ok-bg: #DCEFE5; --bad-bg: #F7E1D7; --math-ink: #1C2830; --cut: 12px;
   --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23A87B22' stroke-opacity='.14' stroke-width='1'%3E%3Cpath d='M28 6l6 16 16 6-16 6-6 16-6-16-16-6 16-6z'/%3E%3Cpath d='M12.4 12.4L28 20l15.6-7.6L36 28l7.6 15.6L28 36l-15.6 7.6L20 28z'/%3E%3C/g%3E%3C/svg%3E");
   background-image: var(--star); background-size: 56px 56px;
 }
@@ -39,3 +39,9 @@ body[data-dir="B"] .nv.on .nv-i { background: var(--hl-2); clip-path: polygon(50
 body[data-dir="B"] .sheet { background: var(--paper); border-top: 3px double var(--gold); }
 body[data-dir="B"] .stamp { width: 84px; height: 84px; display: inline-grid; place-items: center; background: var(--gold); color: var(--on-pri); font: 700 13px var(--font-display);
   clip-path: polygon(50% 0, 61% 26%, 85% 15%, 74% 39%, 100% 50%, 74% 61%, 85% 85%, 61% 74%, 50% 100%, 39% 74%, 15% 85%, 26% 61%, 0 50%, 26% 39%, 15% 15%, 39% 26%); }
+
+/* Round 2 · B takes C's Bac night sky (owner brief): deep indigo with a soft violet glow and sparse stars under the gold star lattice. */
+body[data-dir="B"][data-theme="dark"][data-stage="bac"] #viewport {
+  --gold: #E8C872; --line: rgba(200, 190, 255, .2); --hl-2: rgba(143, 160, 255, .16);
+  background-image: var(--star), radial-gradient(1px 1px at 40px 60px, rgba(255,255,255,.7), transparent), radial-gradient(1px 1px at 300px 140px, rgba(255,255,255,.6), transparent), radial-gradient(1.5px 1.5px at 180px 330px, rgba(220,210,255,.7), transparent), radial-gradient(80% 45% at 85% 0%, rgba(120, 100, 255, .30), transparent 62%), radial-gradient(60% 40% at 0% 45%, rgba(60, 150, 255, .12), transparent 60%);
+  background-size: 56px 56px, 373px 400px, 373px 400px, 373px 400px, 100% 100%, 100% 100%; }

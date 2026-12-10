@@ -1,7 +1,7 @@
 /* Boot: wire the review panel, build the jump list, open the first screen (or the one in the URL hash). */
 (function () {
   const st = EM.state;
-  const GROUPS = [['entry', 'البداية'], ['home', 'الرئيسية'], ['player', 'الدرس والتمارين'], ['exercises', 'أنواع التمارين'], ['games', 'الألعاب'], ['tools', 'الأدوات'], ['lab', 'المختبر']];
+  const GROUPS = [['entry', 'البداية'], ['home', 'الرئيسية'], ['path', 'المسار والخطة (ج2)'], ['player', 'الدرس والتمارين'], ['exercises', 'أنواع التمارين'], ['assess', 'التقييم (ج2)'], ['review', 'المراجعة والتحفيز (ج2)'], ['games', 'الألعاب'], ['tools', 'الأدوات'], ['identity', 'الهوية (ج2)'], ['lab', 'المختبر']];
   function panel() {
     document.querySelectorAll('#panel .seg').forEach((seg) => {
       const k = seg.dataset.key;
@@ -22,7 +22,7 @@
   const [id, q] = fromHash.split('?');
   let params = {}; if (q) q.split('&').forEach((kv) => { const [a, b] = kv.split('='); params[a] = isNaN(b) ? b : Number(b); });
   /* the URL can also set the panel: #home?dir=B&theme=dark */
-  ['dir', 'stage', 'theme', 'lang', 'compStyle', 'motion'].forEach((k) => { if (params[k] !== undefined) { st[k] = String(params[k]); delete params[k]; } });
+  ['dir', 'stage', 'theme', 'lang', 'compStyle', 'motion', 'compMode', 'digits'].forEach((k) => { if (params[k] !== undefined) { st[k] = String(params[k]); delete params[k]; } });
   if (params.fs !== undefined) { st.fs = Number(params.fs); delete params.fs; }
   EM.applyBody(); panel();
   EM.go(EM.screens[id] ? id : 'splash', params, 'none');

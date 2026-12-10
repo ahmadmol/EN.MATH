@@ -6,8 +6,8 @@
 
   /* ---------- G2 balance ---------- */
   EM.screen('game-balance', { title: 'لعبة: ميزان المعادلات', group: 'games',
-    render: () => `${ui.status()}<header class="pl-top"><button class="iconbtn" data-back aria-label="${t('خروج', 'Exit')}">${icon('x', 22)}</button>
-      <div class="grow"><b class="h2">${t('ميزان المعادلات', 'Equation balance')}</b><div class="cap muted">${t('المستوى 2 من 12 · وضع هادئ', 'Level 2 of 12 · calm mode')}</div></div>
+    render: () => `${ui.status()}<header class="pl-top">${EM.games.pauseBtn()}
+      <div class="grow"><b class="h2">${t('ميزان المعادلات', 'Equation balance')}</b><div class="cap muted">${t('المستوى 2 من 12', 'Level 2 of 12')} · <span class="g-mode"></span></div></div>
       <span class="chip gm-moves">${icon('refresh', 14)} <b class="num">0</b> ${t('حركات', 'moves')}</span></header>
       <div class="body gm">
         <div class="gm-goal card"><span class="cap muted">${t('الهدف', 'Goal')}</span> <b>${t('اجعل الصندوق وحده في كفة', 'Leave the box alone on one pan')}</b> <span class="cap muted">· ${t('3 حركات = ★★★', '3 moves = ★★★')}</span></div>
@@ -17,8 +17,9 @@
         <div class="gm-msg b2"></div>
         <div class="gm-ops"></div>
       </div><div class="gm-comp"></div>`,
-    mount(el) {
-      const S = { L: { x: 3, u: 2 }, R: { x: 0, u: 11 }, moves: 0, pending: null, groups: 1 };
+    mount(el, p) {
+      const S = { L: { x: 3, u: 2 }, R: { x: 0, u: 11 }, moves: 0, errs: 0, pending: null, groups: 1 };
+      const sh = EM.games.shell(el, 'G2', { p, progress: () => t('المستوى 2 من 12', 'Level 2 of 12') });
       const comp = EM.companion.mount(el.querySelector('.gm-comp'), { size: 72, bubble: true });
       const beam = el.querySelector('.beam'), eq = el.querySelector('.eq'), msg = el.querySelector('.gm-msg'), ops = el.querySelector('.gm-ops');
       const val = (p) => p.x * 3 + p.u; // the hidden truth: x = 3
@@ -41,11 +42,11 @@
         const other = k === 'L' ? 'R' : 'L';
         if (S.pending) { // completing a pair
           if (S.pending.k === k) { msg.innerHTML = t('خذ من الكفة الأخرى.', 'Take from the other pan.'); return; }
-          if (S.pending.type !== type) { msg.innerHTML = t(`يجب أن تأخذ ${type === 'u' ? v('x') : '1'} مثل الذي أخذته.`, 'Take the same kind you took.'); EM.feedback('wrong'); return; }
+          if (S.pending.type !== type) { msg.innerHTML = t(`يجب أن تأخذ ${type === 'u' ? v('x') : '1'} مثل الذي أخذته.`, 'Take the same kind you took.'); S.errs++; EM.feedback('wrong'); return; }
           S[k][type === 'x' ? 'x' : 'u']--; S.pending = null; S.moves++; EM.feedback('correct'); fly(w);
           msg.innerHTML = `<span class="ok-t">${icon('check', 16)} ${t('توازن من جديد. لاحظ المعادلة: طرحنا من الطرفين.', 'Balanced again. Notice the equation: we subtracted from both sides.')}</span>`; draw(true); return;
         }
-        if (S[other][type === 'x' ? 'x' : 'u'] === 0) { msg.innerHTML = t(`لا يوجد ${type === 'x' ? v('x') : '1'} في الكفة الأخرى لنأخذه. جرّب شيئًا آخر.`, 'Nothing of that kind on the other pan. Try something else.'); EM.feedback('wrong'); comp.set('think', true); return; }
+        if (S[other][type === 'x' ? 'x' : 'u'] === 0) { msg.innerHTML = t(`لا يوجد ${type === 'x' ? v('x') : '1'} في الكفة الأخرى لنأخذه. جرّب شيئًا آخر.`, 'Nothing of that kind on the other pan. Try something else.'); S.errs++; EM.feedback('wrong'); comp.set('think', true); return; }
         S[k][type === 'x' ? 'x' : 'u']--; S.pending = { k, type }; fly(w); EM.feedback('tap');
         msg.innerHTML = `<span class="half-t">${icon('swap', 16)} ${t('نصف الحركة: مال الميزان. أكملها بأخذ الشيء نفسه من الكفة الأخرى.', 'Half a move: the beam tipped. Finish it by taking the same from the other pan.')}</span>`;
         comp.set('think', t('أعِد التوازن من الكفة الثانية.', 'Rebalance from the other pan.'));
@@ -55,24 +56,24 @@
         c.style.cssText = `position:absolute;left:${(r.left - vr.left) / z}px;top:${(r.top - vr.top) / z}px;z-index:30;pointer-events:none`; document.getElementById('viewport').appendChild(c);
         EM.anim(c, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(-90px) rotate(20deg) scale(.6)', opacity: 0 }], { duration: 520 }).finished.then(() => c.remove()); }
       function split() { const n = S.L.x; S.L.x = 1; S.R.u = S.R.u / n; S.moves++; EM.feedback('correct'); msg.innerHTML = `<span class="ok-t">${t(`قسمنا الطرفين على ${n}.`, `We divided both sides by ${n}.`)}</span>`; draw(true); }
-      function win() { const stars = S.moves <= 3 ? 3 : S.moves <= 5 ? 2 : 1; EM.feedback('reward'); comp.set('streak', t(`${v('x')} = 3. تحقق: 3×3 + 2 = 11 ✓`, 'x = 3. Check: 3×3 + 2 = 11 ✓').replace(/<[^>]+>/g, ''));
-        setTimeout(() => ui.sheet(`<div class="win"><div class="win-st">${[1, 2, 3].map((k) => `<span class="${k <= stars ? 'on' : ''}">★</span>`).join('')}</div><h2 class="d2">${M.m(`${v('x')} = 3`)}</h2>
-          <p class="b1 muted">${t(`${S.moves} حركات. كل حركة كانت عملية على طرفي المعادلة:`, `${S.moves} moves. Each one was an operation on both sides:`)}</p>
-          <div class="card b1" dir="ltr" style="text-align:center;line-height:2">${M.m(`3${v('x')} + 2 = 11`)}<br>${M.m(`3${v('x')} = 9`)}<br>${M.m(`${v('x')} = 3`)}</div>
-          <div class="col" style="gap:8px;margin-top:14px">${btn(t('المستوى التالي: رمزي', 'Next level: symbolic'), { block: true, attrs: 'data-close data-soon' })}${btn(t('إلى المسار', 'Back to the path'), { kind: 'ghost', block: true, attrs: 'data-close data-go="home" data-how="fade"' })}</div></div>`), 700); }
+      function win() { EM.feedback('reward'); comp.set('streak', t(`${v('x')} = 3. تحقق: 3×3 + 2 = 11 ✓`, 'x = 3. Check: 3×3 + 2 = 11 ✓').replace(/<[^>]+>/g, ''));
+        /* the shell's result screen: stars by accuracy (errors) and economy (moves vs 3), never time */
+        setTimeout(() => EM.games.finish('G2', { acc: (100 * S.moves) / (S.moves + S.errs), moves: S.moves, best: 3, from: p.from,
+          recap: `${M.m(`3${v('x')} + 2 = 11`)}<br>${M.m(`3${v('x')} = 9`)}<br>${M.m(`${v('x')} = 3`)}` }), 1100); }
       draw(); setTimeout(() => comp.say(t('خذ وزنًا من أي كفة.', 'Take a weight from either pan.')), 600);
-      return () => comp.destroy();
+      return () => { comp.destroy(); sh.destroy(); };
     } });
 
   /* ---------- G4 function chase ---------- */
-  EM.screen('game-chase', { title: 'لعبة: مطاردة الدوال', group: 'games',
-    render: () => `${ui.status()}<header class="pl-top"><button class="iconbtn" data-back aria-label="${t('خروج', 'Exit')}">${icon('x', 22)}</button>
+  EM.screen('game-chase', { title: 'لعبة: مطاردة المنحنيات', group: 'games',
+    render: () => `${ui.status()}<header class="pl-top">${EM.games.pauseBtn()}
       <div class="grow"><b class="h2">${EM.state.stage === 'bac' ? t('مطاردة المنحنيات', 'Curve chase') : t('مطاردة الدوال', 'Function chase')}</b><div class="cap muted">${EM.state.stage === 'bac' ? t('أزِح المنحني ليمرّ بقيمتيه الحدّيتين', 'Shift the curve through its extrema') : t('المستوى 4 · وضع هادئ', 'Level 4 · calm mode')}</div></div><span class="chip ch-rings" dir="ltr"><b class="num">0</b>/3</span></header>
       <div class="body ch"><div class="card gbox"><svg class="ch-svg" viewBox="0 0 320 240" dir="ltr"></svg></div>
         <div class="ch-f" dir="ltr"></div>
         ${[['a', -2, 2, .5, 'الانفتاح', 'opening'], ['h', -3, 3, .5, 'إزاحة أفقية', 'shift x'], ['k', -3, 3, .5, 'إزاحة رأسية', 'shift y']].map(([k, lo, hi, step, a, e]) => `<label class="sl"><span class="sl-n" dir="ltr">${v(k)}</span><input type="range" dir="ltr" min="${lo}" max="${hi}" step="${step}" data-p="${k}"><span class="sl-v num" dir="ltr"></span><small class="cap muted">${t(a, e)}</small></label>`).join('')}
       </div><div class="foot row" style="gap:10px"><div class="ch-comp"></div>${btn(t('أطلق', 'Launch'), { attrs: 'data-launch', icon: 'play' })}</div>`,
-    mount(el) {
+    mount(el, p) {
+      const sh = EM.games.shell(el, 'G4', { p }); let launches = 0, ringHits = 0;
       /* G9: parabola in vertex form, target y = (x−1)² − 2.  Bac: the lesson's cubic x³ − 3x shifted, target extrema (0, 2) and (2, −2) through the inflection (1, 0). */
       const bac = EM.state.stage === 'bac';
       const P = bac ? { a: 1, h: 0, k: 0 } : { a: 1, h: 0, k: -2 }; const rings = bac ? [[0, 2], [1, 0], [2, -2]] : [[-1, 2], [1, -2], [3, 2]];
@@ -92,12 +93,14 @@
       }
       el.querySelectorAll('[data-p]').forEach((s) => s.addEventListener('input', () => { P[s.dataset.p] = Number(s.value); hits = new Set(); el.querySelector('.ch-rings b').textContent = 0; draw(); }));
       el.querySelector('[data-launch]').addEventListener('click', async () => {
-        hits = new Set(); for (let x = -4.2; x <= 4.2; x += .12) { rings.forEach(([rx, ry], i) => { if (Math.abs(x - rx) < .07 && Math.abs(f(rx) - ry) < .3) { hits.add(i); EM.feedback('correct'); } }); el.querySelector('.ch-rings b').textContent = hits.size; draw(x); await EM.wait(28); }
-        draw(); if (hits.size === 3) { EM.feedback('reward'); comp.set('streak', bac ? t('الإزاحة لا تغيّر شكل الجدول: عظمى ثم صغرى، بفارق 4.', 'Shifting keeps the table: a max then a min, 4 apart.') : t('ثلاث حلقات. الرأس عند (1, −2).', 'Three rings. Vertex at (1, −2).')); }
+        if (sh.paused) return; launches++; hits = new Set(); for (let x = -4.2; x <= 4.2; x += .12) { rings.forEach(([rx, ry], i) => { if (Math.abs(x - rx) < .07 && Math.abs(f(rx) - ry) < .3) { hits.add(i); EM.feedback('correct'); } }); el.querySelector('.ch-rings b').textContent = hits.size; draw(x); await EM.wait(28); }
+        draw(); ringHits += hits.size;
+        if (hits.size === 3) setTimeout(() => EM.games.finish('G4', { acc: (100 * ringHits) / (3 * launches), moves: launches, best: 1, from: p.from }), 1400); /* accuracy = rings hit over rings tried */
+        if (hits.size === 3) { EM.feedback('reward'); comp.set('streak', bac ? t('الإزاحة لا تغيّر شكل الجدول: عظمى ثم صغرى، بفارق 4.', 'Shifting keeps the table: a max then a min, 4 apart.') : t('ثلاث حلقات. الرأس عند (1, −2).', 'Three rings. Vertex at (1, −2).')); }
         else comp.set('think', bac ? t('للتابع x³ − 3x عظمى عند −1 وصغرى عند 1. كم تزيحه أفقيًا؟', 'x³ − 3x has its max at −1 and min at 1. How far must it shift?') : hits.size ? t('قريب. أين يجب أن يكون الرأس؟', 'Close. Where should the vertex be?') : t('انظر إلى الحلقة السفلى: هي رأس القطع.', 'Look at the lowest ring: it’s the vertex.'));
       });
       draw(); setTimeout(() => comp.say(bac ? t('مرّر المنحني بالحلقات: عظمى، انعطاف، صغرى.', 'Thread the rings: max, inflection, min.') : t('اجعل المسار يمر بالحلقات الثلاث.', 'Thread all three rings.')), 500);
-      return () => comp.destroy();
+      return () => { comp.destroy(); sh.destroy(); };
     } });
 
   const css = document.createElement('style');

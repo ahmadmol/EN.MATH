@@ -73,7 +73,8 @@
            ['map', 'أختار الوحدة بنفسي', 'I’ll pick the unit', 'مثلًا: ما يدرسه صفك الآن.', 'For example, what your class is on now.']]
           .map(([ic, a, e, d1, d2, rec]) => `<button class="card opt-card ${rec ? 'on' : ''}"><span class="oc-ic">${icon(ic, 22)}</span><span class="grow"><b class="h2">${t(a, e)}</b>${rec ? ` <span class="tag">${t('مقترح', 'Suggested')}</span>` : ''}<br><span class="b2 muted">${t(d1, d2)}</span></span></button>`).join('')}</div></div>
       <div class="foot">${btn(t('متابعة', 'Continue'), { block: true, attrs: 'data-go="profile"' })}</div>`,
-    mount(el) { const cs = el.querySelectorAll('.opt-card'); cs.forEach((c) => c.addEventListener('click', () => { cs.forEach((x) => x.classList.toggle('on', x === c)); EM.feedback('tap'); })); } });
+    mount(el) { const cs = el.querySelectorAll('.opt-card'), go = el.querySelector('.foot [data-go]'); const set = (i) => { if (!go) return; go.dataset.go = i === 0 ? 'placement-test' : 'profile'; };
+      set(0); cs.forEach((c, i) => c.addEventListener('click', () => { cs.forEach((x) => x.classList.toggle('on', x === c)); set(i); EM.feedback('tap'); })); } });
 
   /* ---------- the customiser (shared by profile and the lab) ---------- */
   function customiser(o = {}) {

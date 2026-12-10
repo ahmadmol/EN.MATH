@@ -120,8 +120,8 @@
   EM.screen('exercises', { title: 'سلّم التمارين', group: 'exercises',
     render: () => `${ui.status()}${ui.top({ title: t('سلّم التمارين', 'Exercise ladder'), sub: t('كل وحدة تصعد هذا السلّم', 'Every unit climbs this ladder') })}<div class="body">
       <ol class="ladder">${LADDER.map(([ic, a, e, d1, d2, at], i) => `<li class="card ld"><span class="ld-n num">${i + 1}</span><span class="oc-ic">${icon(ic, 20)}</span><span class="grow"><b class="b1">${t(a, e)}</b><br><span class="cap muted">${t(d1, d2)}</span></span>
-        ${at >= 0 ? `<button class="chip" data-go="lesson" data-params='{"at":${at}}'>${t('جرّب', 'Try')}</button>` : `<span class="tag">${t('الجولة 2', 'Round 2')}</span>`}</li>`).join('')}</ol>
-      <p class="cap muted">${t('الصعوبة تتكيف داخل كل درجة (هدف نجاح ≈ 80%)، والطالب لا يقفز أكثر من درجة في المحطة الواحدة.', 'Difficulty adapts inside each rung (≈ 80% success target); a student never jumps more than one level per station.')}</p></div>` });
+        ${at >= 0 ? `<button class="chip" data-go="lesson" data-params='{"at":${at}}'>${t('جرّب', 'Try')}</button>` : `<button class="chip" data-go="${i === 6 ? 'composite' : 'mock-exam'}">${t('جرّب', 'Try')}</button>`}</li>`).join('')}</ol>
+      ${btn(t('كل أنواع التفاعل وحالاتها (16 × 7)', 'All interaction types and states (16 × 7)'), { kind: 'quiet', block: true, icon: 'learn', attrs: 'data-go="ex-catalogue"' })}<p class="cap muted">${t('الصعوبة تتكيف داخل كل درجة (هدف نجاح ≈ 80%)، والطالب لا يقفز أكثر من درجة في المحطة الواحدة.', 'Difficulty adapts inside each rung (≈ 80% success target); a student never jumps more than one level per station.')}</p></div>` });
 
   const css = document.createElement('style');
   css.textContent = `
