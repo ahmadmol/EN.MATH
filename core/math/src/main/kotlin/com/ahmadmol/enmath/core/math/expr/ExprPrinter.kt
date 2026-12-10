@@ -49,11 +49,27 @@ object ExprPrinter {
 
     private fun Expr.isConstant(): Boolean = variables().isEmpty()
 
-    fun displayOrder(terms: List<Expr>): List<Expr> = terms.withIndex().sortedWith(
-        compareByDescending<IndexedValue<Expr>> { displayDegree(it.value) }
-            .thenBy { if (it.value is Num) 1 else 0 }
-            .thenBy { it.index }
-    ).map { it.value }
+    private fun isRadical(e: Expr): Boolean = when (e) {
+        is Pow -> e.base is Num && (e.exp as? Num)?.value?.isInteger == false
+        is Mul -> e.factors.all { it is Num || isRadical(it) }
+        else -> false
+    }
+
+    /**
+     * Terms by decreasing degree, the number last (`x² − 3x + 2`). In a sum of constants a positive number, or a
+     * number next to radicals, comes first, as textbooks write roots: `3 − √5`, `−1 − √5`, `1 + ln(2)`, `e² − 3`.
+     */
+    fun displayOrder(terms: List<Expr>): List<Expr> {
+        val number = terms.firstOrNull { it is Num } as Num?
+        val numberFirst = number != null &&
+            terms.all { it.isConstant() } &&
+            (number.value.signum > 0 || terms.all { it is Num || isRadical(it) })
+        return terms.withIndex().sortedWith(
+            compareByDescending<IndexedValue<Expr>> { displayDegree(it.value) }
+                .thenBy { if ((it.value is Num) != numberFirst) 1 else 0 }
+                .thenBy { it.index }
+        ).map { it.value }
+    }
 
     private class P(val s: Style) {
         val minus = if (s == Style.UNICODE) "−" else "-"
