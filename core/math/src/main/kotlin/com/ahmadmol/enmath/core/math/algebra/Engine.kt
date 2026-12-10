@@ -60,6 +60,8 @@ internal enum class Rule(val id: String, val key: String, val group: String) {
 /** One engine iteration: the whole expression after the step, and how to explain it. */
 internal data class EngineStep(val after: Expr, val ruleId: String, val message: Message)
 
+private val CUBE_EXP = Num(Rational.of(1, 3))
+
 internal class Engine(
     /** Distribute over numeric denominators too (`(x + 1)/2` → `x/2 + 1/2`): the expand operation. */
     private val expandFractions: Boolean = false
@@ -138,6 +140,23 @@ internal class Engine(
             if (fs.size == 2 && s != null && b != null && s.isInteger && b.isInteger && s > Rational.ONE && b > Rational.ONE) {
                 val root = Lit.exactSqrt(s.num)
                 if (root != null) return Hit(Rule.ROOT_EXTRACT, Mul(listOf(Lit.int(root), Lit.sqrt(b.num))))
+            }
+        }
+        if (e is Pow && e.exp == CUBE_EXP && e.base is Mul) {
+            // ∛(a³ × b) = a∛b (a may be negative: ∛(−8 × 2) = −2∛2).
+            val fs = (e.base as Mul).factors
+            val s = (fs.getOrNull(0) as? Num)?.value
+            val b = (fs.getOrNull(1) as? Num)?.value
+            if (fs.size == 2 && s != null && b != null && s.isInteger && b.isInteger && s.num.abs() > BigInteger.ONE && b > Rational.ONE) {
+                val root = IntegerMath.exactRoot(s.num.abs(), 3)
+                if (root != null) {
+                    val a = if (s.signum < 0) root.negate() else root
+                    return Hit(
+                        Rule.ROOT_EXTRACT,
+                        Mul(listOf(Lit.int(a), Pow(Lit.int(b.num), CUBE_EXP))),
+                        Message("algebra.radical.extract_cube")
+                    )
+                }
             }
         }
         if (e is Mul && e.factors.size == 2 && e.factors[0] == Expr.ONE && e.factors[1] is Add) return Hit(Rule.PLUS_BRACKET, e.factors[1])
@@ -365,7 +384,16 @@ internal class Engine(
         if (q == Rational.of(1, 3)) {
             val p = IntegerMath.exactRoot(v.num.abs(), 3)
             val r = IntegerMath.exactRoot(v.den, 3)
-            if (p != null && r != null) return Hit(Rule.ROOT_EXACT, Lit.fraction(if (v.signum < 0) p.negate() else p, r))
+            if (p != null && r != null) {
+                return Hit(Rule.ROOT_EXACT, Lit.fraction(if (v.signum < 0) p.negate() else p, r), Message("algebra.radical.exact_cube"))
+            }
+            // ∛16 = ∛(8 × 2): a factor that is a perfect cube, taken out at the next step.
+            val a = if (v.isInteger) IntegerMath.extractPower(v.num.abs(), 3).first else BigInteger.ONE
+            if (a > BigInteger.ONE) {
+                val cube = a.pow(3)
+                val inner = Mul(listOf(Lit.int(if (v.signum < 0) cube.negate() else cube), Lit.int(v.num.abs() / cube)))
+                return Hit(Rule.ROOT_SPLIT, Pow(inner, CUBE_EXP), Message("algebra.radical.split_cube"))
+            }
             return null
         }
         return null
@@ -445,7 +473,7 @@ internal class Engine(
         val m = Monomial.of(e) ?: return null
         val r = m.toExpr()
         if (r == e) return null
-        return Hit(Rule.MONOMIAL, r, monomialMessage(e))
+        return Hit(Rule.MONOMIAL, r, monomialMessage(e, r))
     }
 
     /** `6√3/3 → 2√3`, `3(√5 + √2)/3 → √5 + √2`: an integer coefficient and an integer denominator with a common divisor. */
@@ -470,7 +498,7 @@ internal class Engine(
         return Hit(Rule.REDUCE, result, Message("algebra.arith.reduce", mapOf("g" to g.toString())))
     }
 
-    private fun monomialMessage(e: Mul): Message {
+    private fun monomialMessage(e: Mul, r: Expr): Message {
         // (factor, in the denominator)
         val flat = ArrayList<Pair<Expr, Boolean>>()
         for (f in factorsOf(e)) {
@@ -495,7 +523,10 @@ internal class Engine(
         }
         val merged = bases.values.any { it.size >= 2 }
         val quotient = bases.values.any { it.size >= 2 && it.any { n -> n } }
+        // x/x = 1, x²y/x² = y: a base whose powers cancel out is simplified, not "exponents subtracted to 0".
+        val cancelled = bases.entries.any { (b, signs) -> signs.size >= 2 && signs.any { it } && b is Expr.Var && !r.contains(b.name) }
         return when {
+            cancelled && literals < 2 -> Message("algebra.power.cancel")
             merged && literals >= 2 -> Message("algebra.monomial")
             merged -> Message(if (quotient) "algebra.power.quotient" else "algebra.power.product")
             literals >= 2 -> Message(if (denominatorLiteral) "algebra.arith.simplify_fraction" else "algebra.arith.multiply_numbers")
