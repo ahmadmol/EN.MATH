@@ -7,7 +7,9 @@ Reads core/math/src/test/resources/golden/grade/*.tsv and checks, with SymPy onl
   * decimal places: CORRECT means the literal has the requested places and is the right rounding;
   * the golden data itself: when a problem is given for a solution set, the expected set solves it;
   * misconception labels that can be recomputed independently (sign, rounding, ±, inequality flip, wrong quadratic
-    formulas, square/power/root of a sum, adding fractions across, reciprocal, swapped coordinates).
+    formulas, square/power/root of a sum, adding fractions across, reciprocal, swapped coordinates);
+  * unsolved components (form `solved`): a single unsolved relation is equivalent to the answer; in an answer with
+    several components, PARTIAL exactly when the solved components hit some expected value.
 Rows marked UNREADABLE or CLARIFY are syntax cases and are skipped; form-only judgements are syntactic too.
 Exit status is non-zero on any mismatch.
 
@@ -287,9 +289,22 @@ def check_misconception(misc, kind, exp_t, stu_t, opts):
         return any(equal(s, sp.expand(sp.simplify(c))) for c in cands)
     if misc == "MISC-COORD-SWAP":
         e = [expr(p) for p in split_top(exp_t.strip()[1:-1], ",")]
-        s = [expr(p) for p in split_top(stu_t.strip()[1:-1], ",")]
-        return len(e) == 2 and equal(s[0], e[1]) and equal(s[1], e[0])
+        s = coords(stu_t)
+        tol = sp.Rational(opts["tol"]) if "tol" in opts else None
+
+        def same(a, b):
+            return abs(sp.N(a - b, 40)) <= tol if tol else equal(a, b)
+        return len(e) == 2 and len(s) == 2 and not same(e[0], e[1]) and same(s[0], e[1]) and same(s[1], e[0])
     return True
+
+
+def is_solved(t):
+    """A component with the unknown alone on one side (x = 2, x > 1, 3 = x) or a bare value / set."""
+    t = normalise(t).strip()
+    if not re.search(r"<=|>=|<|>|=", t):
+        return True
+    sides = [p.strip() for p in re.split(r"<=|>=|<|>|=", t)]
+    return any(p == "x" for p in sides)
 
 
 def to_bound(s):
@@ -360,10 +375,25 @@ def main():
                     except Exception:
                         same = False  # not a set at all
                     if form == "solved":
-                        # An unsolved relation: equivalent, but no credit.
-                        same = same_set(solve_rel(relation(stu_t)), e)
-                        if not same:
-                            failures.append(f"{name}:{ln} unsolved relation {stu_t} is not equivalent to {exp_t}")
+                        comps = split_top(re.sub(r"\s+(or|أو)\s+", " ; ", stu_t), ";,")
+                        if len(comps) == 1:
+                            # An unsolved relation: equivalent, but no credit.
+                            same = same_set(solve_rel(relation(stu_t)), e)
+                            if not same:
+                                failures.append(f"{name}:{ln} unsolved relation {stu_t} is not equivalent to {exp_t}")
+                        else:
+                            # Several components: the unsolved ones earn nothing, the solved ones are graded alone.
+                            solved = [c for c in comps if is_solved(c)]
+                            unsolved = [c for c in comps if not is_solved(c)]
+                            if not solved or not unsolved:
+                                failures.append(f"{name}:{ln} {stu_t} is not a mix of solved and unsolved components")
+                            got = sp.S.EmptySet
+                            for c in solved:
+                                got = got.union(to_set(c))
+                            hits = got.intersect(e)
+                            want_partial = isinstance(hits, sp.FiniteSet) and len(hits) > 0
+                            if want_partial != (verdict == "PARTIAL"):
+                                failures.append(f"{name}:{ln} mixed answer {stu_t}: solved part {got} vs {exp_t}, golden {verdict}")
                         checked += 1
                         continue
                 elif kind == "relsol":
