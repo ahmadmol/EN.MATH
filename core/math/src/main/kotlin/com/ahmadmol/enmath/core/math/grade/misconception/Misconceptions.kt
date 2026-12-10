@@ -37,10 +37,21 @@ value class MisconceptionId(val code: String) {
         val PLUS_MINUS = MisconceptionId("MISC-PLUS-MINUS")
         val DISCRIMINANT_SIGN = MisconceptionId("MISC-DISCRIMINANT")
         val QUADRATIC_FORMULA_SIGN = MisconceptionId("MISC-QF-SIGN")
+
+        /**
+         * Wrong denominator in the quadratic formula (owner-approved 2026-12-10): the whole numerator over `a`, or only
+         * `√Δ` over `2a`. Detected on solution-set answers to `ax² + bx + c = 0` with `b ≠ 0`
+         * ([QuadraticFormula.DENOMINATOR]); hint `grade.misc.qf_denom`.
+         */
         val QUADRATIC_FORMULA_DENOMINATOR = MisconceptionId("MISC-QF-DENOM")
         val RECIPROCAL = MisconceptionId("MISC-RECIPROCAL")
         val FRACTION_ADD_ACROSS = MisconceptionId("MISC-FRAC-ADD")
         val ROUNDING = MisconceptionId("MISC-ROUNDING")
+
+        /**
+         * Swapped coordinates, `(y, x)` for `(x, y)` (owner-approved 2026-12-10). Detected by the point grader (any
+         * notation, with its tolerance, two coordinates that differ) and by `plot_points`; hint `grade.misc.coord_swap`.
+         */
         val COORDINATE_SWAP = MisconceptionId("MISC-COORD-SWAP")
     }
 }
