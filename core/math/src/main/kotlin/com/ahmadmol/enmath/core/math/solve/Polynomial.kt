@@ -11,6 +11,7 @@ import com.ahmadmol.enmath.core.math.steps.SetRole
 import com.ahmadmol.enmath.core.math.steps.Statement
 import com.ahmadmol.enmath.core.math.steps.Statement.Relation
 import com.ahmadmol.enmath.core.math.steps.Transform
+import com.ahmadmol.enmath.core.model.StudyStage
 import java.math.BigInteger
 
 /**
@@ -88,8 +89,11 @@ internal object Polynomial {
         val c = p[0]
         val d = Roots.delta(a, b, c)
         val rationalRoots = d.signum >= 0 && Roots.sqrtParts(d).second == BigInteger.ONE
+        val g9 = w.stage == StudyStage.G9
+        // Grade 9: factoring and the zero-product property only; the discriminant is a Baccalaureate method.
+        if (g9 && method != null && method != Method.FACTORING) unsupported("stage_g9_method")
         val chosen = method ?: when {
-            c.isZero || b.isZero || d.isZero -> Method.FACTORING
+            g9 || c.isZero || b.isZero || d.isZero -> Method.FACTORING
             else -> Method.DISCRIMINANT
         }
         return when (chosen) {
@@ -99,6 +103,7 @@ internal object Polynomial {
                 b.isZero && !c.isZero && !rationalRoots -> squareRoot(std, p, v, w, top)
                 rationalRoots -> factorAndSolve(std, p, v, w, top)
                 b.isZero -> squareRoot(std, p, v, w, top)
+                g9 -> unsupported("stage_g9_quadratic")
                 else -> unsupported("not_factorable")
             }
             else -> unsupported("method", "method" to chosen.id)
@@ -310,37 +315,105 @@ internal object Polynomial {
             return Factoring(cur, constant0, head + (X.expr(q, v) to 1))
         }
         if (f.factors.any { it.first.degree > 2 && it.first.realRootCount() > 0 }) unsupported("degree")
+        if (q.degree >= 3) {
+            // The Grade 9 book solves products that are already factored or factor by a common factor or an
+            // identity; finding a rational root of a cubic is not in it.
+            if (w.stage == StudyStage.G9) unsupported("stage_g9")
+            val roots = q.rationalRoots()
+            if (q.degree == 3 && roots.isNotEmpty()) return divideOut(cur, constant0, head, q, roots[0], v, w)
+            val constant = constant0 * f.constant
+            val factors = head + f.factors.map { X.expr(it.first, v) to it.second }
+            val form = Relation(X.product(constant, factors), RelOp.EQ, Expr.ZERO)
+            val args = arrayOf(
+                *Fmt.listArgs("roots", roots.map { Fmt.t(it) }),
+                "count" to roots.size.toString(),
+                "roots_and" to roots.joinToString(" و") { Fmt.t(it) },
+                "f" to Fmt.t(form.lhs)
+            )
+            w.add(if (roots.size > 1) "poly.factor_roots_many" else "poly.factor_roots", cur, form, Transform.Rewrite, *args)
+            return Factoring(form, constant, factors)
+        }
+        val (rule, parts, args) = quadraticRule(q, f, v)
         val constant = constant0 * f.constant
+        val factors = head + parts
+        val form = Relation(X.product(constant, factors), RelOp.EQ, Expr.ZERO)
+        w.add(rule, cur, form, Transform.Rewrite, *args.toTypedArray(), "f" to Fmt.t(form.lhs))
+        return Factoring(form, constant, factors)
+    }
+
+    /** The identity or the trinomial rule that factors the second-degree [q] (primitive, positive leading). */
+    private fun quadraticRule(
+        q: UPoly,
+        f: Factorizer.Factored,
+        v: String
+    ): Triple<String, List<Pair<Expr, Int>>, List<Pair<String, String>>> {
         var parts = f.factors.map { X.expr(it.first, v) to it.second }
-        val rule: String
         val args = ArrayList<Pair<String, String>>()
-        when {
-            q.degree == 2 && f.factors.size == 1 -> rule = "poly.factor_square"
-            q.degree == 2 && q[1].isZero -> {
-                rule = "poly.factor_difference_squares"
+        val rule = when {
+            f.factors.size == 1 -> "poly.factor_square"
+            q[1].isZero -> {
                 parts = parts.reversed() // (a − b)(a + b)
+                "poly.factor_difference_squares"
             }
-            q.degree == 2 && q[2].isOne -> {
-                rule = "poly.factor_trinomial"
+            q[2].isOne -> {
                 val roots = f.factors.map { -it.first[0] / it.first[1] }
                 args += "s" to Fmt.t(q[1])
                 args += "p" to Fmt.t(q[0])
                 args += "m" to Fmt.t(-roots[0])
                 args += "n" to Fmt.t(-roots[1])
+                "poly.factor_trinomial"
             }
-            q.degree == 2 -> rule = "poly.factor_trinomial_general"
-            else -> {
-                rule = "poly.factor_roots"
-                val roots = q.rationalRoots()
-                args += Fmt.listArgs("roots", roots.map { Fmt.t(it) })
-                args += "count" to roots.size.toString()
-            }
+            else -> "poly.factor_trinomial_general"
         }
-        val factors = head + parts
-        val form = Relation(X.product(constant, factors), RelOp.EQ, Expr.ZERO)
-        args += "f" to Fmt.t(form.lhs)
-        w.add(rule, cur, form, Transform.Rewrite, *args.toTypedArray())
-        return Factoring(form, constant, factors)
+        return Triple(rule, parts, args)
+    }
+
+    /**
+     * A cubic with a rational root r, as the book does it: r is a root, so P divides by (x − r); the quotient
+     * (division or identification of coefficients) is of degree 2 and is factored on the next row (review round 2, mn-03).
+     */
+    private fun divideOut(
+        cur: Relation,
+        constant0: Rational,
+        head: List<Pair<Expr, Int>>,
+        q: UPoly,
+        r: Rational,
+        v: String,
+        w: Work
+    ): Factoring {
+        val lin = UPoly.of(listOf(Rational.of(-r.num), Rational.of(r.den)))
+        val (quot, rem) = q.divMod(lin)
+        if (!rem.isZero) unsupported("degree")
+        val (c2, q2) = Factorizer.primitive(quot)
+        var constant = constant0 * c2
+        val linE = X.expr(lin, v)
+        val q2E = X.expr(q2, v)
+        val form = Relation(X.product(constant, head + (linE to 1) + (q2E to 1)), RelOp.EQ, Expr.ZERO)
+        w.add(
+            "poly.factor_divide",
+            cur,
+            form,
+            Transform.Rewrite,
+            "r" to Fmt.t(Expr.Num(r)),
+            "d" to Fmt.t(linE),
+            "q" to Fmt.t(q2E),
+            "f" to Fmt.t(form.lhs),
+            "x" to v
+        )
+        val f2 = Factorizer.factor(q2)
+        if (f2.factors.size == 1 && f2.factors[0].second == 1) return Factoring(form, constant, head + (linE to 1) + (q2E to 1))
+        val (rule, parts, args) = quadraticRule(q2, f2, v)
+        constant *= f2.constant
+        // Equal factors are gathered into a power: (x − 1)(x − 1)(x + 2) = (x − 1)²(x + 2).
+        val merged = LinkedHashMap<String, Pair<Expr, Int>>()
+        for ((e, m) in listOf(linE to 1) + parts) {
+            val key = Fmt.t(e)
+            merged[key] = e to ((merged[key]?.second ?: 0) + m)
+        }
+        val factors = head + merged.values
+        val next = Relation(X.product(constant, factors), RelOp.EQ, Expr.ZERO)
+        w.add(rule, form, next, Transform.Rewrite, *args.toTypedArray(), "f" to Fmt.t(next.lhs))
+        return Factoring(next, constant, factors)
     }
 
     /** Second degree with rational roots: factor, then the zero-product rule. */

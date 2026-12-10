@@ -103,18 +103,19 @@ internal class PrimitiveBuilder(private val v: String) {
         val before = steps.size
         val big = prim(f, top = true)
         val tidy = LogForm.tidy(big)
-        if (steps.size == before || (steps.last().before as? Statement.Expression)?.expr != f) {
-            steps +=
-                CalcText.step(
-                    "antiderivative.result",
-                    f,
-                    tidy,
-                    msg("antiderivative.result", "f" to f, "F" to tidy),
-                    Transform.Recompute("antiderivative")
-                )
-        } else if (ExprPrinter0.differs(big, tidy)) {
+        val oneRule = steps.size > before && (steps.last().before as? Statement.Expression)?.expr == f
+        if (oneRule && ExprPrinter0.differs(big, tidy)) {
             steps += CalcText.step("antiderivative.simplify", big, tidy, msg("antiderivative.simplify", "F" to tidy))
         }
+        // The family F(x) + c is always the last line, after one rule as after several (review round 2, mn-10).
+        steps +=
+            CalcText.step(
+                "antiderivative.result",
+                f,
+                tidy,
+                msg("antiderivative.result", "f" to f, "F" to tidy),
+                Transform.Recompute("antiderivative")
+            )
         return tidy
     }
 

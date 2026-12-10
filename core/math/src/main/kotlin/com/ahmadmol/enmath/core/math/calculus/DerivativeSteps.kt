@@ -112,15 +112,20 @@ object DerivativeSteps {
         private var count = 0
 
         fun top(e: Expr): Expr {
+            val at = steps.size
             val a = apply(e)
             topRule = a.rule
-            emit(e, a)
+            emit(e, a, at)
             return a.after
         }
 
-        private fun emit(e: Expr, a: Applied) {
+        /**
+         * The rule's step goes before the steps of its parts (inserted at [at]): «we use the product rule», then
+         * the derivative of each part, as the book reads (review round 2, mn-12).
+         */
+        private fun emit(e: Expr, a: Applied, at: Int) {
             if (++count > MAX_STEPS) throw CalcUnsupported("too_long")
-            steps += CalcText.step("derivative.${a.rule}", e, a.after, a.explanation, Transform.Recompute("derivative"))
+            steps.add(at, CalcText.step("derivative.${a.rule}", e, a.after, a.explanation, Transform.Recompute("derivative")))
         }
 
         /**
@@ -131,8 +136,9 @@ object DerivativeSteps {
             if (!e.contains(v)) return Expr.ZERO
             if (isBasic(e)) return Derivative.of(e, v)
             UPoly.from(e, v)?.let { return it.derivative().toExpr(v) }
+            val at = steps.size
             val a = apply(e)
-            emit(e, a)
+            emit(e, a, at)
             return Simplifier.simplify(a.after)
         }
 
@@ -196,7 +202,11 @@ object DerivativeSteps {
                 val w = Shown.mul(bottom)
                 val du = d(u)
                 val dw = d(w)
-                val after = Shown.div(Shown.add(Shown.times(du, w), Shown.minus(Shown.times(u, dw))), Shown.pow(w, 2))
+                // u′w − uw′ with each product whole: (x − 1) − (x + 1), not −1 + x − (x + 1) (review round 2, mn-11).
+                val left = Shown.times(du, w)
+                val right = Shown.minus(Shown.times(u, dw))
+                val num = if (left is Expr.Add) Expr.Add(listOf(left, right)) else Shown.add(left, right)
+                val after = Shown.div(num, Shown.pow(w, 2))
                 return Applied(QUOTIENT, after, msg("derivative.quotient", "u" to u, "w" to w, "du" to du, "dw" to dw))
             }
             if (bottom.isNotEmpty()) {

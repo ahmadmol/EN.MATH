@@ -13,6 +13,7 @@ import kotlin.math.abs
  * Independent numerical checkers for the calculus steps, registered with [StepVerifier] once:
  * - `integral;v;a;b`: ∫ₐᵇ before = after, by tanh-sinh quadrature (double precision, relative tolerance 1e-8);
  * - `area;v;a;b`: ∫ₐᵇ |before| = after, splitting at the sign changes found on a 4,000-point grid;
+ * - `same_on;v;a;b`: before = after at 401 points of [a, b] (|x| = −x on [−1, 0]);
  * - `limit;v;point;side`: see [LimitCheck];
  * - `sign;n;n0`: the relation `after` holds for the integers n0 … n0 + 400 and for n = 10³ … 10⁹ (sequences);
  * - `seqsum;n;from;to`: Σ before(n) for n = from … to equals after (exact for up to 5,000 terms).
@@ -22,6 +23,7 @@ internal object CalculusCheckers {
     private val registered by lazy {
         StepVerifier.registerChecker("integral") { integral(it) }
         StepVerifier.registerChecker("area") { area(it) }
+        StepVerifier.registerChecker("same_on") { sameOn(it) }
         StepVerifier.registerChecker("limit") { LimitCheck.check(it) }
         StepVerifier.registerChecker("sign") { SequenceChecks.sign(it) }
         StepVerifier.registerChecker("seqsum") { SequenceChecks.sum(it) }
@@ -50,6 +52,23 @@ internal object CalculusCheckers {
         val numeric = (if (a <= b) Quadrature.integrate(g, a, b) else Quadrature.integrate(g, b, a)?.let { -it })
             ?: return "integrand not finite on the interval"
         return if (abs(numeric - claimed) <= 1e-8 * maxOf(1.0, abs(claimed))) null else "integral is $numeric, not $claimed"
+    }
+
+    private fun sameOn(step: Step): String? {
+        val p = params(step)
+        if (p.size != 4) return "same_on needs v, a, b"
+        val f = Evaluator.compile(expr(step.before) ?: return "needs an expression", p[1])
+        val g = Evaluator.compile(expr(step.after) ?: return "needs an expression", p[1])
+        val a = Evaluator.evalOrNull(parse(p[2]))?.toDouble() ?: return "bad lower bound"
+        val b = Evaluator.evalOrNull(parse(p[3]))?.toDouble() ?: return "bad upper bound"
+        for (i in 0..400) {
+            val x = a + (b - a) * i / 400
+            val y = f(x)
+            val z = g(x)
+            if (!y.isFinite() || !z.isFinite()) return "not defined at $x"
+            if (abs(y - z) > 1e-9 * maxOf(1.0, abs(y))) return "differ at $x: $y and $z"
+        }
+        return null
     }
 
     private fun area(step: Step): String? {

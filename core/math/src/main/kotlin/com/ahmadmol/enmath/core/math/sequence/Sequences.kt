@@ -49,7 +49,7 @@ object Sequences {
     fun term(u: Expr, k: Int, n: String = N): Outcome<Expr> = run(n) { steps ->
         val raw = u.substitute(n, Expr.num(k))
         val value = exact(raw)
-        steps += CalcText.step("sequence.term", raw, value, msg("sequence.term", "k" to k, "value" to value))
+        steps += CalcText.step("sequence.term", raw, value, msg("sequence.term_sub", "k" to k, "ks" to sub(k), "value" to value))
         value
     }
 
@@ -64,7 +64,8 @@ object Sequences {
                 val raw = next.substitute(previous, terms.last()).substitute(n, Expr.num(i))
                 val value = exact(raw)
                 if (value.size() > 60) throw CalcUnsupported("sequence_too_large")
-                steps += CalcText.step("sequence.recursive", raw, value, msg("sequence.recursive", "k" to (i + 1), "value" to value))
+                steps +=
+                    CalcText.step("sequence.recursive", raw, value, msg("sequence.recursive_sub", "ks" to sub(i + 1), "value" to value))
                 terms += value
             }
             terms
@@ -86,9 +87,9 @@ object Sequences {
                     raw,
                     d,
                     msg(
-                        "sequence.difference",
-                        "k" to (firstIndex + i),
-                        "k1" to (firstIndex + i + 1),
+                        "sequence.difference_sub",
+                        "ks" to sub(firstIndex + i),
+                        "k1s" to sub(firstIndex + i + 1),
                         "value" to d
                     )
                 )
@@ -111,9 +112,9 @@ object Sequences {
                         raw,
                         q,
                         msg(
-                            "sequence.ratio",
-                            "k" to (firstIndex + i),
-                            "k1" to (firstIndex + i + 1),
+                            "sequence.ratio_sub",
+                            "ks" to sub(firstIndex + i),
+                            "k1s" to sub(firstIndex + i + 1),
                             "value" to q
                         )
                     )
@@ -138,7 +139,13 @@ object Sequences {
         if (general != null) {
             t.forEachIndexed { i, ti ->
                 val raw = general.substitute(n, Expr.num(firstIndex + i))
-                steps += CalcText.step("sequence.check_term", raw, ti, msg("sequence.check_term", "k" to (firstIndex + i), "value" to ti))
+                steps +=
+                    CalcText.step(
+                        "sequence.check_term",
+                        raw,
+                        ti,
+                        msg("sequence.check_term_sub", "ks" to sub(firstIndex + i), "value" to ti)
+                    )
             }
         }
         kind
@@ -204,7 +211,7 @@ object Sequences {
             "sequence.sum",
             u,
             value,
-            msg("sequence.sum", "from" to from, "to" to to, "value" to value),
+            msg("sequence.sum_sub", "froms" to sub(from), "tos" to sub(to), "value" to value),
             Transform.Recompute("seqsum;$n;$from;${ExprPrinter.ascii(to)}")
         )
         value
@@ -272,6 +279,18 @@ object Sequences {
         )
     }
 
+    /** An index as a subscript, `u₀`, `uₙ₊₁` (review round 2, mn-05); `u_(…)` when a character has no subscript form. */
+    private fun sub(index: Any): String {
+        val text = if (index is Expr) ExprPrinter.unicode(index) else index.toString()
+        val map = mapOf(
+            '0' to '₀', '1' to '₁', '2' to '₂', '3' to '₃', '4' to '₄', '5' to '₅', '6' to '₆', '7' to '₇', '8' to '₈',
+            '9' to '₉',
+            'n' to 'ₙ', '+' to '₊', '−' to '₋', '-' to '₋', ' ' to null
+        )
+        if (text.any { it !in map }) return "_($text)"
+        return text.mapNotNull { map[it] }.joinToString("")
+    }
+
     private fun classify(u: Expr, n: String, from: Int, steps: MutableList<Step>): SequenceKind {
         val nn = Expr.Var(n)
         val next = u.substitute(n, Shown.add(nn, Expr.ONE))
@@ -282,13 +301,17 @@ object Sequences {
             steps += CalcText.step("sequence.difference_n", rawDiff, d, msg("sequence.arithmetic_n", "r" to d))
             return SequenceKind.Arithmetic(from, first, d, Simplifier.simplify(u))
         }
+        // Neither: say why (the difference, then the ratio, depends on n), as the book does for n².
+        steps += CalcText.step("sequence.difference_n", rawDiff, d, msg("sequence.not_arithmetic_n", "d" to d))
         if (first != Expr.ZERO) {
             val rawRatio = Shown.div(next, u)
             val q = Simplifier.simplify(rawRatio)
             if (!q.contains(n) && q != Expr.ZERO) {
+                steps.removeAt(steps.size - 1)
                 steps += CalcText.step("sequence.ratio_n", rawRatio, q, msg("sequence.geometric_n", "q" to q))
                 return SequenceKind.Geometric(from, first, q, Simplifier.simplify(u))
             }
+            steps += CalcText.step("sequence.ratio_n", rawRatio, q, msg("sequence.not_geometric_n", "q" to q))
         }
         return SequenceKind.Neither
     }

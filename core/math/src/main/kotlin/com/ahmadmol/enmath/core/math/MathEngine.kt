@@ -36,6 +36,7 @@ import com.ahmadmol.enmath.core.math.solve.Solution
 import com.ahmadmol.enmath.core.math.solve.Solver
 import com.ahmadmol.enmath.core.math.speak.MathSpeech
 import com.ahmadmol.enmath.core.math.steps.Outcome
+import com.ahmadmol.enmath.core.model.StudyStage
 
 /**
  * Entry point of `:core:math` (E03). Pure Kotlin, no Android, no external libraries (AC-E03-05).
@@ -61,18 +62,25 @@ object MathEngine {
     fun supportedScope(): SupportedScope = SupportedScope.CURRENT
 
     // Algebra (Grade 9), step by step.
-    fun simplifySteps(text: String): Outcome<Expr> = AlgebraSteps.simplify(text)
+    fun simplifySteps(text: String): Outcome<Expr> = safely(text) { AlgebraSteps.simplify(text) }
 
-    fun expand(text: String): Outcome<Expr> = AlgebraSteps.expand(text)
+    fun expand(text: String): Outcome<Expr> = safely(text) { AlgebraSteps.expand(text) }
 
-    fun factor(text: String): Outcome<Expr> = AlgebraSteps.factor(text)
+    fun factor(text: String): Outcome<Expr> = safely(text) { AlgebraSteps.factor(text) }
 
-    fun rationalize(text: String): Outcome<Expr> = AlgebraSteps.rationalize(text)
+    fun rationalize(text: String): Outcome<Expr> = safely(text) { AlgebraSteps.rationalize(text) }
 
-    fun evaluate(text: String, values: Map<String, String>): Outcome<Expr> = AlgebraSteps.evaluate(text, values)
+    fun evaluate(text: String, values: Map<String, String>): Outcome<Expr> = safely(text) { AlgebraSteps.evaluate(text, values) }
 
-    // Equations, inequalities, systems.
-    fun solve(text: String, variable: String? = null, method: Method? = null): Outcome<Solution> = Solver.solution(text, variable, method)
+    /**
+     * Equations, inequalities, systems. With a [stage] the solver uses the methods of that stage's books: for
+     * [StudyStage.G9] factoring and the zero-product property (خاصية الجداء الصفري), never the discriminant, and the
+     * families not shown in the Grade 9 book (sign tables, rational, absolute value, biquadratic, 3×3 systems,
+     * exponentials) are [Outcome.Unsupported] with `solve.unsupported.stage_g9`. Without a stage the solver keeps
+     * its stage-free choice (the Baccalaureate one: factoring when obvious, the discriminant otherwise).
+     */
+    fun solve(text: String, variable: String? = null, method: Method? = null, stage: StudyStage? = null): Outcome<Solution> =
+        safely(text) { Solver.solution(text, variable, method, stage = stage) }
 
     // Calculus (Baccalaureate).
     fun derivative(text: String, variable: String = "x"): Outcome<Expr> = read(text) { DerivativeSteps.of(it, variable) }
@@ -89,7 +97,7 @@ object MathEngine {
     fun calculate(text: String, settings: CalculatorSettings = CalculatorSettings()): CalcResult = Calculator.evaluate(text, settings)
 
     fun study(text: String, variable: String = "x", interval: Pair<String, String>? = null): Outcome<Study> =
-        FunctionStudy.study(text, variable, interval)
+        safely(text) { FunctionStudy.study(text, variable, interval) }
 
     fun grade(spec: AnswerSpec, studentText: String, stage: com.ahmadmol.enmath.core.model.StudyStage? = null): GradeResult =
         Grader.check(spec, studentText, stage)
@@ -101,9 +109,24 @@ object MathEngine {
     private fun <T> read(text: String, then: (Expr) -> Outcome<T>): Outcome<T> = when (val r = parser.parse(text)) {
         is ParseResult.Failed -> Outcome.Unsupported(Message(r.error.code.key, r.error.args + ("pos" to (r.error.start + 1).toString())))
         is ParseResult.Ok -> try {
-            then(ExprBuilder.build(r.node))
+            safely(text) { then(ExprBuilder.build(r.node)) }
         } catch (_: NotAnExpressionException) {
             Outcome.Unsupported(Message("unsupported.out_of_scope", mapOf("what" to text)))
         }
+    }
+
+    /**
+     * Last line of defence (R-PRD-03, AC-E03-04): a facade function that returns an [Outcome] never throws. An
+     * exception that escapes the builders is a bug; it comes back as [Outcome.Unsupported] with the exception in
+     * the log, so that the app shows "not supported" instead of crashing.
+     */
+    private fun <T> safely(text: String, block: () -> Outcome<T>): Outcome<T> = try {
+        block()
+    } catch (e: NotAnExpressionException) {
+        Outcome.Unsupported(Message("unsupported.out_of_scope", mapOf("what" to text)), "not an expression: ${e.message}")
+    } catch (e: RuntimeException) {
+        Outcome.Unsupported(Message("unsupported.out_of_scope", mapOf("what" to text)), "${e::class.simpleName}: ${e.message}")
+    } catch (e: StackOverflowError) {
+        Outcome.Unsupported(Message("unsupported.out_of_scope", mapOf("what" to text)), "stack overflow")
     }
 }

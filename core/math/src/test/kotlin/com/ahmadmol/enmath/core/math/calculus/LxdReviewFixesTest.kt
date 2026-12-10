@@ -73,7 +73,9 @@ class LxdReviewFixesTest {
         val o = solved(DerivativeSteps.of(e("sin(2x)*cos(x)")))
         assertTrue(o.steps.none { it.ruleId == "derivative.simplify" })
         // The answer is the product rule's result as written (2cos(2x)cos(x) − sin(2x)sin(x)), not a reordering of it.
-        assertEquals((o.steps.last().after as Statement.Expression).expr, o.value)
+        // The rule's step comes first, before the derivatives of its parts (review round 2, mn-12).
+        assertEquals("derivative.product", o.steps.first().ruleId)
+        assertEquals((o.steps.first().after as Statement.Expression).expr, o.value)
         val p = solved(DerivativeSteps.of(e("x*ln(x)")))
         assertFalse(ar(p).toString(), ar(p).any { it.contains("نُخرج العامل المشترك") })
     }

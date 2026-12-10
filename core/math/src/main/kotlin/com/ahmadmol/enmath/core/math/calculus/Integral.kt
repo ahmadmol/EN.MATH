@@ -1,5 +1,6 @@
 package com.ahmadmol.enmath.core.math.calculus
 
+import com.ahmadmol.enmath.core.math.ast.Func
 import com.ahmadmol.enmath.core.math.calculus.CalcText.msg
 import com.ahmadmol.enmath.core.math.expr.Evaluator
 import com.ahmadmol.enmath.core.math.expr.Expr
@@ -31,8 +32,9 @@ object Integral {
         return Antiderivative.run {
             val (lo, hi) = bounds(a, b)
             requireContinuous(f, v, lo, hi)
-            val builder = PrimitiveBuilder(v)
             val canon = Simplifier.simplify(f)
+            absPieces(canon, v, a, b, lo, hi)?.let { return@run it }
+            val builder = PrimitiveBuilder(v)
             val big = builder.top(canon)
             val value = fundamental(builder, canon, big, v, a, b)
             builder.steps += CalcText.step(
@@ -87,6 +89,91 @@ object Integral {
             )
             StepVerifier.guard(Outcome.Solved(area, builder.steps, "integral.area"))
         }
+    }
+
+    /**
+     * ∫ₐᵇ of an integrand with one |u|, u of the first degree (review round 2, mn-13): on each side of the root of u,
+     * |u| is u or −u; the integral is split there by Chasles' relation and each piece computed by the fundamental
+     * theorem. Null when the integrand is not of this kind.
+     */
+    private fun absPieces(f: Expr, v: String, a: Expr, b: Expr, lo: Double, hi: Double): Outcome<Expr>? {
+        val inside = HashSet<Expr.Fn>()
+        fun find(e: Expr) {
+            if (e is Expr.Fn && e.fn == Func.ABS && e.contains(v)) inside += e
+            when (e) {
+                is Expr.Add -> e.terms.forEach(::find)
+                is Expr.Mul -> e.factors.forEach(::find)
+                is Expr.Pow -> {
+                    find(e.base)
+                    find(e.exp)
+                }
+                is Expr.Fn -> e.args.forEach(::find)
+                else -> Unit
+            }
+        }
+        find(f)
+        val abs = inside.singleOrNull() ?: return null
+        val u = abs.args[0]
+        val p = UPoly.from(u, v)?.takeIf { it.degree == 1 } ?: return null
+        val r = -p[0] / p[1]
+        val rv = r.toDouble()
+        val cuts = if (rv > lo && rv < hi) listOf(a, Expr.Num(r), b) else listOf(a, b)
+        fun replace(e: Expr, by: Expr): Expr = when {
+            e == abs -> by
+            e is Expr.Add -> Expr.Add(e.terms.map { replace(it, by) })
+            e is Expr.Mul -> Expr.Mul(e.factors.map { replace(it, by) })
+            e is Expr.Pow -> Expr.Pow(replace(e.base, by), replace(e.exp, by))
+            e is Expr.Fn -> Expr.Fn(e.fn, e.args.map { replace(it, by) })
+            else -> e
+        }
+        val builder = PrimitiveBuilder(v)
+        val values = ArrayList<Expr>()
+        for (i in 0 until cuts.size - 1) {
+            val pp = cuts[i]
+            val qq = cuts[i + 1]
+            val mid = (Evaluator.eval(pp).toDouble() + Evaluator.eval(qq).toDouble()) / 2
+            val positive = p.evalDouble(mid) > 0
+            val g = Simplifier.simplify(replace(f, if (positive) u else Simplifier.neg(u)))
+            val (lowEnd, highEnd) = if (Evaluator.eval(pp).toDouble() <= Evaluator.eval(qq).toDouble()) pp to qq else qq to pp
+            builder.steps += CalcText.step(
+                "integral.abs_sign",
+                f,
+                g,
+                msg(
+                    if (positive) "integral.abs_positive" else "integral.abs_negative",
+                    "u" to u,
+                    "nu" to Simplifier.neg(u),
+                    "a" to lowEnd,
+                    "b" to highEnd,
+                    "g" to g
+                ),
+                Transform.Recompute(op("same_on", v, lowEnd, highEnd))
+            )
+            val big = builder.top(g)
+            values += fundamental(builder, g, big, v, pp, qq)
+        }
+        val value = LogForm.tidy(Simplifier.simplify(Simplifier.add(values)))
+        val key = if (values.size == 2) "integral.result_chasles" else "integral.result"
+        // Over a kink the quadrature is not accurate enough: the sum of the verified pieces is checked instead.
+        val split = values.size == 2
+        builder.steps += CalcText.step(
+            "integral.result",
+            if (split) Expr.Add(values) else f,
+            value,
+            msg(
+                key,
+                "a" to a,
+                "b" to b,
+                "r" to cuts.getOrElse(1) { a },
+                "integral" to Notation.integral(f, v, a, b),
+                "first" to Notation.integral(f, v, a, cuts[1]),
+                "second" to Notation.integral(f, v, cuts[1], b),
+                "values" to Simplifier.add(values).let { if (values.size == 2) Expr.Add(values) else it },
+                "value" to value
+            ),
+            if (split) Transform.Rewrite else Transform.Recompute(op("integral", v, a, b))
+        )
+        return StepVerifier.guard(Outcome.Solved(value, builder.steps, "integral.fundamental_theorem"))
     }
 
     internal fun op(kind: String, v: String, a: Expr, b: Expr) = "$kind;$v;${ExprPrinter.ascii(a)};${ExprPrinter.ascii(b)}"

@@ -185,6 +185,11 @@ internal object Linear {
     private fun isolate(start: Relation, x: String, w: Work, kind: String, back: (Expr) -> Expr): End {
         var cur = start
         val shown = { r: Relation -> Relation(back(r.lhs), r.op, back(r.rhs)) }
+        // The unknown is already gone (`4 = 4`, `1 = 0`): nothing to move, the relation itself is the conclusion.
+        if (cur.lhs.variables().isEmpty() && cur.rhs.variables().isEmpty()) {
+            val holds = Sets.holds(X.sign(X.s(Simplifier.sub(cur.lhs, cur.rhs))), cur.op)
+            return End.Constant(holds, shown(cur))
+        }
         val cl = Algebra.coefficients(cur.lhs, x) ?: unsupported("form")
         val cr = Algebra.coefficients(cur.rhs, x) ?: unsupported("form")
         val b1 = cl[0]

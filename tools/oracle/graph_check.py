@@ -353,7 +353,11 @@ class Checker:
                 a = self.limit(self.f / X, at)
                 if a is not None and a.is_finite and a != 0:
                     b = self.limit(self.f - a * X, at)
-                    if b is not None and b.is_finite and sp.simplify(self.f - a * X - b) != 0:
+                    gap = self.f - a * X - b
+                    # |x| lies on y = x for x > 0: a line the curve coincides with near infinity is not an asymptote.
+                    sgn = 1 if name == "+" else -1
+                    on_line = all(sp.simplify(gap.subs(X, sgn * 10**k)) == 0 for k in range(3, 9))
+                    if b is not None and b.is_finite and sp.simplify(gap) != 0 and not on_line:
                         expected.add(("O" + name, (a, b)))
         got = set()
         for item in listed:

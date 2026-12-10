@@ -87,6 +87,12 @@ internal object RationalEquation {
         val rt = termsOf(rel.rhs)
         val lcd = LinkedHashMap<UPoly, Int>()
         for (t in lt + rt) for ((q, k) in t.den.factors) lcd[q] = maxOf(lcd[q] ?: 0, k)
+        // A denominator that cancels, (x − 1)/(x − 1), still sets a forbidden value and is part of the common
+        // denominator as written (review round 2, mn-13).
+        for (d in X.denominators(rel.lhs, v) + X.denominators(rel.rhs, v)) {
+            val dp = X.poly(d, v) ?: unsupported("form")
+            for ((q, k) in den(dp).factors) lcd[q] = maxOf(lcd[q] ?: 0, k)
+        }
         if (lcd.isEmpty()) unsupported("form")
         fun times(t: Term): Expr {
             val rest = lcd.mapNotNull { (q, k) -> (k - (t.den.factors[q] ?: 0)).takeIf { it > 0 }?.let { X.expr(q, v) to it } }

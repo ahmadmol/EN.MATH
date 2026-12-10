@@ -24,7 +24,7 @@ object GoldenCases {
     private val TECHNIQUES = setOf(
         "factor", "cancel", "conjugate", "dominant_term", "dominant_quotient", "same_denominator", "factor_dominant",
         "radicals", "famous_sin", "famous_tan", "famous_exp", "famous_ln", "famous_cos", "growth", "over_zero",
-        "both_sides", "as_quotient", "geometric"
+        "both_sides", "as_quotient", "geometric", "squeeze"
     )
 
     fun limitColumns(x: Any?): List<String> = when (val v = x as LimitValue) {

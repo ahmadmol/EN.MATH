@@ -1,5 +1,6 @@
 package com.ahmadmol.enmath.core.math.graph
 
+import com.ahmadmol.enmath.core.math.ast.Func
 import com.ahmadmol.enmath.core.math.calculus.Derivative
 import com.ahmadmol.enmath.core.math.calculus.NotDifferentiableException
 import com.ahmadmol.enmath.core.math.expr.Algebra
@@ -58,8 +59,24 @@ object FunctionStudy {
         val domain = DomainFinder.find(f, variable, window)
         if (domain.set == RealSet.Empty) throw GraphUnsupported("graph.unsupported.empty_domain")
         if (domain.periodic.isNotEmpty()) throw GraphUnsupported("graph.unsupported.periodic_needs_interval")
+        // sin x, 2cos(3x) − 1 on ℝ: periodic, studied on one period chosen by the student (review round 2, mn-13).
+        if (window == null && f.contains(variable) && periodic(f, variable)) {
+            throw GraphUnsupported("graph.unsupported.periodic_needs_interval")
+        }
         Outcome.Solved(Builder(f, variable, domain).build(), emptyList(), "graph.study")
     }
+
+    /** True when every occurrence of [v] is inside sin, cos, tan or cot of a first-degree argument. */
+    private fun periodic(e: Expr, v: String): Boolean = when {
+        !e.contains(v) -> true
+        e is Expr.Fn && e.fn in TRIG -> UPoly.from(e.args[0], v)?.degree == 1
+        e is Expr.Add -> e.terms.all { periodic(it, v) }
+        e is Expr.Mul -> e.factors.all { periodic(it, v) }
+        e is Expr.Pow -> periodic(e.base, v) && !e.exp.contains(v)
+        else -> false
+    }
+
+    private val TRIG = setOf(Func.SIN, Func.COS, Func.TAN, Func.COT)
 
     private fun parse(text: String): Expr? = when (val r = parser.parse(text)) {
         is ParseResult.Failed -> null
@@ -500,6 +517,9 @@ object FunctionStudy {
             val intercept = s.coefficient(Scale.ONE) ?: Expr.ZERO
             val gap = Simplifier.sub(f, Simplifier.add(Simplifier.mul(slope, Expr.Var(v)), intercept))
             if (!NumericCheck.limit(gap, v, approach, YValue.Exact(Expr.ZERO)) || identicallyZero(gap)) return emptyList()
+            // |x| is y = x for x > 0: the curve lies on the line there, which is not called an asymptote (review round 2, mn-22).
+            val sign = if (side == Side.PLUS_INFINITY) 1.0 else -1.0
+            if ((3..9).all { k -> big(gap, sign * Math.pow(10.0, k.toDouble()))?.let { it.abs() < ZERO_EPS } == true }) return emptyList()
             return listOf(Asymptote.Oblique(slope, intercept, side, belowOne()))
         }
 

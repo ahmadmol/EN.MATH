@@ -179,18 +179,29 @@ class MathParser(private val options: ParseOptions = ParseOptions()) {
                     BinaryNode(BinOp.DIV, left, right, left.span to right.span)
                 }
                 T.POW -> {
+                    logPower(left, t)
                     val right = expr(29)
                     if (right !is GroupNode && startsImplicit(peek(), bare)) {
                         warnings += ParseWarning.EXPONENT_BEFORE_PRODUCT to peek().span.start
                     }
                     BinaryNode(BinOp.POW, left, right, left.span to right.span)
                 }
-                T.SUPERSCRIPT -> BinaryNode(BinOp.POW, left, superscriptNode(t), left.span to t.span)
+                T.SUPERSCRIPT -> {
+                    logPower(left, t)
+                    BinaryNode(BinOp.POW, left, superscriptNode(t), left.span to t.span)
+                }
                 T.BANG -> FactorialNode(left, left.span to t.span)
                 T.DEGREE -> DegreeNode(left, left.span to t.span)
                 T.UNION -> expr(5).let { SetOpNode(SetOp.UNION, left, it, left.span to it.span) }
                 T.INTERSECTION -> expr(5).let { SetOpNode(SetOp.INTERSECTION, left, it, left.span to it.span) }
                 else -> unexpected(t)
+            }
+        }
+
+        /** `ln(x)^2` is read `(ln x)²`, but a student may mean `ln(x²)` (review round 2, mn-25). */
+        private fun logPower(left: Node, t: Token) {
+            if (left is CallNode && left.power == null && (left.fn == Func.LN || left.fn == Func.LOG)) {
+                warnings += ParseWarning.LOG_POWER to t.span.start
             }
         }
 

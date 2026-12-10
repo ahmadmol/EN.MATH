@@ -87,7 +87,8 @@ sealed interface Statement {
 
         override fun text() = text(Lang.AR)
         override fun text(lang: Lang) = when {
-            infinite -> "∞"
+            // Not "∞": the set of solutions is not a number (review round 2, mn-04).
+            infinite -> if (lang == Lang.AR) "للجملة عدد غير منتهٍ من الحلول" else "infinitely many solutions"
             points.isEmpty() -> "S = ∅"
             else -> "S = {" + tuples(lang) + "}"
         }
