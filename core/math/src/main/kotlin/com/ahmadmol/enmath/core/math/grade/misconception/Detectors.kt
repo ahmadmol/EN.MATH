@@ -19,10 +19,12 @@ import com.ahmadmol.enmath.core.math.expr.ExprBuilder
 import com.ahmadmol.enmath.core.math.expr.Simplifier
 import com.ahmadmol.enmath.core.math.grade.Nodes
 import com.ahmadmol.enmath.core.math.grade.SetCompare
+import com.ahmadmol.enmath.core.math.i18n.Message
 import com.ahmadmol.enmath.core.math.number.Rational
 import com.ahmadmol.enmath.core.math.sets.Bound
 import com.ahmadmol.enmath.core.math.sets.Interval
 import com.ahmadmol.enmath.core.math.sets.RealSet
+import com.ahmadmol.enmath.core.model.StudyStage
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -187,6 +189,15 @@ internal object Reciprocal : MisconceptionDetector {
 internal object Sign : MisconceptionDetector {
     override val id = MisconceptionId.SIGN
 
+    /**
+     * The default hint speaks of a minus sign before brackets; it is shown only when the problem has one. Otherwise
+     * the hint asks to check the sign of each term or value (`−2x < −4` answered `x > −2`).
+     */
+    override fun hintFor(ctx: DetectionContext): Message {
+        val source = ctx.problem ?: return Message("grade.misc.sign_plain")
+        return if (Nodes.walk(source).any { rewrite(it).isNotEmpty() }) hint else Message("grade.misc.sign_plain")
+    }
+
     /** `a − (b + c)` → `a − b + c`: the minus applied to the first term only. */
     private fun rewrite(n: Node): List<Node> {
         val b = NodeBuilder(n.span)
@@ -287,8 +298,14 @@ internal object PlusMinus : MisconceptionDetector {
 }
 
 /** Wrong quadratic formulas applied to `ax² + bx + c = 0`. */
-internal class QuadraticFormula(override val id: MisconceptionId, private val wrong: (Rational, Rational, Rational) -> List<List<Expr>>) :
-    MisconceptionDetector {
+internal class QuadraticFormula(
+    override val id: MisconceptionId,
+    /** Hint for a Grade 9 student, who solves by factoring and the zero-product property (rule STAGE-HINTS). */
+    private val g9Hint: String,
+    private val wrong: (Rational, Rational, Rational) -> List<List<Expr>>
+) : MisconceptionDetector {
+    override fun hintFor(ctx: DetectionContext): Message = if (ctx.stage == StudyStage.G9) Message(g9Hint) else hint
+
     override fun detect(ctx: DetectionContext): Boolean {
         val p = ctx.problemPoly ?: return false
         // With b = 0 (x² = k) the formula is not what students use; other detectors explain those answers.
@@ -309,13 +326,13 @@ internal class QuadraticFormula(override val id: MisconceptionId, private val wr
 
         private val FOUR = Rational.of(4)
 
-        val DISCRIMINANT = QuadraticFormula(MisconceptionId.DISCRIMINANT_SIGN) { a, b, c ->
+        val DISCRIMINANT = QuadraticFormula(MisconceptionId.DISCRIMINANT_SIGN, "grade.misc.check_roots_g9") { a, b, c ->
             if ((a * c).isZero) emptyList() else listOf(roots(-b, b * b + FOUR * a * c, Rational.TWO * a))
         }
-        val SIGN_OF_B = QuadraticFormula(MisconceptionId.QUADRATIC_FORMULA_SIGN) { a, b, c ->
+        val SIGN_OF_B = QuadraticFormula(MisconceptionId.QUADRATIC_FORMULA_SIGN, "grade.misc.qf_sign_g9") { a, b, c ->
             if (b.isZero) emptyList() else listOf(roots(b, b * b - FOUR * a * c, Rational.TWO * a))
         }
-        val DENOMINATOR = QuadraticFormula(MisconceptionId.QUADRATIC_FORMULA_DENOMINATOR) { a, b, c ->
+        val DENOMINATOR = QuadraticFormula(MisconceptionId.QUADRATIC_FORMULA_DENOMINATOR, "grade.misc.check_roots_g9") { a, b, c ->
             val d = b * b - FOUR * a * c
             val partial = sqrt(d)?.let { s ->
                 val q = Simplifier.div(s, Expr.Num(Rational.TWO * a))

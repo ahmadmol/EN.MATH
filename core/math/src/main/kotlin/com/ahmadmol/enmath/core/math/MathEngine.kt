@@ -91,7 +91,8 @@ object MathEngine {
     fun study(text: String, variable: String = "x", interval: Pair<String, String>? = null): Outcome<Study> =
         FunctionStudy.study(text, variable, interval)
 
-    fun grade(spec: AnswerSpec, studentText: String): GradeResult = Grader.check(spec, studentText)
+    fun grade(spec: AnswerSpec, studentText: String, stage: com.ahmadmol.enmath.core.model.StudyStage? = null): GradeResult =
+        Grader.check(spec, studentText, stage)
 
     fun layout(text: String): MathNode? = (parse(text) as? ParseResult.Ok)?.let { MathLayouts.fromNode(it.node) }
 

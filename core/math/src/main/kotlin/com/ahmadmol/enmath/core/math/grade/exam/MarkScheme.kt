@@ -7,6 +7,7 @@ import com.ahmadmol.enmath.core.math.grade.Grader
 import com.ahmadmol.enmath.core.math.grade.Reading
 import com.ahmadmol.enmath.core.math.grade.StudentInput
 import com.ahmadmol.enmath.core.math.i18n.Message
+import com.ahmadmol.enmath.core.model.StudyStage
 import kotlin.math.floor
 import kotlin.math.min
 
@@ -195,9 +196,10 @@ data class ExamReport(val parts: List<PartReport>) {
  * 7. Otherwise 0: [PartReason.UNREADABLE], [PartReason.UNDECIDED], [PartReason.DEPENDENCY] or [PartReason.INCORRECT].
  */
 object ExamGrader {
-    fun grade(scheme: MarkScheme, submissions: Map<String, Submission>): ExamReport {
+    /** [stage]: the student's study stage, passed to [Grader.check] for stage-appropriate hints (rule STAGE-HINTS). */
+    fun grade(scheme: MarkScheme, submissions: Map<String, Submission>, stage: StudyStage? = null): ExamReport {
         val refs = scheme.references
-        val state = State()
+        val state = State(stage)
         val reports = ArrayList<PartReport>()
         for (part in scheme.parts) {
             val (report, acceptedRef) = gradePart(scheme, part, submissions, refs, state)
@@ -208,7 +210,7 @@ object ExamGrader {
         return ExamReport(reports)
     }
 
-    private class State {
+    private class State(val stage: StudyStage?) {
         /** Parts whose answer is right against their reference (FULL or FORM against the reference). */
         val accepted = HashMap<String, Boolean>()
         val pending = HashSet<String>()
@@ -226,8 +228,8 @@ object ExamGrader {
     private fun ambiguous(text: String): Boolean = (StudentInput.read(text) as? Reading.Ok)?.warnings?.isNotEmpty() == true
 
     /** Grading that must not crash on a spec built from a student's value: a failure means "no follow-through". */
-    private fun safeCheck(spec: () -> AnswerSpec, text: String): GradeResult? = try {
-        Grader.check(spec(), text)
+    private fun safeCheck(spec: () -> AnswerSpec, text: String, stage: StudyStage? = null): GradeResult? = try {
+        Grader.check(spec(), text, stage)
     } catch (_: RuntimeException) {
         null
     }
@@ -256,7 +258,7 @@ object ExamGrader {
         if (sub == null || sub.answer.isBlank() && sub.working.all { it.isBlank() }) {
             return report(0.0, PartReason.BLANK, Message("grade.exam.blank"), null) to false
         }
-        val result = if (sub.answer.isBlank()) null else Grader.check(part.spec.build(refDeps), sub.answer)
+        val result = if (sub.answer.isBlank()) null else Grader.check(part.spec.build(refDeps), sub.answer, state.stage)
         val acceptedRef = result?.verdict?.accepted == true
         if (result?.verdict == GradeVerdict.CORRECT) return report(part.marks, PartReason.FULL, Message("grade.exam.full"), result) to true
         // CLARIFY-FREE: an ambiguous answer is never marked; dependants that are not right wait for it.
@@ -282,7 +284,7 @@ object ExamGrader {
             else -> null
         }
         val canFollow = ownUsable && forfeit == null
-        val own = if (canFollow && result != null) safeCheck({ part.spec.build(ownDeps) }, sub.answer) else null
+        val own = if (canFollow && result != null) safeCheck({ part.spec.build(ownDeps) }, sub.answer, state.stage) else null
         if (own?.verdict == GradeVerdict.CORRECT) {
             return report(part.marks, PartReason.FOLLOW_THROUGH, Message("grade.exam.follow_through"), own, own = true) to false
         }

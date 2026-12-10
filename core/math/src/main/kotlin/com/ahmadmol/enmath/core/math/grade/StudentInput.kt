@@ -24,12 +24,22 @@ internal sealed interface Reading {
     data class Bad(val result: GradeResult) : Reading
 }
 
+/** A solution-set answer read by [StudentInput.readSet]; [nodes] are the parsed parts, for forms and detection. */
+internal sealed interface SetAnswer {
+    data class Bad(val result: GradeResult) : SetAnswer
+    data class Ok(val set: RealSet, val nodes: List<Node>, val warnings: List<ParseWarning>) : SetAnswer
+    data class Ambiguous(val read: SetRead.Ambiguous, val nodes: List<Node>, val warnings: List<ParseWarning>) : SetAnswer
+    data class NotSet(val nodes: List<Node>, val warnings: List<ParseWarning>) : SetAnswer
+}
+
 internal object StudentInput {
-    private val OR = Regex("\\s+(or|OR|أو)\\s+")
-    private val AND = Regex("\\s+(and|AND|و)\\s+")
+
+    /** «و» / and between parts of an answer (also glued to the next Latin symbol: `x > 1 وx ≤ 3`). */
+    private val AND_WORD = Regex("\\s+(?:and|AND)\\s+|\\s+و\\s*(?![\\u0621-\\u064A])")
+    private val OR_WORD = Regex("\\s+(?:or|OR|أو)\\s+")
 
     /** Words students type between answers: `x = 1 or x = 2` / `x = 1 أو x = 2` → `x = 1 ; x = 2`. */
-    fun normalise(text: String): String = text.replace(OR, " ; ").replace(AND, " , ").trim()
+    fun normalise(text: String): String = text.replace('∆', 'Δ').replace(OR_WORD, " ; ").replace(AND_WORD, " , ").trim()
 
     fun unreadable(e: ParseError): GradeResult =
         GradeResult(GradeVerdict.UNREADABLE, Message(e.code.key, e.args + ("pos" to (e.start + 1).toString())), parseError = e)
@@ -57,32 +67,70 @@ internal object StudentInput {
     }
 
     /**
-     * A one-variable answer as a set: everything [Statements.realSet] reads, plus lists of answers
-     * (`x = 1; x = 2`, `x = 1, x = 2`) and `S = …`. Null when it is not a set or a value contains a variable.
+     * A one-variable answer as a set: everything [Statements.realSet] reads, lists of answers (`x = 1; x = 2`,
+     * `x = 1, x = 2`), `S = …`, and the notations of [StudentSets] (`ℝ − {1}`, `x ≠ 1`, `3 ≥ x > 1`, …). Null when it
+     * is not a set, a value contains a variable, or a list of conditions is ambiguous.
      */
-    fun set(node: Node, v: String): RealSet? {
-        val b = Forms.setBody(node)
-        val items = when (b) {
-            is TupleNode -> if (b.parenthesised) return null else b.items
-            is SystemNode -> b.items
-            else -> listOf(b)
+    fun set(node: Node, v: String): RealSet? = StudentSets.set(node, v)
+
+    /**
+     * A solution-set answer as typed (rules SET-NOTATION and CONNECTIVES): set notation is read first
+     * ([Notation.sets]); «أو» / or joins alternatives (union); «و» / and joins conditions (intersection: `x > 1 و x ≤ 3`
+     * is `]1, 3]`) or lists values and sets (`x = 1 و x = 2` is `{1, 2}`).
+     */
+    fun readSet(text: String, v: String): SetAnswer {
+        val t = Notation.sets(text)
+        val plain = readAll(t)
+        plain.filterIsInstance<Reading.Bad>().firstOrNull()?.let { return SetAnswer.Bad(it.result) }
+        val oks = plain.map { it as Reading.Ok }
+        val nodes = oks.map { it.node }
+        val warnings = oks.flatMap { it.warnings }.distinct()
+        if (!AND_WORD.containsMatchIn(t)) {
+            val reads = nodes.map { StudentSets.read(it, v) }
+            reads.filterIsInstance<SetRead.Ambiguous>().firstOrNull()?.let { return SetAnswer.Ambiguous(it, nodes, warnings) }
+            if (reads.all { it is SetRead.Ok }) {
+                return SetAnswer.Ok(reads.map { (it as SetRead.Ok).set }.reduce(SetCompare::union), nodes, warnings)
+            }
+            return SetAnswer.NotSet(nodes, warnings)
         }
-        var out: RealSet = RealSet.Empty
-        for (item in items) {
-            val s = Statements.realSet(Forms.setBody(item), v) ?: return null
-            if (!closed(s)) return null
-            out = if (items.size == 1) s else SetCompare.union(out, s)
+        var total: RealSet = RealSet.Empty
+        val pieceNodes = ArrayList<Node>()
+        for (alternative in t.split(OR_WORD)) {
+            val parts = alternative.split(AND_WORD).filter { it.isNotBlank() }
+            val sets = ArrayList<RealSet>()
+            var conditions = true
+            for (part in parts) {
+                val rs = readAll(part)
+                rs.filterIsInstance<Reading.Bad>().firstOrNull()?.let { return SetAnswer.Bad(it.result) }
+                val ns = rs.map { (it as Reading.Ok).node }
+                pieceNodes += ns
+                conditions = conditions && ns.all(StudentSets::isCondition)
+                val reads = ns.map { StudentSets.read(it, v) }
+                reads.filterIsInstance<SetRead.Ambiguous>().firstOrNull()?.let { return SetAnswer.Ambiguous(it, nodes, warnings) }
+                if (!reads.all { it is SetRead.Ok }) return SetAnswer.NotSet(nodes, warnings)
+                sets += reads.map { (it as SetRead.Ok).set }.reduce(SetCompare::union)
+            }
+            if (sets.isEmpty()) return SetAnswer.NotSet(nodes, warnings)
+            val combined = if (conditions && sets.size > 1) {
+                sets.drop(1).fold(sets[0] as RealSet?) { acc, s -> acc?.let { SetCompare.intersect(it, s) } }
+                    ?: return SetAnswer.NotSet(nodes, warnings)
+            } else {
+                sets.reduce(SetCompare::union)
+            }
+            total = SetCompare.union(total, combined)
         }
-        return out
+        return SetAnswer.Ok(total, pieceNodes, warnings)
     }
 
-    private fun closed(s: RealSet): Boolean = when (s) {
-        RealSet.Empty, RealSet.All -> true
-        is RealSet.Finite -> s.values.all { it.variables().isEmpty() }
-        is RealSet.Union -> s.points.all { it.variables().isEmpty() } &&
-            s.intervals.all { iv ->
-                listOf(iv.low, iv.high).all { b -> b !is com.ahmadmol.enmath.core.math.sets.Bound.Finite || b.value.variables().isEmpty() }
-            }
+    /**
+     * The value of a labelled line (rule LABELLED-VALUE): `Δ = 25`, `A = 2x + 1`, `f(2) = 5`, also as a chain
+     * `Δ = (−5)² − 4·1·6 = 1`, where the value is the last member. [isLabel] decides whether the first member is a
+     * name (or the question copied) and not part of the answer. Null when [node] is not such a line.
+     */
+    fun labelled(node: Node, isLabel: (Node) -> Boolean): Node? {
+        if (node !is RelationNode || node.ops.any { it != RelOp.EQ }) return null
+        if (!isLabel(node.operands[0])) return null
+        return node.operands.last()
     }
 
     /** A relation or a system as a statement, or null. */

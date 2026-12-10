@@ -14,6 +14,7 @@ import com.ahmadmol.enmath.core.math.poly.UPoly
 import com.ahmadmol.enmath.core.math.sets.RealSet
 import com.ahmadmol.enmath.core.math.steps.Statement
 import com.ahmadmol.enmath.core.math.steps.Statements
+import com.ahmadmol.enmath.core.model.StudyStage
 
 /**
  * Identifier of a common error. Content may refer to these codes (`feedback: {"MISC-SIGN": …}`) and may register
@@ -75,7 +76,9 @@ class DetectionContext(
     val variable: String = "x",
     val domain: Map<String, VarRange> = emptyMap(),
     /** True when the question itself accepts an approximation (a tolerance or decimal places). */
-    val approximationAllowed: Boolean = false
+    val approximationAllowed: Boolean = false,
+    /** The student's study stage, when known: hints naming a method outside that stage's curriculum are replaced. */
+    val stage: StudyStage? = null
 ) {
     /** True when the student's expression equals [candidate], and [candidate] is not the right answer. */
     fun studentIs(candidate: Expr): Boolean {
@@ -114,6 +117,12 @@ interface MisconceptionDetector {
 
     /** Message shown to the student; defaults to the id's hint in the `grade` bundle. */
     val hint: Message get() = id.hint()
+
+    /**
+     * The hint for this answer: [hint] unless the detector words it after what it saw (rule STAGE-HINTS: no hint names
+     * a method outside the curriculum of [DetectionContext.stage]).
+     */
+    fun hintFor(ctx: DetectionContext): Message = hint
 
     fun detect(ctx: DetectionContext): Boolean
 }
