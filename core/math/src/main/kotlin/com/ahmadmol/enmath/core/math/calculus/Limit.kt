@@ -96,23 +96,18 @@ object Limit {
             val l = ls.top(e)
             val value = if (r == l) r else LimitValue.DoesNotExist
             val shown = if (r == l) rs.shown(r) else LimitNotation.NO_LIMIT
+            // The limit is not at 2⁺ or 2⁻ but at 2; an infinite one-sided limit makes x = 2 a vertical asymptote.
+            val infinite = listOf(r, l).any { it == LimitValue.PlusInfinity || it == LimitValue.MinusInfinity }
+            val key = when {
+                r == l -> "limit.both_sides_equal"
+                infinite -> "limit.no_limit_asymptote"
+                else -> "limit.no_limit"
+            }
             steps += CalcText.step(
                 "limit.both_sides",
                 e,
                 shown,
-                msg(
-                    if (r ==
-                        l
-                    ) {
-                        "limit.both_sides_equal"
-                    } else {
-                        "limit.no_limit"
-                    },
-                    "f" to e,
-                    "point" to rs.pointText(),
-                    "right" to rs.shown(r),
-                    "left" to ls.shown(l)
-                ),
+                msg(key, "f" to e, "point" to rs.pointBare(), "right" to rs.shown(r), "left" to ls.shown(l)),
                 Transform.Recompute(rs.op(Side.BOTH))
             )
             StepVerifier.guard(Outcome.Solved(value, steps, "limit.one_sided"), domain)
@@ -185,6 +180,13 @@ private class Solver(val v: String, val point: LimitPoint, val side: Side, val s
         LimitPoint.MinusInfinity -> "−∞"
     }
 
+    /** The point without the side (`2`, not `2⁺`): a function is continuous, or has a limit, at 2. */
+    fun pointBare(): String = when (point) {
+        is LimitPoint.At -> ExprPrinter.unicode(point.value)
+        LimitPoint.PlusInfinity -> "+∞"
+        LimitPoint.MinusInfinity -> "−∞"
+    }
+
     fun shown(value: LimitValue): Expr = when (value) {
         is LimitValue.Finite -> value.value
         LimitValue.PlusInfinity -> LimitNotation.PLUS_INFINITY
@@ -208,8 +210,8 @@ private class Solver(val v: String, val point: LimitPoint, val side: Side, val s
 
     fun top(e: Expr): LimitValue {
         val r = lim(e, show = true)
-        val last = steps.lastOrNull()
-        if (last == null || (last.before as? com.ahmadmol.enmath.core.math.steps.Statement.Expression)?.expr != e) {
+        val last = (steps.lastOrNull()?.before as? com.ahmadmol.enmath.core.math.steps.Statement.Expression)?.expr
+        if (last == null || ExprPrinter0.differs(last, e)) {
             claim("result", e, r, msg("limit.result", "f" to e, "point" to pointText(), "value" to shown(r)))
         }
         return when (r) {
@@ -224,7 +226,10 @@ private class Solver(val v: String, val point: LimitPoint, val side: Side, val s
 
     private fun claim(rule: String, e: Expr, value: LV, explanation: Message, signed: Boolean = false) {
         if (steps.size > MAX_STEPS) throw CalcUnsupported("too_long")
-        steps += CalcText.step("limit.$rule", e, shown(value, signed), explanation, Transform.Recompute(op()))
+        val step = CalcText.step("limit.$rule", e, shown(value, signed), explanation, Transform.Recompute(op()))
+        // A limit already stated on this side (√(x² + 1) → +∞ before and after the conjugate) is not repeated.
+        if (steps.any { it.before == step.before && it.after == step.after && it.transform == step.transform }) return
+        steps += step
     }
 
     private fun claimSame(rule: String, e: Expr, g: Expr, explanation: Message) {
@@ -295,7 +300,7 @@ private class Solver(val v: String, val point: LimitPoint, val side: Side, val s
         try {
             if (!e.contains(v)) return LV.Fin(Simplifier.simplify(e))
             continuity(e)?.let { value ->
-                if (show) claim("substitution", e, value, m("substitution", "f" to e, "value" to shown(value, signed)), signed)
+                if (show) claim("substitution", e, value, substitution(e, value, signed), signed)
                 return value
             }
             val r = when (e) {
@@ -310,6 +315,16 @@ private class Solver(val v: String, val point: LimitPoint, val side: Side, val s
         } finally {
             depth--
         }
+    }
+
+    /**
+     * A denominator that tends to 0 is described by its sign near the point («عندما x → 2⁺ يكون x − 2 > 0»), not
+     * as continuity at 2⁺; otherwise the function is continuous at the point (without the side) and we substitute.
+     */
+    private fun substitution(e: Expr, value: LV.Fin, signed: Boolean): Message = when {
+        signed && value.isZero && value.sign > 0 -> m("zero_positive", "f" to e)
+        signed && value.isZero && value.sign < 0 -> m("zero_negative", "f" to e)
+        else -> msg("limit.substitution", "point" to pointBare(), "f" to e, "value" to value.value)
     }
 
     private fun isAtom(e: Expr): Boolean {
@@ -481,10 +496,9 @@ private class Solver(val v: String, val point: LimitPoint, val side: Side, val s
                             e,
                             r,
                             m(
-                                "over_zero",
+                                if (ld.sign > 0) "over_zero_positive" else "over_zero_negative",
                                 "f" to e,
                                 "num" to shown(ln),
-                                "den" to shown(ld, true),
                                 "value" to shown(r)
                             )
                         )
@@ -509,8 +523,8 @@ private class Solver(val v: String, val point: LimitPoint, val side: Side, val s
         if (isRational(e)) {
             if (!atInfinity && form == "0/0") {
                 cancelAt(e)?.let { (factored, g) ->
-                    rewrite("factor", e, factored, m("factor", "g" to factored, "form" to form, "root" to rootFactor()))
-                    rewrite("cancel", factored, g, m("cancel", "g" to g, "root" to rootFactor()))
+                    rewrite("factor", e, factored, m("factor", "g" to factored, "form" to form, "a" to a!!, "root" to rootFactor()))
+                    rewrite("cancel", factored, g, m("cancel", "point" to pointBare(), "g" to g, "root" to rootFactor()))
                     return conclude(e, g, show)
                 }
             }
@@ -536,7 +550,7 @@ private class Solver(val v: String, val point: LimitPoint, val side: Side, val s
                 rewrite("conjugate", e, g, m("conjugate", "g" to g, "form" to form))
                 if (!atInfinity) {
                     cancelAt(g)?.let { (_, h) ->
-                        rewrite("cancel", g, h, m("cancel", "g" to h, "root" to rootFactor()))
+                        rewrite("cancel", g, h, m("cancel", "point" to pointBare(), "g" to h, "root" to rootFactor()))
                         return conclude(e, h, show)
                     }
                 }
@@ -544,14 +558,9 @@ private class Solver(val v: String, val point: LimitPoint, val side: Side, val s
             }
         }
         // 3. Famous limits at a point where u → 0.
-        famous(e, n, d)?.let {
-            return it.also { value -> if (show) claim("result", e, value, m("result", "f" to e, "value" to shown(value))) }
-        }
+        famous(e, n, d, show)?.let { return it }
         // 4. Growth comparisons and dominant terms at ±∞ or 0⁺.
-        growth(e)?.let { value ->
-            claim("growth", e, value, m(growthKey(e), "f" to e, "value" to shown(value)))
-            return value
-        }
+        growthSteps(e, form, show)?.let { return it }
         if (atInfinity || isRightOfZero()) {
             radicals(e)?.let { g ->
                 rewrite("radicals", e, g, m("radicals", "g" to g))
@@ -577,7 +586,11 @@ private class Solver(val v: String, val point: LimitPoint, val side: Side, val s
         }
         val zero = parts.any { it is LV.Fin && it.isZero }
         val inf = parts.any { it !is LV.Fin }
-        if (zero && inf) return indeterminateProduct(e, show)
+        if (zero && inf) {
+            // The form as the factors are written: x·e^(−x) is ∞ × 0, x·ln(x) at 0⁺ is 0 × ∞.
+            val form = parts.mapNotNull { if (it is LV.Fin) (if (it.isZero) "0" else null) else "∞" }.joinToString(" × ")
+            return indeterminateProduct(e, form, show)
+        }
         val value: LV = if (inf) {
             infinity(parts.fold(1) { s, p -> s * signOf(p) })
         } else {
@@ -587,17 +600,14 @@ private class Solver(val v: String, val point: LimitPoint, val side: Side, val s
         return value
     }
 
-    private fun indeterminateProduct(e: Expr.Mul, show: Boolean): LV {
-        growth(e)?.let { value ->
-            claim("growth", e, value, m(growthKey(e), "f" to e, "value" to shown(value)))
-            return value
-        }
+    private fun indeterminateProduct(e: Expr.Mul, form: String, show: Boolean): LV {
+        growthSteps(e, form, show)?.let { return it }
         // A radical difference times something: conjugate of that factor.
         for (f in e.factors) {
             if (f !is Expr.Add) continue
             val g = conjugate(f) ?: continue
             val h = Shown.mul(e.factors.map { if (it === f) g else it })
-            rewrite("conjugate", e, h, m("conjugate", "g" to h, "form" to "0 × ∞"))
+            rewrite("conjugate", e, h, m("conjugate", "g" to h, "form" to form))
             return conclude(e, h, show)
         }
         if (atInfinity || isRightOfZero()) {
@@ -613,8 +623,8 @@ private class Solver(val v: String, val point: LimitPoint, val side: Side, val s
             val inv = Simplifier.pow(rest, Expr.MINUS_ONE)
             if (inv is Expr.Pow || inv is Expr.Mul) {
                 val g = Shown.div(zeroFactor, inv)
-                rewrite("as_quotient", e, g, m("as_quotient", "g" to g))
-                famous(g, zeroFactor, inv)?.let { value ->
+                rewrite("as_quotient", e, g, m("as_quotient", "g" to g, "form" to form))
+                famous(g, zeroFactor, inv, show = true)?.let { value ->
                     if (show) claim("result", e, value, m("result", "f" to e, "value" to shown(value)))
                     return value
                 }
@@ -662,7 +672,9 @@ private class Solver(val v: String, val point: LimitPoint, val side: Side, val s
                 LV.NInf -> if (k.isInteger) (if (k.num.testBit(0)) LV.NInf else LV.PInf) else throw CalcUnsupported("limit_domain")
                 LV.Dne -> throw CalcUnsupported("limit_technique", "oscillation")
             }
-            if (show && !isAtom(e)) claim("power", e, value, m("power", "f" to e, "u" to b, "lu" to shown(lb), "value" to shown(value)))
+            // √u, ∛u are composite functions in the book; (x − 1)² is a power.
+            val key = if (k.isInteger) "power" else "root"
+            if (show && !isAtom(e)) claim("power", e, value, m(key, "f" to e, "u" to b, "lu" to shown(lb), "value" to shown(value)))
             return value
         }
         if (b == Expr.E) {
@@ -673,7 +685,14 @@ private class Solver(val v: String, val point: LimitPoint, val side: Side, val s
                 LV.NInf -> LV.Fin(Expr.ZERO, 1)
                 LV.Dne -> throw CalcUnsupported("limit_technique", "oscillation")
             }
-            if (show) claim("exp", e, value, m("exp", "f" to e, "u" to ex, "lu" to shown(lu), "value" to shown(value)))
+            if (show) {
+                val explanation = if (ex == x) {
+                    m("reference", "f" to e, "value" to shown(value))
+                } else {
+                    m("exp", "f" to e, "u" to ex, "lu" to shown(lu), "value" to shown(value))
+                }
+                claim("exp", e, value, explanation)
+            }
             return value
         }
         if (!b.contains(v)) {
@@ -738,7 +757,15 @@ private class Solver(val v: String, val point: LimitPoint, val side: Side, val s
             }
             else -> throw CalcUnsupported("limit_technique", e.fn.id)
         }
-        if (show) claim("composite", e, value, m("composite", "f" to e, "u" to u, "lu" to shown(lu, true), "value" to shown(value)))
+        if (show) {
+            // ln x at +∞ or 0⁺ is a reference limit of the book, not a composite function with u = x.
+            val explanation = when {
+                u == x && e.fn == Func.LN && lu is LV.Fin -> m("reference_ln_zero", "f" to e, "value" to shown(value))
+                u == x -> m("reference", "f" to e, "value" to shown(value))
+                else -> m("composite", "f" to e, "u" to u, "lu" to shown(lu, true), "value" to shown(value))
+            }
+            claim("composite", e, value, explanation)
+        }
         return value
     }
 
@@ -839,7 +866,7 @@ private class Solver(val v: String, val point: LimitPoint, val side: Side, val s
      * 0/0 with a factor F(u), u → 0, from the table: e = (F(u)/u^k)·(u^k·rest). The first factor is the famous limit,
      * the second is computed by the limit rules.
      */
-    private fun famous(e: Expr, n: Expr, d: Expr): LV? {
+    private fun famous(e: Expr, n: Expr, d: Expr, show: Boolean): LV? {
         if (atInfinity && !isFamousArgumentAtInfinity(e)) return null
         for (inNumerator in listOf(true, false)) {
             val host = if (inNumerator) n else d
@@ -854,16 +881,39 @@ private class Solver(val v: String, val point: LimitPoint, val side: Side, val s
                 val core = if (inNumerator) Shown.div(f, uk) else Shown.div(uk, f)
                 val shownOther = if (inNumerator) Shown.div(Shown.mul(uk, restOfHost), d) else Shown.div(n, Shown.mul(uk, restOfHost))
                 val other = Simplifier.simplify(shownOther)
-                val g = Shown.mul(core, shownOther)
-                rewrite("famous_rewrite", e, g, m("famous_rewrite", "g" to g, "u" to u))
+                // sin(3x)/x = 3 × sin(3x)/(3x): the famous quotient is kept whole as one factor. When the function is
+                // already the famous quotient ((e^x − 1)/x), there is nothing to rewrite.
+                if (other != Expr.ONE) {
+                    val parts = when {
+                        !other.contains(v) -> listOf(other, core)
+                        other is Expr.Pow && (other.exp as? Expr.Num)?.value?.signum == -1 -> listOf(
+                            core,
+                            Expr.Mul(listOf(Expr.ONE, other))
+                        )
+                        else -> listOf(core, other)
+                    }
+                    val g = Expr.Mul(parts)
+                    val text = parts.joinToString(" × ") { ExprPrinter.unicode(it) }
+                    rewrite("famous_rewrite", e, g, m("famous_rewrite", "g" to text, "u" to u))
+                }
                 val coreValue = LV.Fin(Expr.Num(if (inNumerator) kind.value else kind.value.reciprocal()))
                 claim(kind.key, core, coreValue, m(kind.key, "f" to core, "u" to u, "value" to coreValue.value))
                 val ov = lim(other, show = true)
-                return when (ov) {
+                val value = when (ov) {
                     is LV.Fin -> fin(Simplifier.mul(coreValue.value, ov.value), e)
                     LV.Dne -> throw CalcUnsupported("limit_technique", "oscillation")
                     else -> infinity(signOf(ov) * signOf(coreValue))
                 }
+                if (show && ExprPrinter0.differs(core, e)) {
+                    // «إذن نهاية sin(3x)/x هي 3 × 1 = 3»: the product of the two limits is written out.
+                    val explanation = if (ov is LV.Fin && !ov.isZero && ov.value != Expr.ONE && value is LV.Fin) {
+                        m("result_product", "f" to e, "a" to ov.value, "b" to coreValue.value, "value" to shown(value))
+                    } else {
+                        m("result", "f" to e, "value" to shown(value))
+                    }
+                    claim("result", e, value, explanation)
+                }
+                return value
             }
         }
         return null
@@ -960,12 +1010,68 @@ private class Solver(val v: String, val point: LimitPoint, val side: Side, val s
         return if (tendsToInfinity) infinity(sign) else LV.Fin(Expr.ZERO, sign)
     }
 
-    private fun growthKey(e: Expr): String {
+    /**
+     * A growth comparison as the book writes it: the indeterminate form is named, a product x^p·e^(−rx) is first
+     * written as the quotient x^p/e^(rx), and the reference limit is cited («نعلم أن eˣ/x → +∞ عندما x → +∞»).
+     */
+    private fun growthSteps(e: Expr, form: String, show: Boolean): LV? {
+        val value = growth(e) ?: return null
         val g = growthOf(e)!!
-        return when {
-            g.r.signum != 0 && g.p.signum != 0 -> "growth_exp"
-            g.q != 0 && g.p.signum != 0 -> "growth_ln"
-            else -> "growth"
+        var target = e
+        var targetForm = form
+        if (point == LimitPoint.PlusInfinity && g.r.signum < 0 && g.p.signum > 0 && g.q == 0) {
+            // c·x^p·e^(−r·x) = c·x^p / e^(r·x)
+            val top = Shown.mul(g.coef, Simplifier.pow(x, Expr.Num(g.p)))
+            val q = Shown.mul(top, Expr.Pow(Simplifier.pow(Expr.E, Simplifier.mul(Expr.Num(-g.r), x)), Expr.MINUS_ONE))
+            rewrite("as_quotient", e, q, m("as_quotient", "g" to q, "form" to form))
+            target = q
+            targetForm = "∞/∞"
+        }
+        val ref = reference(g)
+        val explanation = when {
+            ref == null -> m("growth", "f" to target, "form" to targetForm, "value" to shown(value))
+            !ExprPrinter0.differs(ref.first, target) ->
+                m("growth_is_reference", "f" to target, "form" to targetForm, "value" to shown(value))
+            else -> m(
+                "growth_reference",
+                "f" to target,
+                "form" to targetForm,
+                "ref" to ref.first,
+                "refValue" to shown(ref.second),
+                "value" to shown(value)
+            )
+        }
+        claim("growth", target, value, explanation)
+        if (show && target !== e) claim("result", e, value, m("result", "f" to e, "value" to shown(value)))
+        return value
+    }
+
+    /**
+     * The reference limit of the book behind a growth comparison, with its value: eˣ/xⁿ → +∞ and (ln x)/xⁿ → 0 at
+     * +∞, xⁿeˣ → 0 at −∞, xⁿ·ln x → 0 at 0⁺ (written with the exponents of the function). Null for other shapes.
+     */
+    private fun reference(g: Growth): Pair<Expr, LV>? {
+        fun xp(p: Rational) = Simplifier.pow(x, Expr.Num(p))
+        fun ex(r: Rational) = Simplifier.pow(Expr.E, Simplifier.mul(Expr.Num(r), x))
+        return when (point) {
+            LimitPoint.PlusInfinity -> when {
+                g.q == 0 && g.r.signum != 0 && g.p.signum == -g.r.signum ->
+                    Shown.mul(ex(g.r.abs()), Expr.Pow(xp(g.p.abs()), Expr.MINUS_ONE)) to LV.PInf
+                g.q == 1 && g.r.signum == 0 && g.p.signum < 0 ->
+                    Shown.mul(Expr.Fn(com.ahmadmol.enmath.core.math.ast.Func.LN, listOf(x)), Expr.Pow(xp(-g.p), Expr.MINUS_ONE)) to
+                        LV.Fin(Expr.ZERO)
+                else -> null
+            }
+            LimitPoint.MinusInfinity -> if (g.q == 0 && g.r.signum > 0 && g.p.signum > 0 && g.p.isInteger) {
+                Shown.mul(xp(g.p), ex(g.r)) to LV.Fin(Expr.ZERO)
+            } else {
+                null
+            }
+            is LimitPoint.At -> if (g.q == 1 && g.r.signum == 0 && g.p.signum > 0) {
+                Shown.mul(xp(g.p), Expr.Fn(com.ahmadmol.enmath.core.math.ast.Func.LN, listOf(x))) to LV.Fin(Expr.ZERO)
+            } else {
+                null
+            }
         }
     }
 
