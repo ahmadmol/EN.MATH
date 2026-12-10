@@ -87,7 +87,8 @@
       function draw(plane) {
         const near = rings.map(([rx, ry]) => Math.abs(f(rx) - ry) < .3);
         svg.innerHTML = `<g stroke="var(--line)">${[-4, -3, -2, -1, 1, 2, 3, 4].map((k) => `<path d="M${X(k)} 4V236"/>`).join('')}${[-4, -3, -2, -1, 1, 2, 3, 4].map((k) => `<path d="M4 ${Y(k)}H316"/>`).join('')}</g><path d="M4 ${Y(0)}H316M${X(0)} 4V236" stroke="var(--ink-2)"/>
-          ${rings.map(([rx, ry], i) => `<ellipse cx="${X(rx)}" cy="${Y(ry)}" rx="9" ry="16" fill="none" stroke="${hits.has(i) ? 'var(--ok)' : near[i] ? 'var(--star-c,#E8A100)' : 'var(--red)'}" stroke-width="5"/>`).join('')}
+          ${rings.map(([rx, ry], i) => { const h = hits.has(i); /* state by shape, not colour alone (WCAG 1.4.1): target dashed, near solid, hit filled with a tick */
+            return `<ellipse cx="${X(rx)}" cy="${Y(ry)}" rx="9" ry="16" fill="${h ? 'var(--ok-bg)' : 'none'}" stroke="${h ? 'var(--ok)' : near[i] ? 'var(--star-c,#E8A100)' : 'var(--ink-2)'}" stroke-width="5" ${!h && !near[i] ? 'stroke-dasharray="5 4"' : ''}/>${h ? `<path d="M${X(rx) - 5} ${Y(ry)}l4 4 7-8" fill="none" stroke="var(--ok)" stroke-width="3" stroke-linecap="round"/>` : ''}`; }).join('')}
           <path d="${path()}" fill="none" stroke="var(--pri)" stroke-width="3" stroke-dasharray="${plane ? '0' : '6 6'}" stroke-linecap="round"/>
           ${plane ? `<g transform="translate(${X(plane)} ${Y(f(plane))})"><path d="M-12 0 L10 -5 L14 0 L10 5Z M-4 -2 L-8 -12 L0 -2Z" fill="var(--ink)"/></g>` : ''}`;
         const A = P.a === 1 ? '' : P.a === -1 ? '−' : String(P.a).replace('-', '−'), u = P.h === 0 ? v('x') : `(${v('x')} ${P.h < 0 ? '+' : '−'} ${Math.abs(P.h)})`, sq = P.h === 0 ? `${v('x')}<sup>${bac ? 3 : 2}</sup>` : `${u}<sup>${bac ? 3 : 2}</sup>`;

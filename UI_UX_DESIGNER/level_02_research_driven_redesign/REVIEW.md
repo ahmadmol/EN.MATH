@@ -74,3 +74,35 @@ These are the first tasks of the full-flow round, in the direction the owner pic
 - Test lengths are shortened in the prototype (8 items), and the 24-hour test-out limit is shown as text only.
 - The shop "Buy" button is not wired.
 - Round-2 screens were rendered in direction B only, apart from the A/B/C comparison set. The self-test opens all 50 screens in A, but that is not a visual check.
+
+# Round 3 (2026-12-10): owner decisions D-023, D-017, D-019, then independent reviews
+
+Reports kept as evidence: `REVIEW_R3_round1.md` (74/100, 9 majors), `REVIEW_R3_round2.md` (76/100, 7 majors). The 90/100 target was not reached. On 2026-12-10 the owner stopped the review-and-fix loop: no third review round was run, so there is no independent score for the code after the round-2 fixes.
+
+## Round-2 findings fixed after review 2 (not independently re-reviewed)
+- Test-out: leaving and coming back resumes the same attempt with its answers; it no longer starts a new one.
+- Mock exam: coming back shows "Continue (time left)" with the same clock and answers; restarting needs an explicit confirmation. A clearly labelled untimed practice mode exists (WCAG 2.2.1).
+- Escape in a dialog closes only the dialog (sheets are removed even when their close animation is cancelled).
+- Focus moves to the new screen's title on navigation, and Back restores it (with one gap, below).
+- FIX station count = open mistakes; the fix round covers all of them; FIX only at 5 or more.
+- Marking: any factored form equal to f′ gets 2/2; ticking a false reason costs the continuity mark; the f′(2) "2" diagnosis is correct (12 − 10); Ex5b diagnosis direction is correct (3 × 2 over 5 × 4 = 3/10).
+- Options in the mock exam and the G9 challenge carry justifications, so the longest option no longer gives the answer away.
+- Bac order step accepts every valid order (derivative and sign before the limits).
+- Smaller fixes: energy screen offers content for the student's stage; notebook Arabic day grammar; exam report uses the app's date; "soon" toast reworded; G4 rings show state by shape, not colour alone; today rosette labelled; mock option borders; DESIGN_SYSTEM_DRAFT and DECISION_SHEET wording.
+
+## Check results at the commit (actual runs)
+- In-app self-test: 64/64. Maths: `math_round2.py` 166/166, `math_games.py` 199/199. Contrast: 224/224.
+- Accessibility audit (default, 9 rules): 8/9. One focus hit, listed below. The full 16-setting audit was not re-run after the last fixes.
+- Renders: `screens/round3/` (39 shots, `MANIFEST.csv`). Physical-device checks stay pending until the owner authorises them.
+
+## Remaining critical blockers
+None known in mathematical correctness, data integrity, crashes or core flows. This is our own assessment; no independent review confirmed it.
+
+## Deferred backlog (by priority)
+1. Back from the lesson does not return focus to the home "Next" button (a11y audit, focus rule).
+2. Re-run the full accessibility audit (`checks/a11y.sh full=1`) after the round-3 fixes.
+3. Audit blind spots: text drawn inside SVG, non-text contrast (WCAG 1.4.11), screen-reader wording, directions A and C.
+4. Device-only checks: performance, memory, APK size and offline behaviour (D-017 Rive PoC); touch targets and readability on a real phone.
+5. Usability tests with 3–5 students per stage (D-019): plan only; needs parental consent; no results exist.
+6. Teacher review of all mathematical content: none has taken place.
+7. Polish left from review 2: wording and visual nits listed in `REVIEW_R3_round2.md` that are not in the list above.

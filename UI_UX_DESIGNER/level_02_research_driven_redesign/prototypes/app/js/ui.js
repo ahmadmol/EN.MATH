@@ -58,11 +58,11 @@
     const back = document.activeElement; const others = [...vp.children].filter((c) => c !== wrap && !c.inert); others.forEach((c) => { c.inert = true; });
     const focusables = () => [...sh.querySelectorAll('button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')];
     setTimeout(() => { (focusables()[0] || sh).focus({ preventScroll: true }); }, 0);
-    wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); return; } if (e.key !== 'Tab') return; const f = focusables(); if (!f.length) return; const a = f[0], z = f[f.length - 1];
+    wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; } if (e.key !== 'Tab') return; const f = focusables(); if (!f.length) return; const a = f[0], z = f[f.length - 1];
       if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } });
     EM.anim(sh, [{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], { duration: 380 });
     EM.anim(sc, [{ opacity: 0 }, { opacity: 1 }], { duration: 240 });
-    let shut = false; const close = () => { if (shut) return; shut = true; others.forEach((c) => { c.inert = false; }); if (back && back.isConnected) back.focus({ preventScroll: true }); EM.anim(sh, [{ transform: 'translateY(0)' }, { transform: 'translateY(100%)' }], { duration: 260 }).finished.then(() => wrap.remove());
+    let shut = false; const close = () => { if (shut) return; shut = true; others.forEach((c) => { c.inert = false; }); if (back && back.isConnected) back.focus({ preventScroll: true }); const gone = () => wrap.isConnected && wrap.remove(); EM.anim(sh, [{ transform: 'translateY(0)' }, { transform: 'translateY(100%)' }], { duration: 260 }).finished.then(gone, gone); setTimeout(gone, 450); /* removed even if the animation is cancelled */
       EM.anim(sc, [{ opacity: 1 }, { opacity: 0 }], { duration: 260 }); o.onClose && o.onClose(); };
     sc.addEventListener('click', close); wrap.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', close));
     return close;
@@ -77,7 +77,7 @@
       let p = {}; try { p = b.dataset.params ? JSON.parse(b.dataset.params) : {}; } catch (_) {} EM.go(b.dataset.go, p, b.dataset.how || 'push'); }));
     root.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => { EM.feedback('tap'); EM.back(); }));
     /* screens designed for the next round answer honestly instead of doing nothing */
-    root.querySelectorAll('[data-soon]').forEach((b) => b.addEventListener('click', () => { EM.feedback('tap'); toast(EM.t('هذه الشاشة في الجولة التالية، بعد اختيار الاتجاه.', 'This screen comes in the next round, after the direction is chosen.')); }));
+    root.querySelectorAll('[data-soon]').forEach((b) => b.addEventListener('click', () => { EM.feedback('tap'); toast(EM.t('ليست في هذا النموذج: تُصمَّم في D03.', 'Not in this prototype: designed in D03.')); }));
     root.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => { const [k, v] = b.dataset.set.split(':'); EM.set(k, v); }));
   }
   EM.ui = { icon, btn, top, nav, chip, ring, sheet, toast, bind };

@@ -91,7 +91,7 @@
         hints: [() => `${t('عوّض', 'Substitute')} ${M.m(`${v('x')} = 1`)}`, () => M.m('1<sup>3</sup> − 3 × 1')] },
       { phase: 4, type: 'order', q: () => t('رتّب خطوات دراسة تابع', 'Order the steps of a function study'),
         items: () => [t('مجموعة التعريف', 'Domain'), t('النهايات عند الأطراف', 'Limits at the ends'), t('حساب المشتق', 'Compute the derivative'), t('إشارة المشتق', 'Sign of the derivative'), t('جدول التغيرات', 'Table of variations')],
-        answer: () => t('التعريف ← النهايات ← المشتق ← إشارته ← الجدول', 'Domain → limits → derivative → its sign → table'), why: () => t('كل خطوة تحتاج ما قبلها: لا إشارة بلا مشتق، ولا جدول بلا إشارة.', 'Each step needs the one before: no sign without a derivative, no table without the sign.') },
+        answer: () => t('التعريف ← النهايات ← المشتق ← إشارته ← الجدول (ويصح حساب المشتق وإشارته قبل النهايات)', 'Domain → limits → derivative → its sign → table (the derivative and its sign may also come before the limits)'), why: () => t('كل خطوة تحتاج ما قبلها: لا إشارة بلا مشتق، ولا جدول بلا إشارة.', 'Each step needs the one before: no sign without a derivative, no table without the sign.') },
     ] },
   };
   /* §6.4 ladder for every graded step: nudge, strategy, worked step; the fourth rung (full solution) is built from answer + why.
@@ -213,8 +213,9 @@
               const mv = (ev) => { const others = [...ol.children].filter((o) => o !== li); const y = ev.clientY; const after = others.find((o) => { const r = o.getBoundingClientRect(); return y < r.top + r.height / 2; }); after ? ol.insertBefore(li, after) : ol.appendChild(li); };
               const up = () => { li.classList.remove('drag'); li.removeEventListener('pointermove', mv); li.removeEventListener('pointerup', up); EM.feedback('tap'); };
               li.addEventListener('pointermove', mv); li.addEventListener('pointerup', up); }); });
-          return { get: () => [...ol.children].map((li) => Number(li.dataset.k)), check: (a) => { const wrongAt = a.findIndex((k, i) => k !== i);
-            return wrongAt < 0 ? { ok: true } : { ok: false, fb: t(`الخطوة ${wrongAt + 1} ليست في مكانها. قبل أن ندرس الإشارة نحتاج المشتق، وقبل كل شيء مجموعة التعريف.`, `Step ${wrongAt + 1} is out of place. Before the sign we need the derivative, and first of all the domain.`) }; } }; },
+          return { get: () => [...ol.children].map((li) => Number(li.dataset.k)), check: (a) => { /* any valid study order: the domain first, derivative → sign → table, and the limits before the table (they fill its ends) */
+            const at = (k) => a.indexOf(k), valid = at(0) === 0 && at(2) < at(3) && at(3) < at(4) && at(1) < at(4); const wrongAt = valid ? -1 : Math.max(0, a.findIndex((k, i) => k !== i));
+            return valid ? { ok: true } : { ok: false, fb: t(`الخطوة ${wrongAt + 1} ليست في مكانها. قبل أن ندرس الإشارة نحتاج المشتق، وقبل كل شيء مجموعة التعريف.`, `Step ${wrongAt + 1} is out of place. Before the sign we need the derivative, and first of all the domain.`) }; } }; },
         graph: () => { const svg = stepEl.querySelector('.gsvg'), read = stepEl.querySelector('.gread'); const f = (x) => x * x * x - 3 * x, df = (x) => 3 * x * x - 3;
           const X = (x) => 160 + x * 62, Y = (y) => 115 - y * 34; let px = -1.8; const found = new Set();
           let curve = ''; for (let x = -2.3; x <= 2.3001; x += .05) curve += (curve ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(f(x)).toFixed(1);

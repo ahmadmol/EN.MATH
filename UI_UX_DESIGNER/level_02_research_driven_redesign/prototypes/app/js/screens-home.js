@@ -95,7 +95,9 @@
     const week = `<div class="week">${['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'].map((d, k) => `<span class="wd ${s.week[k] ? 'on' : ''} ${k === 5 ? 'today' : ''}"><i></i><small>${t(d, 'SSMTWTF'[k])}</small></span>`).join('')}</div>`;
     if (dir === 'A') return `<div class="card taped today" data-go="today" role="button"><div class="row"><b class="h2 grow">${t('صفحة اليوم', 'Today’s page')}</b><span class="cap muted">${t('الخميس', 'Thu')}</span></div>
       <ul class="todo">${missions.map(([a, e, d]) => `<li class="${d ? 'done' : ''}"><span class="box">${d ? icon('check', 16) : ''}</span>${t(a, e)}</li>`).join('')}</ul>${week}</div>`;
-    if (dir === 'B') return `<div class="card framed today-B" data-go="today" role="button"><div class="row" style="gap:14px">${rosette(5, 12, 74)}<div class="grow"><b class="h2">${t('مهام اليوم', 'Today')}</b>
+    if (dir === 'B') return `<div class="card framed today-B" data-go="today" role="button"><div class="row" style="gap:14px">${(() => { const all = D.path[EM.state.stage].sections.flatMap((x) => x.stations), dn = all.filter((x) => ['COMPLETED', 'MASTERED'].includes(x.state)).length;
+      /* the rosette means something: one petal per station of the unit, filled when the station is done */
+      return `<span class="col" style="align-items:center;gap:2px" role="img" aria-label="${t(`${dn} من ${all.length} محطات الوحدة مكتملة`, `${dn} of ${all.length} unit stations done`)}">${rosette(all.length > 12 ? Math.round(dn * 12 / all.length) : dn, Math.min(all.length, 12), 74)}<small class="cap muted num">${dn}/${all.length}</small></span>`; })()}<div class="grow"><b class="h2">${t('مهام اليوم', 'Today')}</b>
       <div class="cap muted">${missions.map(([a, e, d]) => `<span class="mi ${d ? 'done' : ''}">${d ? '✦' : '◇'} ${t(a, e)}</span>`).join('')}</div></div></div>${week}</div>`;
     return '';
   }
@@ -112,7 +114,7 @@
   function nextCardC() {
     const st = D.path[EM.state.stage].sections.flatMap((s) => s.stations).find((s) => s.state === 'CURRENT');
     return `<div class="card next-C" role="region" aria-label="${t('خطوتك التالية', 'Your next step')}"><div class="row"><div class="grow"><small class="cap muted">${t('خطوتك التالية', 'Your next step')}</small><b class="h2" style="display:block">${t(st.ar, st.en)}</b><span class="cap muted">${st.minutes} ${t('دقائق', 'min')}</span></div>
-      ${btn(t('ابدأ', 'Start'), { attrs: `data-go="${st.kind === 'GAME' ? (EM.state.stage === 'bac' ? 'game-chase' : 'game-balance') : 'lesson'}"` })}</div></div>`;
+      ${(() => { const tg = EM.ui.stationTarget ? EM.ui.stationTarget(st) : { go: 'lesson' }; return btn(t('ابدأ', 'Start'), { attrs: `data-go="${tg.go}" data-params='${JSON.stringify(tg.params || {})}'` }); })()}</div></div>`;
   }
 
   /* ---------- Bac: the other two views ---------- */

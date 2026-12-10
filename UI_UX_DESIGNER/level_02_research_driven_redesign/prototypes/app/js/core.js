@@ -61,8 +61,15 @@
      the next screen gets the student's own stage back, so nothing leaks (review r3 M4) */
   let forced = null;
   function forceStage(st) { if (state.stage === st) return; if (!forced) forced = { from: state.stage, to: st }; else forced.to = st; state.stage = st; applyBody(); }
-  function draw(id, params, how) {
+  /* focus on navigation (WCAG 2.4.3): a new screen focuses its title; going back returns focus to the control that opened
+     the screen; an in-place redraw ("none") keeps focus on the same control. The leaving screen is inert at once. */
+  const FOC = 'button:not([disabled]), a[href], input:not([disabled]), select, textarea, summary, [tabindex]:not([tabindex="-1"])';
+  const focIndex = (scr) => { const a = document.activeElement; if (!scr || !a || !scr.contains(a)) return -1; return [...scr.querySelectorAll(FOC)].indexOf(a); };
+  function draw(id, params, how, restore) {
     const def = screens[id]; if (!def) { console.warn('no screen', id); return; }
+    const vp0 = document.getElementById('viewport'), old0 = vp0 && vp0.querySelector('.scr:not(.leaving)');
+    const act = document.activeElement, managed = !act || act === document.body || (vp0 && vp0.contains(act));
+    const keepIdx = how === 'none' && old0 && old0.dataset.screen === id ? focIndex(old0) : -1;
     if (forced) { if (state.stage === forced.to) { state.stage = forced.from; applyBody(); } forced = null; }
     const vp = document.getElementById('viewport');
     const old = vp.querySelector('.scr:not(.leaving)');
@@ -72,6 +79,12 @@
     vp.appendChild(el);
     if (cleanup) { try { cleanup(); } catch (e) { console.error(e); } cleanup = null; }
     if (def.mount) { const c = def.mount(el, params || {}); if (typeof c === 'function') cleanup = c; }
+    if (old) old.inert = true;
+    document.title = `${def.title || id} · EN.MATH D02`;
+    if (managed && !el.querySelector('.sheet-wrap')) { const f = [...el.querySelectorAll(FOC)];
+      const target = keepIdx >= 0 && f[keepIdx] ? f[keepIdx] : restore >= 0 && f[restore] ? f[restore] : null;
+      if (target) target.focus({ preventScroll: true });
+      else { const h = el.querySelector('.top h1, .top b, header b, h1, .h1, .d2, .d1'); const ft = h || el; /* no visible heading (the lesson player): the screen itself, named by its title */ if (!h) { el.setAttribute('role', 'region'); el.setAttribute('aria-label', def.title || id); } ft.setAttribute('tabindex', '-1'); ft.classList.add('scr-title'); ft.focus({ preventScroll: true }); } }
     const rtl = vp.dir === 'rtl', dx = rtl ? -1 : 1; // pushing moves toward the reading direction
     const run = (n, kf, o) => anim(n, kf, o);
     if (old) {
@@ -96,9 +109,9 @@
     screen(id, def) { screens[id] = def; },
     screenIds() { return Object.keys(screens); },
     set(k, v) { state[k] = v; save(); applyBody(); emit('settings', { k, v }); const cur = stack[stack.length - 1]; if (cur) draw(cur.id, cur.params, 'none'); },
-    go(id, params, how = 'push') { stack.push({ id, params }); if (stack.length > 40) stack.shift(); draw(id, params, how); },
+    go(id, params, how = 'push') { const cur = stack[stack.length - 1]; if (cur) cur.foc = focIndex(document.querySelector('#viewport .scr:not(.leaving)')); stack.push({ id, params }); if (stack.length > 40) stack.shift(); draw(id, params, how); },
     replace(id, params, how = 'fade') { stack.pop(); stack.push({ id, params }); draw(id, params, how); },
-    back() { if (stack.length < 2) return; stack.pop(); const p = stack[stack.length - 1]; draw(p.id, p.params, 'pop'); },
+    back() { if (stack.length < 2) return; stack.pop(); const p = stack[stack.length - 1]; draw(p.id, p.params, 'pop', p.foc === undefined ? -1 : p.foc); },
     reset(id, params, how = 'fade') { stack.length = 0; EM.go(id, params, how); },
     current() { return stack[stack.length - 1]; },
     feedback(kind) {

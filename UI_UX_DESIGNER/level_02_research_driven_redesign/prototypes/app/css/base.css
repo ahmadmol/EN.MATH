@@ -88,6 +88,8 @@ body.shot #phone { position: fixed; left: 0; top: 0; width: 393px; height: 852px
 #viewport label:has(> input[type="checkbox"], > input[type="radio"]) { min-height: 48px; cursor: pointer; } #viewport input[type="checkbox"], #viewport input[type="radio"] { width: 22px; height: 22px; }
 /* Focus: a visible ring on every control. Chamfered B shapes clip anything drawn outside them, so the ring sits inside. */
 #viewport :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+/* the screen title takes focus on navigation so screen readers land on it; it is not a control (tabindex -1), so no ring */
+#viewport .scr-title:focus, #viewport .scr-title:focus-visible { outline: none; }
 body[data-dir="B"] #viewport :is(.btn, .card, .chip, .iconbtn):focus-visible { outline-offset: -5px; }
 body[data-dir="B"] #viewport .btn.primary:focus-visible, #viewport .chip.on:focus-visible, #viewport .sg.on:focus-visible { outline-color: var(--on-pri); }
 #viewport svg :focus-visible { outline: none; }

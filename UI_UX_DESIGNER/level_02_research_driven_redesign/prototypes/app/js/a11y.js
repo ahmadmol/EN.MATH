@@ -10,7 +10,10 @@
      contrast text ≥ 4.5:1 (≥ 3:1 at ≥ 24 px, or ≥ 18.7 px bold) against the colour actually behind it, opacity and gradients included
      overflow at 100% and 200% text nothing with text leaves the phone sideways, and no text box is cut off
      motion   with reduced motion on, no animation is still running after the screen settles
-     focus    a visible focus style exists for every control
+     focus    a visible focus style exists for every control; navigation moves focus into the new screen and Back returns it
+              to the opener; Escape in a dialog closes only the dialog (counted under keyboard)
+   Known gaps (checked by hand or not at all): contrast of text drawn inside SVG, non-text contrast of shapes (WCAG 1.4.11),
+   screen-reader wording, and directions A and C (only B, the decided direction, is audited).
      rtl      Arabic screens run right-to-left; every maths island is LTR */
 (function () {
   const W = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -115,6 +118,24 @@
     for (const st of ['g9', 'bac']) { EM.clearForced(); EM.state.stage = st; EM.applyBody();
       for (const [id, p] of T.filter(([i, p]) => i !== 'ex' || p.state === 'correct')) { EM.reset(id, p, 'none'); await W(700);
         document.getAnimations().filter((a) => a.playState === 'running' && (a.effect && a.effect.getComputedTiming().endTime > 50)).forEach((a) => out.push(['motion', `${st} #${id}`, a.effect.target ? where(a.effect.target) : '', `${a.animationName || 'web animation'} still running`])); } }
+    /* focus follows navigation: a new screen takes focus; Back returns it to the control that opened the screen */
+    apply({ stage: 'g9', lang: 'ar', theme: 'light', fs: 1 }); EM.clearForced(); EM.state.stage = 'g9'; EM.applyBody();
+    for (const [from, sel] of [['home', '.next-C [data-go]'], ['games-hub', '[data-go="game-intro"]'], ['notebook', '[data-go="fix-round"]']]) { try {
+      EM.reset(from, {}, 'none'); await W(60); const b = top() && top().querySelector(sel); if (!b) { out.push(['error', 'g9', `${from} ${sel}`, 'focus test target missing']); continue; }
+      b.focus(); const idx = [...top().querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select, textarea, summary, [tabindex]:not([tabindex="-1"])')].indexOf(b);
+      b.click(); await W(450);
+      if (!top() || !top().contains(document.activeElement)) out.push(['focus', `g9 #${from}`, sel, 'focus did not move into the new screen']);
+      EM.back(); await W(450); const f2 = [...top().querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select, textarea, summary, [tabindex]:not([tabindex="-1"])')];
+      if (document.activeElement !== f2[idx]) out.push(['focus', `g9 #${from}`, sel, 'Back did not return focus to the opener']);
+    } catch (e) { out.push(['error', 'g9', `focus ${from}`, e.message]); } }
+    /* Escape in a dialog closes the dialog only; it never leaves the screen behind it */
+    for (const [id, p, sel] of [['path-states', {}, '[data-cur]'], ['mock-exam', { st: 'run', q: 1 }, '[data-exit]']]) { try {
+      EM.reset(id, p, 'none'); await W(60); const b = top() && top().querySelector(sel); if (!b) { out.push(['error', '', `${id} ${sel}`, 'escape test target missing']); continue; }
+      b.click(); await W(420); const sh = document.querySelector('#viewport .sheet'); if (!sh) { out.push(['error', '', `${id} ${sel}`, 'no sheet opened']); continue; }
+      (document.activeElement && sh.contains(document.activeElement) ? document.activeElement : sh).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await W(450);
+      if (EM.current().id !== id) out.push(['keyboard', `#${id}`, sel, `Escape in the dialog also left the screen (now #${EM.current().id})`]);
+      if (document.querySelector('#viewport .sheet-wrap .sheet')) out.push(['keyboard', `#${id}`, sel, 'Escape did not close the dialog']);
+    } catch (e) { out.push(['error', '', `escape ${id}`, e.message]); } }
     /* focus: a visible focus style is defined */
     const css = [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules].map((r) => r.cssText); } catch (e) { return []; } }).join('\n');
     if (!/#viewport :focus-visible\s*\{[^}]*outline:\s*\d+px solid/.test(css)) out.push(['focus', '', '', 'no global :focus-visible outline rule for the phone']);

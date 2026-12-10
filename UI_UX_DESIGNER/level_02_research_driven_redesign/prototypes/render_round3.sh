@@ -39,4 +39,9 @@ S mock-exam-exit-confirm 'mock-exam?dir=B&stage=bac&auto=w:300|c:[data-start]|w:
 S exam-report-sample 'exam-report?dir=B&stage=bac' 3000
 S home-bac-fs200-compact-next 'home?dir=B&stage=bac&fs=2' 3000
 S practice-8 'smart-review?mode=practice&i=7&dir=B&stage=g9' 3000
+# review round 2 fixes: resuming an exam, untimed practice, G4 ring shapes, the labelled rosette
+S mock-exam-continue 'mock-exam?dir=B&stage=bac&auto=w:300|c:[data-start]|w:700|c:[data-exit]|w:600|c:[data-go="home"]|w:700|c:[data-go="mock-exam"]|w:300' 4000
+S mock-exam-run-dark 'mock-exam?st=run&q=2&dir=B&stage=bac&theme=dark&auto=w:300|c:[data-pa="2-0"][data-o="1"]|w:500' 4000
+S game-g4-rings 'game-chase?dir=B&stage=bac' 3000
+S today-g9-rosette 'home?dir=B&stage=g9&auto=w:300|c:.today-B|w:600' 3500
 rm -rf "$SHOT_PROFILE"

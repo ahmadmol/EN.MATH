@@ -54,8 +54,8 @@
 
     /* flows (rendered through the router) */
     const keep = D.mistakes.g9.map((x) => x.status);
-    EM.reset('fix-round', {}, 'none'); await W(80); EM.reset('fix-round', { i: 9, res: '1000' }, 'none'); await W(80);
-    ok('fix round: only right answers close a mistake', D.mistakes.g9.filter((x, i) => x.status === 'fixed' && keep[i] === 'open').length === 1 && /1 من 4/.test(top().innerText), top().innerText.slice(0, 60));
+    EM.reset('fix-round', {}, 'none'); await W(80); EM.reset('fix-round', { i: 9, res: '10000' }, 'none'); await W(80);
+    ok('fix round: only right answers close a mistake', D.mistakes.g9.filter((x, i) => x.status === 'fixed' && keep[i] === 'open').length === 1 && /1 من 5/.test(top().innerText), top().innerText.slice(0, 60));
     D.mistakes.g9.forEach((x, i) => { x.status = keep[i]; });
     EM.reset('fix-round', {}, 'none'); await W(80); EM.reset('fix-round', { i: 9, res: '2000' }, 'none'); await W(80);
     ok('fix round: zero right → no “fixed” claim', /لم يُغلق/.test(top().innerText)); D.mistakes.g9.forEach((x, i) => { x.status = keep[i]; });
@@ -99,6 +99,29 @@
       ok('mock exam: mark scheme lines match the exercise marks (total 100)', T2.EXAM.every((x) => x.lines.length === T2.EXAM_OPTS[x.n - 1].length && x.lines.every((l, i) => l[1] === T2.EXAM_OPTS[x.n - 1][i][0][1]) && x.lines.reduce((a, l) => a + l[1], 0) === x.marks) && T2.EXAM.reduce((a, x) => a + x.marks, 0) === 100);
       ok('mock exam: blank 0, all right 100, the sample 75', sum(R0) === 0 && sum(T2.markExam(all)) === 100 && sum(Rs) === 75, `${sum(R0)} ${sum(T2.markExam(all))} ${sum(Rs)}`);
       ok('mock exam: every wrong option scores below full marks and says why', T2.EXAM_OPTS.every((ex) => ex.every((o) => o.slice(1).every((w) => w[1] < o[0][1] && w[2] && w[3])))); }
+    /* review r3-2: integrity of attempts, marking equivalences, consistent counts */
+    { const B2 = T.PARTS[1], D2 = T.PARTS[3];
+      ok('composite b: any factored form equal to f′ scores 2/2', ['(3x+3)(x−1)', '(x+1)(3x−3)', '(x−1)(3x+3)'].every((f) => T.grade(B2, f)[0] === 2));
+      ok('composite d: a false reason ticked costs the continuity mark', T.grade(D2, { c: [0, 1, 2], i: 1, sg: ['−', '−', '+', '+'] })[1][0] === 0); }
+    { EM.clearForced(); EM.state.stage = 'g9'; localStorage.removeItem('em-testout-g9'); EM.assess.mode = null; EM.reset('quiz', { mode: 'testout' }, 'none'); await W(60);
+      const o = top().querySelector('.opt'); o && o.click(); await W(40); const att = EM.assess.att, ans = JSON.stringify(EM.assess.ans);
+      EM.reset('home', {}, 'none'); await W(40); EM.go('quiz', { mode: 'testout' }); await W(60);
+      ok('test-out: leaving and coming back resumes the same attempt (answers kept)', EM.assess.att === att && JSON.stringify(EM.assess.ans) === ans && !!top().querySelector('.opt'), `${att}/${EM.assess.att}`);
+      EM.assess.done = true; EM.assess.mode = null; localStorage.removeItem('em-testout-g9'); }
+    { T.mockReset(); EM.reset('mock-exam', {}, 'none'); await W(60); top().querySelector('[data-start]').click(); await W(450);
+      const k0 = JSON.parse(localStorage.getItem('em-mock')); k0.start -= 600000; k0.ans['1-0'] = 0; localStorage.setItem('em-mock', JSON.stringify(k0)); EM.assess.mock = null;
+      EM.reset('home', {}, 'none'); await W(40); EM.go('mock-exam', {}); await W(60);
+      const cont = top().querySelector('[data-cont]'), noStart = !top().querySelector('[data-start]'); cont && cont.click(); await W(450); const k1 = JSON.parse(localStorage.getItem('em-mock'));
+      ok('mock exam: coming back offers Continue, keeps the clock and the answers', !!cont && noStart && k1.start === k0.start && k1.ans['1-0'] === 0);
+      const ex = top().querySelector('[data-exit]'); ex.click(); await W(420); const sh = document.querySelector('#viewport .sheet');
+      sh && sh.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await W(600);
+      ok('mock exam: Escape on the exit dialog closes it and stays in the exam', sh && EM.current().id === 'mock-exam' && !document.querySelector('#viewport .sheet-wrap .sheet'), `${!!sh} ${EM.current().id} ${document.querySelectorAll('#viewport .sheet-wrap').length}`);
+      T.mockReset(); }
+    { const fixSt = (stg) => D.path[stg].sections.flatMap((x) => x.stations).find((x) => x.kind === 'FIX'), open = (stg) => D.mistakes[stg].filter((x) => x.status === 'open').length;
+      ok('FIX station count = open mistakes in the notebook, and FIX only at 5 or more', ['g9', 'bac'].every((stg) => { const f = fixSt(stg); return !f || (f.count === open(stg) && (f.count >= 5 || f.state === 'LOCKED')); })); }
+    { EM.clearForced(); EM.state.stage = 'bac'; EM.reset('lesson', { at: 5 }, 'none'); await W(80); const sc = top(), ol = sc.querySelector('.ord');
+      [0, 2, 3, 1, 4].forEach((k) => ol.appendChild(ol.querySelector(`li[data-k="${k}"]`))); sc.querySelector('[data-check]').click(); await W(80);
+      ok('lesson order step: domain → derivative → sign → limits → table is accepted', /ok/.test(sc.querySelector('.pl-fb').className)); EM.clearForced(); EM.state.stage = 'g9'; }
     EM.reset('game-g1', {}, 'none'); await W(200); const ck = top().querySelector('.g-clock');
     ok('games: calm mode hides the clock', !ck || getComputedStyle(ck).display === 'none');
     EM.reset('smart-review', { mode: 'practice' }, 'none'); await W(60);

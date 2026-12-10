@@ -32,7 +32,8 @@
       if (op === 'w') d = Number(rest[0]); else if (op === 'c') { const last = rest[rest.length - 1]; const idx = /^\d+$/.test(last) && rest.length > 1 ? Number(rest.pop()) : 0; const e = (cur() || document).querySelectorAll(rest.join(':'))[idx] || document.querySelectorAll(rest.join(':'))[idx]; e && e.click(); }
       setTimeout(() => run(i + 1), d); };
     setTimeout(() => run(0), 500); }
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' || (e.key === 'Backspace' && e.target === document.body)) EM.back(); });
+  window.addEventListener('keydown', (e) => { if (e.defaultPrevented || document.querySelector('#viewport [role="dialog"], #viewport [aria-modal="true"]')) return; /* a dialog handles its own Escape */
+    if (e.key === 'Escape' || (e.key === 'Backspace' && e.target === document.body)) EM.back(); });
 })();
 /* fit the phone to the window (zoom keeps layout and pointer coordinates consistent) */
 if (/[?&]shot/.test(location.search)) document.body.classList.add('shot');

@@ -1,6 +1,6 @@
 # DESIGN_SYSTEM draft (D02 → D03)
 
-A draft update to `DESIGN_SYSTEM.md` §2. It becomes binding only after the owner decides D-023. The prototype CSS (`prototypes/app/css/`) is the reference: every value below was read back from it.
+A draft update to `DESIGN_SYSTEM.md` §2. The owner decided D-023 on 2026-12-10: direction B, with the floating Next card and the Bac night sky from C. This draft is the input to D03, where it is merged into `DESIGN_SYSTEM.md`. The prototype CSS (`prototypes/app/css/`) is the reference: every value below was read back from it.
 
 ## 1. Shared core (all directions)
 - **Base system:** Material 3 Expressive (shape morphing, springy motion, emphasised type). Glass appears only on chrome (nav, the floating next card), **never behind a formula, an answer or a keypad**.
@@ -28,7 +28,7 @@ A draft update to `DESIGN_SYSTEM.md` §2. It becomes binding only after the owne
 | reward | red-ink stamp «ممتاز» | gold star + rosette petal | glowing orb + constellation draw |
 
 ## 3. Companion
-One parametric SVG rig (viewBox 200×236), three kinds (Zain, Lina, Nuqta), eight moods (idle, think, correct, wrong, streak, sleep, wave, hint). Eye whites with a moving pupil, lids per mood, and one gesturing arm (humans). Three renderings from the same rig: **2D** (ink outline), **3D** (gradients, specular, soft shadow) and **live** (flat, breathing, gaze-follow, doze at 20 s). Customisable: colour (6), skin (4), outfit (3), accessory (5; some for gems). D03 target: one Rive file with the same 8 states as state-machine inputs, plus Lottie for one-shots.
+One parametric SVG rig (viewBox 200×236), three placeholder kinds in the prototype code (Zain, Lina, Nuqta; the WebGL reference characters are Lama and Wassim, and the final cast and names wait on the art direction under D-017), eight moods (idle, think, correct, wrong, streak, sleep, wave, hint). Eye whites with a moving pupil, lids per mood, and one gesturing arm (humans). Three renderings from the same rig: **2D** (ink outline), **3D** (gradients, specular, soft shadow) and **live** (flat, breathing, gaze-follow, doze at 20 s). Customisable: colour (6), skin (4), outfit (3), accessory (5; some for gems). D03 target: one Rive file with the same 8 states as state-machine inputs, plus Lottie for one-shots.
 
 ## 4. Open for D03
 Compose mapping of the tokens, Rive production rig, haptics table, the full component inventory in the chosen direction, and a 200% audit on every final screen.

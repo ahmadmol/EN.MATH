@@ -71,7 +71,7 @@
     return ui.sheet(`<div class="row" style="gap:12px"><span class="ss-nd">${nodeHTML(st, 52)}</span><div class="grow"><small class="cap muted">${kindName(st.kind)} · ${stName(st.state)}</small><b class="h1" style="display:block">${t(st.ar, st.en)}</b></div></div>
       <div class="ss-body">${stationBody(st)}</div>`);
   }
-  EM.ui.openStation = openStation;
+  EM.ui.openStation = openStation; EM.ui.stationTarget = target;
 
   /* the same node drawing as the path, usable anywhere (sheet header, catalogue) */
   const KIND_IC = (st) => st.state === 'LOCKED' ? 'lock' : st.state === 'MASTERED' ? 'star' : st.state === 'COMPLETED' ? 'check' : D.kinds[st.kind].icon;
@@ -116,8 +116,8 @@
   EM.screen('today', { title: 'مهمة اليوم', group: 'path',
     render: () => { const bac = EM.state.stage === 'bac', s = D.students[EM.state.stage], cur = allStations().find((x) => x.state === 'CURRENT');
       const wk = `<div class="week">${['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'].map((d, k) => `<span class="wd ${s.week && s.week[k] ? 'on' : ''} ${k === 5 ? 'today' : ''}"><i></i><small>${t(d, 'SSMTWTF'[k])}</small></span>`).join('')}</div>`;
-      const missions = bac ? [['جلسة: ' + cur.ar, 'Session: ' + cur.en, 1, 'learn', 9, 10], ['مراجعة: النهايات عند اللانهاية', 'Review: limits at ∞', 0, 'refresh', 4, 10], ['أصلح خطأين في إشارة المشتق', 'Fix two sign-of-f′ mistakes', 0, 'wrench', 5, 10]]
-        : [['أكمل محطة: ' + cur.ar, 'Finish a station: ' + cur.en, 0, 'learn', 6, 10], ['راجع مهارة مستحقة', 'Review a due skill', 1, 'refresh', 3, 5], ['أصلح خطأين', 'Fix two mistakes', 0, 'wrench', 4, 10]];
+      const missions = bac ? [['جلسة: ' + cur.ar, 'Session: ' + cur.en, 0, 'learn', 9, D.GEM_MISSION], ['مراجعة: النهايات عند اللانهاية', 'Review: limits at ∞', 1, 'refresh', 4, D.GEM_MISSION], ['أصلح خطأين في إشارة المشتق', 'Fix two sign-of-f′ mistakes', 0, 'wrench', 5, D.GEM_MISSION]]
+        : [['أكمل محطة: ' + cur.ar, 'Finish a station: ' + cur.en, 0, 'learn', 6, D.GEM_MISSION], ['راجع مهارة مستحقة', 'Review a due skill', 1, 'refresh', 3, D.GEM_MISSION], ['أصلح خطأين', 'Fix two mistakes', 0, 'wrench', 4, D.GEM_MISSION]];
       const done = missions.filter((m) => m[2]).length;
       return `${ui.status()}${ui.top({ title: bac ? t('خطة اليوم', 'Today’s plan') : t('مهمة اليوم', 'Today’s mission'), sub: date(D.today, true) })}<div class="body">
         <div class="card framed td-hero"><div class="row" style="gap:14px">${ui.rewardMark ? ui.rewardMark(done, 3, 86) : ''}<div class="grow"><b class="h1">${n(done)}/${n(3)} ${t('اليوم', 'today')}</b>
@@ -210,7 +210,8 @@
           <div class="pace-out"></div>`
         : `<label class="h2">${t('هدفك اليومي', 'Daily goal')}</label>${opt('goal', [[1, 'محطة واحدة · 6 د', '1 station · 6 min'], [2, 'محطتان · 12 د', '2 stations · 12 min'], [3, '3 محطات · 20 د', '3 stations · 20 min']], s.dailyGoal)}
           <label class="h2">${t('أيام الدراسة', 'Study days')}</label>${opt('days', [[4, '4 من 7', '4 of 7'], [5, '5 من 7', '5 of 7'], [7, 'كل يوم', 'Every day']], 5)}
-          <div class="card"><b class="b1">${t('بهذا الإيقاع تنهي «الأعداد الحقيقية والكسور» خلال أسبوعين تقريبًا.', 'At this pace you finish “Real numbers & fractions” in about two weeks.')}</b><p class="cap muted" style="margin:4px 0 0">${t('التقدير من عدد المحطات الباقية (12) ومدة المحطة (4–8 د).', 'Estimated from the remaining stations (12) and station length (4–8 min).')}</p></div>`}
+          ${(() => { const rem = D.path.g9.sections.flatMap((x) => x.stations).filter((x) => !['COMPLETED', 'MASTERED'].includes(x.state)).length, per = (s.dailyGoal || 1) * 5, wk = Math.max(1, Math.ceil(rem / per));
+            return `<div class="card"><b class="b1">${t(`بهذا الإيقاع تنهي «الأعداد الحقيقية والكسور» خلال ${wk === 1 ? 'أسبوع' : wk === 2 ? 'أسبوعين' : `${wk} أسابيع`} تقريبًا.`, `At this pace you finish “Real numbers & fractions” in about ${wk} week${wk > 1 ? 's' : ''}.`)}</b><p class="cap muted" style="margin:4px 0 0">${t(`التقدير من عدد المحطات الباقية (${rem})، و${per} محطات في الأسبوع.`, `Estimated from the remaining stations (${rem}) at ${per} stations a week.`)}</p></div>`; })()}`}
         <label class="h2">${t('التذكير', 'Reminder')}</label><div class="card row"><span class="oc-ic">${icon('clock', 20)}</span><b class="grow b1">${t('بعد المدرسة · 5:00 م', 'After school · 5:00 pm')}</b><span class="cap muted">${t('محلي، بلا خادم', 'local, no server')}</span></div></div>
         <div class="foot">${btn(t('احفظ', 'Save'), { block: true, attrs: 'data-back' })}</div>`; },
     mount(el) { const out = el.querySelector('.pace-out'); const paint = () => { if (!out) return; const P = compilePlan(D.students.bac.sessionsWeek);

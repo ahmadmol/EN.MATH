@@ -165,9 +165,12 @@
 
   /* a FIX station's count is the open mistakes it fixes, read from the notebook, never typed by hand (review r3 minor 9) */
   Object.values(D.paths).forEach((P) => (P.sections || []).forEach((sec) => (sec.stations || []).forEach((st) => {
-    if (st.id === 'b7') st.count = D.mistakes.bac.filter((k) => k.skill[1] === 'Sign of f′').length;
-    if (st.id === 'a10') { st.count = D.mistakes.g9.length; st.ar = `إصلاح: ${st.count} أخطاء`; st.en = `Fix: ${st.count} mistakes`; } })));
+    /* §5.1: a FIX station appears at 5 or more open mistakes; it fixes all of them */
+    const fx = (stg) => D.mistakes[stg].filter((k) => k.status === 'open').length;
+    if (st.id === 'b7' || st.id === 'a10') { const n = fx(st.id === 'b7' ? 'bac' : 'g9'); st.count = n; st.ar = `إصلاح: ${n} أخطاء`; st.en = `Fix: ${n} mistakes`; if (n < 5) st.state = 'LOCKED'; } })));
   D.students.g9.gemsWeek = 62; D.students.bac.gemsWeek = 48;
+  D.GEM_MISSION = 5; /* one daily mission = +5 gems (§10; the shop shows the same rule) */
+  if (!D.students.bac.week) D.students.bac.week = [1, 1, 0, 1, 0, 0, 0]; /* three sessions so far, matching the 3/5 rhythm */
   /* ---------- spaced review (FSRS-like due list; days from today; retention = predicted recall now) ---------- */
   D.reviews = {
     g9: [['القاسم المشترك الأكبر', 'GCD', 0, 0.78], ['الأعداد غير العادية', 'Irrational numbers', 0, 0.83], ['قواسم عدد صحيح', 'Divisors', -2, 0.71], ['الأعداد الطبيعية والصحيحة', 'Whole numbers', 3, 0.93], ['الكسر المختزل', 'Reduced fractions', 6, 0.95]],

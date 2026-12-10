@@ -143,4 +143,11 @@ check('mock ex5 3 red 2 blue, 2 drawn: P(RR)=3/10, P(mixed)=3/5, mixed-count sli
 pX = {0: R(comb(2, 2), comb(5, 2)), 1: R(3 * 2, comb(5, 2)), 2: R(comb(3, 2), comb(5, 2))}
 check('mock ex5c X = number of red: E(X) = 6/5; forgetting the 2 gives 9/10', sum(pX.values()) == 1 and sum(k * v for k, v in pX.items()) == R(6, 5) and pX[1] + pX[2] == R(9, 10))
 
+# ---------- round 3, review 2 fixes ----------
+check('bac f(x)=x^3-5x: derivative at 2 is 7; keeping -5x underived gives 12-10=2; dropping -5 gives 12; f(2)=-2', diff(x**3 - 5*x, x).subs(x, 2) == 7 and 3*4 - 5*2 == 2 and 3*4 == 12 and (x**3 - 5*x).subs(x, 2) == -2)
+check('challenge reasons: 126=84+42, 84=2*42, 84=6*14, 126=9*14, 252=3*84=2*126, 84/21=4, 126/42=3', 126 == 84 + 42 and 84 == 2*42 and 84 == 6*14 and 126 == 9*14 and 252 == 3*84 == 2*126 and 84 // 21 == 4 and 126 // 42 == 3)
+check('challenge 21 divides both but is not the gcd; 126/84 = 3/2', 84 % 21 == 0 and 126 % 21 == 0 and gcd(84, 126) != 21 and R(126, 84) == R(3, 2))
+check('composite b factored forms equal 3x^2-3', all(expand(e - (3*x**2 - 3)) == 0 for e in [(3*x + 3)*(x - 1), (x + 1)*(3*x - 3), (x - 1)*(3*x + 3), 3*(x - 1)*(x + 1)]))
+check('mock ex5b slip: unordered top 3*2 over ordered bottom 5*4 = 3/10', R(3*2, 5*4) == R(3, 10))
+
 print(f'{ok} checks passed, {fail} failed'); sys.exit(1 if fail else 0)
