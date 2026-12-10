@@ -19,6 +19,7 @@ import com.ahmadmol.enmath.core.math.steps.Statement
 import com.ahmadmol.enmath.core.math.steps.Statement.Relation
 import com.ahmadmol.enmath.core.math.steps.Step
 import com.ahmadmol.enmath.core.math.steps.Transform
+import com.ahmadmol.enmath.core.model.StudyStage
 import java.math.BigDecimal
 import java.math.BigInteger
 import java.math.MathContext
@@ -37,7 +38,10 @@ internal fun unsupported(key: String, vararg args: Pair<String, String>): Nothin
  * (a branch of a split, the roots of an auxiliary unknown) uses the current [role]. [hidden] steps are verified with
  * the others but not shown: the conclusion on the original problem, which checks the whole chain at once.
  */
-internal class Work {
+internal class Work(
+    /** Stage whose methods the solver must keep to (null: no restriction). */
+    val stage: StudyStage? = null
+) {
     val steps = ArrayList<Step>()
     val hidden = ArrayList<Step>()
 

@@ -10,6 +10,7 @@ import com.ahmadmol.enmath.core.math.steps.Outcome
 import com.ahmadmol.enmath.core.math.steps.Statement
 import com.ahmadmol.enmath.core.math.steps.Statement.Relation
 import com.ahmadmol.enmath.core.math.steps.Statements
+import com.ahmadmol.enmath.core.model.StudyStage
 
 /** The template families of the solver (E03 script step 5). */
 enum class Family(val id: String) {
@@ -39,8 +40,17 @@ object Solver {
             is Outcome.Unsupported -> o
         }
 
-    /** Like [solve], with the sign table and the domain when there is one. */
-    fun solution(text: String, variable: String? = null, method: Method? = null, family: Family? = null): Outcome<Solution> {
+    /**
+     * Like [solve], with the sign table and the domain when there is one. [stage] selects the methods of that
+     * stage's books (see [G9_FAMILIES]); null keeps the stage-free choice.
+     */
+    fun solution(
+        text: String,
+        variable: String? = null,
+        method: Method? = null,
+        family: Family? = null,
+        stage: StudyStage? = null
+    ): Outcome<Solution> {
         val node = when (val r = MathEngine.parse(text)) {
             is ParseResult.Ok -> r.node
             is ParseResult.Failed -> return Outcome.Unsupported(
@@ -55,14 +65,20 @@ object Solver {
         } catch (_: NotAnExpressionException) {
             null
         } ?: return Outcome.Unsupported(Message("solve.unsupported.not_a_problem"))
-        return solve(statement, variable, method, family)
+        return solve(statement, variable, method, family, stage)
     }
 
     /** Solves a parsed statement: a relation, or a system ([Statement.AllOf]). */
-    fun solve(statement: Statement, variable: String? = null, method: Method? = null, family: Family? = null): Outcome<Solution> {
+    fun solve(
+        statement: Statement,
+        variable: String? = null,
+        method: Method? = null,
+        family: Family? = null,
+        stage: StudyStage? = null
+    ): Outcome<Solution> {
         SolveChecks.ensure()
         return try {
-            val w = Work()
+            val w = Work(stage)
             val (answer, fam) = run(statement, variable, method, family, w)
             val methodId = fam.id + (method?.let { "." + it.id } ?: "")
             // The answer on the original problem is verified too (hidden: the last row already shows S).
@@ -94,6 +110,15 @@ object Solver {
     fun quadratic(text: String, method: Method? = null, variable: String? = null) = solution(text, variable, method, Family.QUADRATIC)
     fun system(text: String, method: Method? = null) = solution(text, null, method, Family.SYSTEM)
     fun inequality(text: String, variable: String? = null) = solution(text, variable, null, Family.SIGN_TABLE_INEQUALITY)
+
+    /**
+     * Families of the Grade 9 algebra book (2025-2026, unit 3 «معادلات ومتراجحات» and unit 4 «جمل المعادلات»): first
+     * degree equations and inequalities, equations solved by factoring and خاصية الجداء الصفري (with x² = a), and
+     * systems of two linear equations in two unknowns. The book shows no discriminant, sign table, forbidden values,
+     * absolute value, biquadratic equation, 3×3 system or exponential; for a G9 student those families are
+     * [Outcome.Unsupported] until a teacher confirms otherwise (review_needed.tsv, category curriculum).
+     */
+    val G9_FAMILIES = setOf(Family.LINEAR_EQUATION, Family.LINEAR_INEQUALITY, Family.QUADRATIC, Family.POLYNOMIAL, Family.SYSTEM)
 
     private fun variableOf(rel: Relation, variable: String?): String {
         val vars = (rel.lhs.variables() + rel.rhs.variables())
@@ -128,7 +153,8 @@ object Solver {
                     rel.op != RelOp.EQ -> if (p.degree <= 1) Family.LINEAR_INEQUALITY else Family.SIGN_TABLE_INEQUALITY
                     p.degree <= 1 -> Family.LINEAR_EQUATION
                     p.degree == 2 -> Family.QUADRATIC
-                    p.degree == 4 && p[1].isZero && p[3].isZero && !X.isProduct(rel.lhs, v) -> Family.BIQUADRATIC
+                    // x⁴ − 5x² = 0 has a common factor x²: factoring, not t = x².
+                    p.degree == 4 && p[1].isZero && p[3].isZero && !p[0].isZero && !X.isProduct(rel.lhs, v) -> Family.BIQUADRATIC
                     else -> Family.POLYNOMIAL
                 }
             }
@@ -146,6 +172,14 @@ object Solver {
         val st = flatten(st0)
         val fam = classify(st, variable)
         if (expected != null && expected != fam) unsupported("family", "family" to fam.id)
+        if (w.stage == StudyStage.G9) {
+            if (fam !in G9_FAMILIES) unsupported("stage_g9")
+            if (fam == Family.SYSTEM &&
+                (st as Statement.AllOf).relations.flatMap { it.lhs.variables() + it.rhs.variables() }.toSet().size > 2
+            ) {
+                unsupported("stage_g9")
+            }
+        }
         if (fam == Family.SYSTEM) {
             if (variable != null) unsupported("parameters")
             return Solution(Systems.solve(st as Statement.AllOf, method, w)) to fam

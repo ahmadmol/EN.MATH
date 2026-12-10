@@ -13,8 +13,8 @@ class ReviewNeededTest {
 
     /** Raw `key=value` text of the Arabic bundles, as written (escapes kept). */
     private val rawArabic: Map<String, String> by lazy {
-        listOf("grade_ar.properties", "messages_ar.properties").flatMap { f ->
-            File(i18n, f).readLines(Charsets.UTF_8).filter { '=' in it && !it.startsWith("#") }
+        i18n.listFiles { f -> f.name.endsWith("_ar.properties") }!!.sortedBy { it.name }.flatMap { f ->
+            f.readLines(Charsets.UTF_8).filter { '=' in it && !it.startsWith("#") }
                 .map { it.substringBefore('=') to it.substringAfter('=') }
         }.toMap()
     }
@@ -40,6 +40,19 @@ class ReviewNeededTest {
             "grade.exam.follow_through",
             "grade.misc.qf_denom",
             "grade.misc.coord_swap"
+        )
+        for (k in required) assertTrue(k, ReviewNeeded.needsReview(k))
+    }
+
+    /** Grade 9 restrictions and methods whose place in the curriculum is not established from the books (review round 2, MJ-02). */
+    @Test fun stageRestrictionsAndUnverifiedMethodsAreFlagged() {
+        val required = listOf(
+            "solve.unsupported.stage_g9",
+            "solve.unsupported.stage_g9_quadratic",
+            "solve.poly.factor_trinomial",
+            "solve.poly.factor_trinomial_general",
+            "solve.biquadratic.substitute",
+            "algebra.radical.exact_cube"
         )
         for (k in required) assertTrue(k, ReviewNeeded.needsReview(k))
     }
