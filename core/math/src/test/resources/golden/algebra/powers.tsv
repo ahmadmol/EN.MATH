@@ -18,13 +18,13 @@ simplify	(2/3)²		4/9		algebra.power.compute
 simplify	(−1/2)³		−1/8		algebra.power.compute
 simplify	10^(-2)		1/100		algebra.power.negative,algebra.power.compute
 simplify	3^(-1)		1/3		algebra.power.negative
-simplify	2⁵ × 2^(-3)		4		algebra.power.negative,algebra.power.compute,algebra.multiply,algebra.reduce
+simplify	2⁵ × 2^(-3)		4		algebra.power.same_base,algebra.power.compute
 simplify	x^(-2) × x⁵		x³	0	algebra.rational.excluded,algebra.monomial
 simplify	(a²b³)²		a⁴b⁶		algebra.power.of_product
 simplify	(−x)²		x²		algebra.power.of_product
 simplify	(−x)³		−x³		algebra.power.of_product
-simplify	2³ × 2²		32		algebra.power.compute,algebra.multiply
-simplify	3⁶ ÷ 3⁴		9		algebra.power.compute,algebra.reduce
+simplify	2³ × 2²		32		algebra.power.same_base,algebra.power.compute
+simplify	3⁶ ÷ 3⁴		9		algebra.power.same_base,algebra.power.compute
 simplify	(5²)²		625		algebra.power.compute,algebra.power.compute
 simplify	4a × 5a²		20a³		algebra.monomial
 simplify	−3x² × 2x		−6x³		algebra.monomial
