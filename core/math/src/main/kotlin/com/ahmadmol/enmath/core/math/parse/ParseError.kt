@@ -31,7 +31,10 @@ internal class ParseException(val error: ParseError) : RuntimeException(error.co
 enum class ParseWarning(val key: String) {
     IMPLICIT_AFTER_DIVISION("parse.warn.implicit_after_division"),
     ROOT_BEFORE_PRODUCT("parse.warn.root_before_product"),
-    EXPONENT_BEFORE_PRODUCT("parse.warn.exponent_before_product")
+    EXPONENT_BEFORE_PRODUCT("parse.warn.exponent_before_product"),
+
+    /** `ln(x)^2`: the power of the logarithm, or the logarithm of the power? */
+    LOG_POWER("parse.warn.log_power")
 }
 
 sealed interface ParseResult {
