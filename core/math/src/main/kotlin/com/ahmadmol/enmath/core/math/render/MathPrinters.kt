@@ -177,15 +177,16 @@ object Bidi {
     const val PDI = '⁩'
 
     private val ARABIC = Regex("[\\u0600-\\u06FF]")
-    private val MATH_RUN = Regex("[A-Za-z0-9²³ⁿ⁻¹₀₁₂ₙˣ′ℝℤℕπ∞√∫∑∈∉≤≥≠→×÷+−=<>^*/%_.,:;(){}\\[\\]| \\t-]+")
-    private val MATH_SIGNAL = Regex("[A-Za-zℝℤℕπ∞√∫∑∈∉≤≥≠→×÷=<>^]")
+    private val MATH_RUN = Regex("[A-Za-z0-9²³ⁿ⁻¹₀₁₂ₙˣ′ℝℤℕπ∞√∫∑∈∉≤≥≠→×÷+−=<>^*/%_.,:;(){}\\[\\]| \\t∪∩±≈∅-]+")
+    private val MATH_SIGNAL = Regex("[A-Za-zℝℤℕπ∞√∫∑∈∉≤≥≠→×÷=<>^∪∩±≈]")
 
     /** Wraps one maths string. */
     fun isolate(math: String): String = "$LRI$math$PDI"
 
     /**
      * Wraps every maths run of an Arabic sentence; text without Arabic letters is returned unchanged.
-     * Same behaviour as `MathRender.isolateMathInArabic` in `:app` (kept as the reference).
+     * Based on `MathRender.isolateMathInArabic` in `:app`, plus `∪ ∩ ± ≈ ∅`, which the `:app` version misses
+     * (`]−∞, 2[ ∪ ]3, +∞[` came out reversed; the `:app` fix waits for the owner, it is production code).
      */
     fun isolateMathInArabic(value: String): String {
         if (!ARABIC.containsMatchIn(value)) return value

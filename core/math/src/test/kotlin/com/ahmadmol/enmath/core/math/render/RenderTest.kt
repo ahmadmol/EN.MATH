@@ -180,3 +180,14 @@ class RenderTest {
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 }
+
+class BidiUnionTest {
+    /** Found by the LaTeX PoC: a union of intervals inside Arabic text must stay one left-to-right run. */
+    @Test fun unionOfIntervalsIsOneIsolatedRun() {
+        val out = Bidi.isolateMathInArabic("مجموعة الحلول ]−∞, 2[ ∪ ]3, +∞[ كما ترى")
+        org.junit.Assert.assertEquals(1, out.count { it == Bidi.LRI })
+        org.junit.Assert.assertTrue(out, out.contains("${Bidi.LRI}]−∞, 2[ ∪ ]3, +∞[${Bidi.PDI}"))
+        val inter = Bidi.isolateMathInArabic("التقاطع A ∩ B فارغ")
+        org.junit.Assert.assertTrue(inter, inter.contains("${Bidi.LRI}A ∩ B${Bidi.PDI}"))
+    }
+}
