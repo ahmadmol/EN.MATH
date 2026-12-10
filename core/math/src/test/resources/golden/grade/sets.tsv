@@ -1,0 +1,67 @@
+# kind	expected	options	student	verdict	form	misconception
+set	{-2, 2}	problem=x^2=4	{-2, 2}	CORRECT	-	-
+set	{-2, 2}	problem=x^2=4	{2, -2}	CORRECT	-	-
+set	{-2, 2}	problem=x^2=4	x=2; x=-2	CORRECT	-	-
+set	{-2, 2}	problem=x^2=4	x = 2 or x = -2	CORRECT	-	-
+set	{-2, 2}	problem=x^2=4	x=±2	CORRECT	-	-
+set	{-2, 2}	problem=x^2=4	S = {-2, 2}	CORRECT	-	-
+set	{-2, 2}	problem=x^2=4	2, -2	CORRECT	-	-
+set	{-2, 2}	problem=x^2=4	{2}	PARTIAL	-	MISC-PLUS-MINUS
+set	{-2, 2}	problem=x^2=4	x=2	PARTIAL	-	MISC-PLUS-MINUS
+set	{-2, 2}	problem=x^2=4	{4, -4}	INCORRECT	-	-
+set	{-2, 2}	forms=set	x=2; x=-2	CORRECT_BUT_FORM	set	-
+set	{-2, 2}	forms=set	{-2,2}	CORRECT	-	-
+set	{2, 3}	problem=x^2-5x+6=0	{2, 3}	CORRECT	-	-
+set	{2, 3}	problem=x^2-5x+6=0	{-2, -3}	INCORRECT	-	MISC-QF-SIGN
+set	{2, 3}	problem=x^2-5x+6=0	{-2, 3}	PARTIAL	-	MISC-SIGN
+set	{2, 3}	problem=x^2-5x+6=0	{4, 6}	INCORRECT	-	MISC-QF-DENOM
+set	{2, 3}	problem=x^2-5x+6=0	{2}	PARTIAL	-	-
+set	{-1, 3}	problem=(x-1)^2=4	{3}	PARTIAL	-	MISC-PLUS-MINUS
+set	{(1-√5)/2, (1+√5)/2}	problem=x^2-x-1=0	{(1+√5)/2, (1-√5)/2}	CORRECT	-	-
+set	{(1-√5)/2, (1+√5)/2}	problem=x^2-x-1=0	{1/2-√5/2, 1/2+√5/2}	CORRECT	-	-
+set	{(1-√5)/2, (1+√5)/2}	problem=x^2-x-1=0	{(-1-√5)/2, (-1+√5)/2}	INCORRECT	-	MISC-QF-SIGN
+set	{1, 2}	problem=x^2-3x+2=0	{(3-√17)/2, (3+√17)/2}	INCORRECT	-	MISC-DISCRIMINANT
+set	{1, 2}	problem=x^2-3x+2=0	{1, 2}	CORRECT	-	-
+set	∅	problem=x^2+1=0	∅	CORRECT	-	-
+set	∅	problem=x^2+1=0	{}	CORRECT	-	-
+set	∅	problem=x^2+1=0	{-1, 1}	INCORRECT	-	-
+set	ℝ	-	ℝ	CORRECT	-	-
+set	ℝ	-	]-∞, +∞[	CORRECT	-	-
+set	]-∞, -2[	problem=-2x>4	x<-2	CORRECT	-	-
+set	]-∞, -2[	problem=-2x>4	]-∞, -2[	CORRECT	-	-
+set	]-∞, -2[	problem=-2x>4	-2>x	CORRECT	-	-
+set	]-∞, -2[	problem=-2x>4	x>-2	INCORRECT	-	MISC-INEQ-FLIP
+set	]-∞, -2[	problem=-2x>4	]-2, +∞[	INCORRECT	-	MISC-INEQ-FLIP
+set	]-∞, -2[	problem=-2x>4	x<2	INCORRECT	-	MISC-SIGN
+set	]-∞, -2[	problem=-2x>4	x≤-2	PARTIAL	-	-
+set	]-∞, -2[	forms=interval	x<-2	CORRECT_BUT_FORM	interval	-
+set	]-∞, -2[	forms=interval	]-∞,-2[	CORRECT	-	-
+set	[-3, +∞[	problem=5-x≤8	x≥-3	CORRECT	-	-
+set	[-3, +∞[	problem=5-x≤8	x≤-3	INCORRECT	-	MISC-INEQ-FLIP
+set	[1, 3[	-	1≤x<3	CORRECT	-	-
+set	[1, 3[	-	[1, 3[	CORRECT	-	-
+set	[1, 3[	-	]1, 3[	PARTIAL	-	-
+set	[1, 3[	-	[1, 3]	PARTIAL	-	-
+set	[1, 3[	-	]1, 3]	PARTIAL	-	-
+set	[1, 3[	-	[1, 4[	INCORRECT	-	-
+set	]-∞, 1[ ∪ ]3, +∞[	problem=x^2-4x+3>0	x<1; x>3	CORRECT	-	-
+set	]-∞, 1[ ∪ ]3, +∞[	problem=x^2-4x+3>0	]3, +∞[ ∪ ]-∞, 1[	CORRECT	-	-
+set	]-∞, 1[ ∪ ]3, +∞[	problem=x^2-4x+3>0	]1, 3[	INCORRECT	-	-
+set	]-∞, 1[ ∪ ]3, +∞[	problem=x^2-4x+3>0	]-∞, 1] ∪ [3, +∞[	PARTIAL	-	-
+set	]-∞, 1[ ∪ ]3, +∞[	problem=x^2-4x+3>0	ℝ	INCORRECT	-	-
+set	]-∞, 2[	problem=2x-1<3	x<2	CORRECT	-	-
+set	]-∞, 2[	problem=2x-1<3	2x<4	INCORRECT	solved	-
+set	]-∞, 2[	problem=2x-1<3	2x-1<3	INCORRECT	solved	-
+set	[0, +∞[	-	x≥0	CORRECT	-	-
+set	]0, +∞[	-	x>0	CORRECT	-	-
+set	{5}	-	5	CORRECT	-	-
+set	{5}	-	x=5	CORRECT	-	-
+set	{5}	-	{5, 5}	CORRECT	-	-
+set	{5}	-	x-5=0	INCORRECT	solved	-
+set	{1/2}	-	{0.5}	CORRECT	-	-
+set	{1/2}	forms=exact	{0.5}	CORRECT_BUT_FORM	exact	-
+set	{√2, -√2}	problem=x^2=2	{1.41, -1.41}	INCORRECT	-	MISC-ROUNDING
+set	{-3, 3}	problem=x^2=9	{3, -3, 0}	PARTIAL	-	-
+set	{-3, 3}	problem=x^2=9	{-3, 3}	CORRECT	-	-
+set	[-1, 1]	problem=x^2≤1	[-1, 1]	CORRECT	-	-
+set	[-1, 1]	problem=x^2≤1	]-∞, -1] ∪ [1, +∞[	INCORRECT	-	-
