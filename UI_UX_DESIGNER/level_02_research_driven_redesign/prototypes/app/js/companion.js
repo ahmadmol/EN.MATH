@@ -184,7 +184,7 @@
     const live = () => EM.state.compStyle === 'live';
     const mode = () => EM.state.compMode || 'full';
     host.classList.add('comp-host'); if (mode() === 'hidden' && !o.always) host.style.display = 'none'; host.style.width = (o.size || 120) + 'px';
-    host.innerHTML = `<div class="comp-art"></div>${o.bubble ? '<div class="comp-bubble" hidden></div>' : ''}`;
+    host.innerHTML = `<div class="comp-art"></div>${o.bubble ? '<div class="comp-bubble" role="status" aria-live="polite" hidden></div>' : ''}`;
     const art = host.querySelector('.comp-art'), bub = host.querySelector('.comp-bubble');
     const draw = () => { art.innerHTML = svg({ mood, comp: o.comp }); };
     const rig = () => art.querySelector('.rig');
@@ -199,6 +199,9 @@
       if (K) EM.anim(r, K, { duration: m === 'think' ? 400 : 620, fill: m === 'think' ? 'forwards' : 'none', easing: 'cubic-bezier(.3,1.5,.5,1)' });
     };
     const say = (text, ms = 2600) => { if (!bub || !text || mode() !== 'full') return; bub.textContent = text; bub.hidden = false;
+      /* keep the bubble inside the phone: shift it sideways if it would be cut off at either edge */
+      bub.style.translate = ''; const V = document.getElementById('viewport'); if (V) { const r = bub.getBoundingClientRect(), v = V.getBoundingClientRect();
+        const dx = r.left < v.left + 8 ? v.left + 8 - r.left : r.right > v.right - 8 ? v.right - 8 - r.right : 0; if (dx) bub.style.translate = `${Math.round(dx)}px 0`; }
       EM.anim(bub, [{ opacity: 0, transform: 'translateY(6px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 240 });
       clearTimeout(bub._t); bub._t = setTimeout(() => { if (alive) bub.hidden = true; }, ms); };
     const set = (m, text) => { if (!alive) return; mood = m; draw(); play(m); if (text !== undefined) say(text === true ? line(m) : text);

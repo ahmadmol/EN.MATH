@@ -14,6 +14,7 @@
         <div class="scale"><svg class="beam-svg" viewBox="0 0 340 250" dir="ltr"><path d="M170 240 L150 250 H190Z M166 70 H174 V240 H166Z" fill="var(--ink-2)"/><circle cx="170" cy="66" r="9" fill="var(--ink)"/></svg>
           <div class="beam"><i class="bar"></i><div class="pan pan-L" data-side="L"><div class="pan-in"></div><i class="dish"></i></div><div class="pan pan-R" data-side="R"><div class="pan-in"></div><i class="dish"></i></div></div></div>
         <div class="eq" dir="ltr"></div>
+        <div class="gm-keys" dir="ltr" role="group" aria-label="${t('خذ وزنًا من كفة (بديل اللمس الدقيق)', 'Take a weight from a pan (alternative to tapping weights)')}">${[['L', 'x', 'اليسرى', 'left'], ['L', 'u', 'اليسرى', 'left'], ['R', 'x', 'اليمنى', 'right'], ['R', 'u', 'اليمنى', 'right']].map(([k, ty, a, e]) => `<button class="chip" data-take="${k}${ty}" aria-label="${t(`خذ ${ty === 'x' ? 'صندوق x' : 'وزن 1'} من الكفة ${a}`, `Take ${ty === 'x' ? 'an x box' : 'a 1 weight'} from the ${e} pan`)}">${k === 'L' ? '◀' : ''} − ${ty === 'x' ? v('x') : '1'} ${k === 'R' ? '▶' : ''}</button>`).join('')}</div>
         <div class="gm-msg b2"></div>
         <div class="gm-ops"></div>
       </div><div class="gm-comp"></div>`,
@@ -38,6 +39,8 @@
         if (anim) EM.anim(eq, [{ transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 260 });
         if (bal && S.L.x === 1 && S.L.u === 0 && S.R.x === 0) win();
       }
+      el.querySelectorAll('[data-take]').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.take[0], ty = b.dataset.take[1]; const w = el.querySelector(`.pan-${k} [data-t="${ty}"]`);
+        if (w) take(k, ty, w); else msg.innerHTML = t('لا يوجد من هذا النوع في هذه الكفة.', 'None of that kind on this pan.'); }));
       function take(k, type, w) {
         const other = k === 'L' ? 'R' : 'L';
         if (S.pending) { // completing a pair
@@ -113,8 +116,8 @@
   .pan::before{content:"";position:absolute;left:50%;top:0;height:96px;border-left:2px solid var(--ink-2)}
   .pan .dish{position:absolute;left:4px;right:4px;top:96px;height:14px;border-radius:0 0 70px 70px;background:var(--ink-2)}
   .pan-in{position:absolute;left:8px;right:8px;bottom:56px;display:flex;flex-wrap:wrap-reverse;justify-content:center;align-items:flex-end;gap:3px}
-  .wx,.wu{display:grid;place-items:center;cursor:pointer;font-weight:700;transition:transform .15s}.wx{width:40px;height:40px;border-radius:8px;background:var(--pri);color:var(--on-pri);font:italic 700 22px "STIX Math",serif}
-  .wu{width:24px;height:24px;border-radius:50%;background:var(--hl);color:#1D2742;font:700 12px Inter;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}.wx:active,.wu:active{transform:scale(.9)}.wu{position:relative}.half-t{color:var(--pri);font-weight:600;display:inline-flex;gap:6px;align-items:center}.wu::after{content:"";position:absolute;inset:-8px}
+  .gm-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}.gm-keys .chip{justify-content:center}.wx,.wu{display:grid;place-items:center;cursor:pointer;font-weight:700;transition:transform .15s}.wx{width:40px;height:40px;border-radius:8px;background:var(--pri);color:var(--on-pri);font:italic 700 22px "STIX Math",serif}
+  .wu{width:24px;height:24px;border-radius:50%;background:#F3DFA6;color:#1D2742;font:700 12px Inter;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}.wx:active,.wu:active{transform:scale(.9)}.wu{position:relative}.half-t{color:var(--pri);font-weight:600;display:inline-flex;gap:6px;align-items:center}.wu::after{content:"";position:absolute;inset:-8px}
   .glow{animation:em-glow 1s ease-in-out infinite;outline:3px solid var(--pri);outline-offset:2px}@keyframes em-glow{50%{transform:translateY(-4px)}}
   .eq{text-align:center;font-size:30px;padding:6px 0;transition:color .3s}.eq.off{color:var(--red)}
   .gm-msg{min-height:44px;text-align:center}.ok-t{color:var(--ok);font-weight:600;display:inline-flex;gap:6px;align-items:center}.bad-t{color:var(--red);font-weight:700}

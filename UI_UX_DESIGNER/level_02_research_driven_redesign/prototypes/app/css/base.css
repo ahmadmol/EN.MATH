@@ -40,7 +40,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .muted { color: var(--ink-2); } .num { font-family: "Inter", sans-serif; font-variant-numeric: tabular-nums; }
 
 /* ---------- maths: LTR islands ---------- */
-.math { direction: ltr; unicode-bidi: isolate; display: inline-block; vertical-align: middle; font-family: "STIX Math", "Cambria Math", serif; font-size: 1.12em; white-space: nowrap; color: var(--math-ink, inherit); }
+.math { direction: ltr; unicode-bidi: isolate; display: inline-block; vertical-align: middle; font-family: "STIX Math", "Cambria Math", serif; font-size: 1.12em; white-space: normal; max-width: 100%; color: var(--math-ink, inherit); }
 .math i { font-style: italic; } .math sup { font-size: .62em; vertical-align: .62em; line-height: 0; margin-inline-start: .1em; } .math sub { font-size: .62em; vertical-align: -.25em; line-height: 0; }
 svg { direction: ltr; } svg text { unicode-bidi: plaintext; } .math .op { margin: 0 .2em; }
 .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font-size: .9em; line-height: 1.05; margin: 0 .1em; }
@@ -70,8 +70,22 @@ body[data-theme="dark"] .oc-ic { background: color-mix(in srgb, var(--pri) 20%, 
 .toast { position: absolute; z-index: 60; inset-inline: 18px; bottom: 100px; padding: 14px 16px; border-radius: 16px; background: var(--ink); color: var(--bg); font-weight: 600; }
 .row { display: flex; align-items: center; gap: 10px; } .col { display: flex; flex-direction: column; } .grow { flex: 1; min-width: 0; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-[data-motion="reduced"] * { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+[data-motion="reduced"] *, [data-motion="reduced"] *::before, [data-motion="reduced"] *::after { transition: none !important; animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+/* (no .01ms transitions: a tiny duration makes every property of every element transition, which can leave a colour half-way when the animation clock stalls) */
 /* headless review shots: index.html?shot#screen?dir=A… renders the phone screen only */
 body.shot { padding: 0; display: block; background: #000; } body.shot #panel { display: none; }
 body.shot #phone { position: fixed; left: 0; top: 0; width: 393px; height: 852px; padding: 0; border-radius: 0; box-shadow: none; zoom: 1 !important; } body.shot #viewport { border-radius: 0; }
 [hidden]{display:none !important}
+
+/* ===== Round 3 · accessibility floor (measured by checks/a11y.sh) =====
+   Touch targets: 48×48 dp minimum for every control (DESIGN_SYSTEM: 48 dp, 56 dp for the main action).
+   1 CSS px = 1 dp in the 393-px phone frame. Screen-level rules may make a control bigger, never smaller. */
+#viewport :is(button, summary, select, [role="button"], [role="tab"], [role="checkbox"], [role="radio"], [data-go], input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"])):not(svg *) { min-height: 48px !important; min-width: 48px !important; }
+#viewport summary { display: flex; align-items: center; }
+#viewport input[type="range"] { min-height: 48px; }
+#viewport label:has(> input[type="checkbox"], > input[type="radio"]) { min-height: 48px; cursor: pointer; } #viewport input[type="checkbox"], #viewport input[type="radio"] { width: 22px; height: 22px; }
+/* Focus: a visible ring on every control. Chamfered B shapes clip anything drawn outside them, so the ring sits inside. */
+#viewport :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+body[data-dir="B"] #viewport :is(.btn, .card, .chip, .iconbtn):focus-visible { outline-offset: -5px; }
+body[data-dir="B"] #viewport .btn.primary:focus-visible, #viewport .chip.on:focus-visible, #viewport .sg.on:focus-visible { outline-color: var(--on-pri); }
+#viewport svg :focus-visible { outline: none; }

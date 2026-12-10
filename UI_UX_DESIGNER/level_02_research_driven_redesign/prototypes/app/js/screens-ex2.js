@@ -370,6 +370,33 @@
     answer: () => M.m('x = 2 or x = −5'), why: () => t('الجداء معدوم ⟺ أحد عوامله معدوم.', 'A product is zero ⟺ one factor is zero.') };
 
   EM.EX = X;
+  /* Round 3 · the full hint ladder of EDUCATIONAL_STRATEGY §6.4 for every type:
+     1 nudge · 2 strategy · 3 worked step · 4 full solution (why + answer). Reaching rung 4 means the item is not counted
+     correct and a twin follows. Rungs 1–3 are written per item below; rung 4 comes from the item's why() and answer(). */
+  const xx = v('x');
+  const LAD = {
+    choice: [() => t('انظر إلى آخر رقم في 15 وفي 25. ماذا تلاحظ؟', 'Look at the last digit of 15 and 25. What do you notice?'), () => t('ابحث عن القاسم المشترك الأكبر للعددين، ثم اقسم البسط والمقام عليه.', 'Find the GCD of the two numbers, then divide top and bottom by it.'), () => t(`${M.m('15 = 3 × 5')} و${M.m('25 = 5 × 5')}، إذن القاسم المشترك الأكبر ${M.m('5')}.`, '15 = 3 × 5 and 25 = 5 × 5, so the GCD is 5.')],
+    tf: [() => t(`جرّب قيمة سهلة: ${M.m(`${xx} = 1`)}. هل الطرفان متساويان؟`, 'Try an easy value: x = 1. Are both sides equal?'), () => t(`قارن مع خاصية الجداء ${M.m('ln(ab) = ln a + ln b')}.`, 'Compare with the product rule ln(ab) = ln a + ln b.'), () => t(`عند ${M.m(`${xx} = 1`)}: ${M.m('ln 2 ≈ 0.69')}، بينما ${M.m('2 ln 1 = 0')}. إذن المساواة لا تتحقق دائمًا.`, 'At x = 1: ln 2 ≈ 0.69, while 2 ln 1 = 0. So it does not always hold.')],
+    input: [() => t('ما أكبر عدد يقسم 18 و24 معًا؟', 'What is the largest number dividing 18 and 24?'), () => t('اقسم البسط والمقام على القاسم المشترك الأكبر مرة واحدة.', 'Divide top and bottom by the GCD, once.'), () => t(`${M.m('gcd(18, 24) = 6')}، و${M.m('18 ÷ 6 = 3')}. بقي المقام.`, 'gcd(18, 24) = 6, and 18 ÷ 6 = 3. Now the bottom.')],
+    blanks: [() => M.m('(a + b)<sup>2</sup> = a<sup>2</sup> + 2ab + b<sup>2</sup>'), () => t(`هنا ${M.m(`a = ${xx}`)} و${M.m('b = 3')}. عوّض في كل حد.`, 'Here a = x and b = 3. Substitute in each term.'), () => M.m(`2ab = 2 × ${xx} × 3 = 6${xx}`)],
+    order: [() => t(`اجمع ${M.m(xx)} في طرف واحد أولًا.`, 'Gather x on one side first.'), () => t(`أضف ${M.m(xx)} إلى الطرفين، ثم اطرح 5 من الطرفين، ثم اقسم على معامل ${M.m(xx)}.`, 'Add x to both sides, then subtract 5, then divide by the coefficient of x.'), () => M.m(`3${xx} + 5 + ${xx} = 11 − ${xx} + ${xx} → 4${xx} + 5 = 11`)],
+    match: [() => M.m(`(${xx}<sup>n</sup>)′ = n${xx}<sup>n−1</sup>`), () => t(`اكتب ${F(1, xx)} بالشكل ${M.m(`${xx}<sup>−1</sup>`)} وطبّق القاعدة نفسها، وتذكّر أن ${M.m(`(ln ${xx})′ = ${M.frac(1, xx)}`)}.`, 'Write 1/x as x⁻¹ and use the same rule; remember (ln x)′ = 1/x.'), () => M.m(`(${M.frac(1, xx)})′ = (${xx}<sup>−1</sup>)′ = −${xx}<sup>−2</sup> = −${M.frac(1, `${xx}<sup>2</sup>`)}`)],
+    categorize: [() => t(`هل ${M.m('√9')} عدد صحيح؟`, 'Is √9 a whole number?'), () => t('العدد العادي يُكتب نسبة عددين صحيحين. الجذر التربيعي لعدد صحيح ليس مربعًا تامًا ليس عاديًا.', 'A rational number is a ratio of two integers. The square root of a whole number that is not a perfect square is irrational.'), () => t(`${M.m('√9 = 3 = 3/1')} عادي، أما ${M.m('√2')} و${M.m('√5')} فلا يساويان أي كسر.`, '√9 = 3 = 3/1 is rational; √2 and √5 equal no fraction.')],
+    numline: [() => t('الإشارة السالبة: يسار الصفر.', 'Minus: left of zero.'), () => t(`قسّم المسافة بين ${M.m('0')} و${M.m('−1')} إلى أربعة أجزاء متساوية.`, 'Split the gap between 0 and −1 into four equal parts.'), () => t(`${M.m(`−${M.frac(3, 4)} = −0.75`)}: ثلاثة أجزاء من أربعة على الطريق من ${M.m('0')} إلى ${M.m('−1')}.`, '−3/4 = −0.75: three parts out of four on the way from 0 to −1.')],
+    plot: [() => t('الإحداثي الأول أفقي، والثاني عمودي.', 'The first coordinate is horizontal, the second vertical.'), () => t(`من المبدأ: تحرّك على محور ${M.m(xx)} بمقدار الإحداثي الأول، ثم على محور ${M.m('y')} بمقدار الثاني.`, 'From the origin: move along x by the first coordinate, then along y by the second.'), () => t(`${M.m('A(2, −1)')}: خطوتان يمينًا، ثم خطوة إلى الأسفل.`, 'A(2, −1): two steps right, then one step down.')],
+    graph: [() => t(`أين يقطع المستقيم محور ${M.m('y')}؟`, 'Where does the line cross the y-axis?'), () => t(`${M.m('p')} هي قيمة ${M.m('y')} عند ${M.m(`${xx} = 0`)}، و${M.m(`m = ${M.frac('Δy', 'Δx')}`)}.`, 'p is y at x = 0, and m = Δy/Δx.'), () => M.m(`p = 1, m = ${M.frac('5 − 1', '2 − 0')} = 2`)],
+    fraction: [() => t('المقام = عدد الأجزاء المتساوية.', 'The denominator = the number of equal parts.'), () => t('اكتب الكسر في أبسط صورة أولًا؛ مقامه هو أقل عدد ممكن من الأجزاء.', 'Write the fraction in simplest form first; its denominator is the fewest parts.'), () => t(`${F(3, 4)} في أبسط صورة، فالشريط ${M.m('4')} أجزاء.`, '3/4 is already simplest, so the bar has 4 parts.')],
+    balance: [() => t('أزل الـ 3 من الكفتين أولًا.', 'Remove the 3 from both pans first.'), () => t('ما تفعله بكفة تفعله بالأخرى: اطرح أولًا، ثم اقسم.', 'Whatever you do to one pan, do to the other: subtract first, then divide.'), () => M.m(`2${xx} + 3 − 3 = 11 − 3 → 2${xx} = 8`)],
+    geometry: [() => t('الظل = المقابل ÷ المجاور.', 'tan = opposite ÷ adjacent.'), () => t(`المقابل للزاوية ${M.m('Â')} هو ${M.m('BC')}، والمجاور ${M.m('AB = 4')}.`, 'Opposite Â is BC; adjacent is AB = 4.'), () => M.m(`${M.frac('BC', '4')} = ${M.frac(3, 4)} → BC = 3`)],
+    finderr: [() => t('تابع مركب: ما مشتق ما داخل القوس؟', 'A composite: what is the derivative of the inside?'), () => t(`${M.m('(u<sup>n</sup>)′ = n·u<sup>n−1</sup>·u′')} مع ${M.m(`u = 2${xx} + 1`)}.`, '(uⁿ)′ = n·uⁿ⁻¹·u′ with u = 2x + 1.'), () => M.m(`u′ = 2, (u<sup>3</sup>)′ = 3u<sup>2</sup> · 2`)],
+    steps: [() => M.m('ln a + ln b = ln(ab)'), () => t('لوغاريتمان متساويان ⟺ ما داخلهما متساوٍ، ثم تحقّق من مجموعة التعريف.', 'Equal logs ⟺ equal insides; then check the domain.'), () => M.m(`${xx}(${xx} − 2) = 3 → ${xx}<sup>2</sup> − 2${xx} − 3 = 0 → (${xx} − 3)(${xx} + 1) = 0`)],
+    strategy: [() => t('جداء يساوي صفرًا: متى يحدث ذلك؟', 'A product equals zero: when does that happen?'), () => t('لا حاجة إلى النشر: الجداء معدوم إذا انعدم أحد عوامله.', 'No need to expand: a product is zero when one factor is zero.'), () => M.m(`${xx} − 2 = 0 or ${xx} + 5 = 0`)],
+  };
+  Object.keys(LAD).forEach((k) => { if (X[k]) X[k].ladder = LAD[k]; });
+  X.match.answer = () => `<span class="col" style="gap:2px">${PAIRS.map((pp) => M.m(`${pp[0]} → ${pp[1]}`)).join('')}</span>`;
+  const RUNGS = [['إشارة', 'Nudge'], ['استراتيجية', 'Strategy'], ['خطوة محلولة', 'Worked step'], ['الحل الكامل', 'Full solution']];
+  EM.EX_RUNGS = RUNGS;
+
   const ORDER = ['choice', 'tf', 'input', 'blanks', 'order', 'match', 'categorize', 'numline', 'plot', 'graph', 'fraction', 'balance', 'geometry', 'finderr', 'steps', 'strategy'];
 
   /* ================= the screen ================= */
@@ -381,7 +408,7 @@
         <div class="body pl-body"><div class="qtext">${T.q()}</div><div class="ex-area"></div><div class="ex-hints"></div></div>
         <div class="pl-foot"><div class="pl-fb" hidden></div><div class="pl-kp"></div><div class="pl-act"><div class="pl-comp"></div>${btn(t('تحقّق', 'Check'), { attrs: 'data-check disabled' })}</div></div>`; },
     mount(el, p) {
-      const T = X[p.type] || X.input; const st = p.state || 'empty'; let alt = st === 'alt', a = null, tries = 0, hintN = 0, phase = 'answer';
+      const T = X[p.type] || X.input; const st = p.state || 'empty'; let alt = st === 'alt', a = null, tries = 0, hintN = 0, phase = 'answer', solved = false;
       T._mark = null; T._bad = []; T._badLine = undefined; T._fbu = undefined; T._st = null;
       const area = el.querySelector('.ex-area'), fb = el.querySelector('.pl-fb'), kpEl = el.querySelector('.pl-kp'), check = el.querySelector('[data-check]'), hintB = el.querySelector('.pl-hint'), hints = el.querySelector('.ex-hints');
       const comp = EM.companion.mount(el.querySelector('.pl-comp'), { size: 58, bubble: true });
@@ -401,7 +428,7 @@
       const whyLine = () => (T.why ? `<details class="why"><summary>${t('لماذا؟', 'Why?')}</summary>${T.why()}</details>` : '');
       function verdict() {
         const r = T.check(a); draw();
-        if (r.r === 'ok' || (r.r === 'form' && r.accept)) { phase = 'done'; EM.feedback('correct'); feedback('ok', (r.fb ? `<div>${r.fb}</div>` : '') + whyLine()); setCheck(true, t('تابع', 'Continue')); check.dataset.next = 1; kpEl.innerHTML = ''; return; }
+        if (r.r === 'ok' || (r.r === 'form' && r.accept)) { phase = 'done'; EM.feedback('correct'); feedback('ok', (r.fb ? `<div>${r.fb}</div>` : '') + (solved ? `<div class="cap muted">${t('رأيت الحل الكامل، فلا تُحسب هذه صحيحة في الإتقان. تعود المهارة لاحقًا بسؤال توأم بأرقام جديدة.', 'You saw the full solution, so this does not count toward mastery. The skill comes back later as a twin with new numbers.')}</div>` : '') + whyLine()); setCheck(true, t('تابع', 'Continue')); check.dataset.next = 1; kpEl.innerHTML = ''; return; }
         if (r.r === 'step') { EM.feedback('correct'); feedback('step', r.fb); setCheck(false); return; }
         if (r.r === 'form') { EM.feedback('tap'); feedback('form', r.fb + `<div class="cap muted">${t('لا تُحسب خطأ؛ أعد كتابتها بالشكل المطلوب.', 'Not counted as a mistake; rewrite it in the asked form.')}</div>`, r.head);
           setCheck(true, t('أعد الكتابة', 'Rewrite')); check.dataset.retry = 1; return; }
@@ -410,9 +437,15 @@
         else { phase = 'done'; feedback('bad', `${r.fb || ''}<div class="sol">${t('الإجابة:', 'Answer:')} ${T.answer()}</div>${whyLine()}<div class="cap muted">${t('يعود إليك سؤال مثله بأرقام جديدة في جولة الإصلاح.', 'A similar question with new numbers returns in the fix round.')}</div>`); setCheck(true, t('تابع', 'Continue')); check.dataset.next = 1; }
       }
       function hint() { if (check.dataset.retry) { delete check.dataset.retry; fb.hidden = true; setCheck(ready()); }
-        const H = T.hints || []; if (!H.length) return; hintN = Math.min(hintN + 1, H.length);
-        hints.innerHTML = `<div class="card hintcard"><div class="row" style="gap:8px">${icon('hint', 18)}<b class="h2 grow">${t('تلميحات', 'Hints')}</b><span class="cap muted num">${dg(hintN)}/${dg(H.length)}</span></div><ol>${H.slice(0, hintN).map((h) => `<li class="b1">${h()}</li>`).join('')}</ol><p class="cap muted" style="margin:4px 0 0">${t('التلميحات مجانية. الإجابة بعدها لا تُحسب «من أول مرة».', 'Hints are free. An answer after a hint doesn’t count as “first try”.')}</p></div>`;
-        if (hintN >= H.length) hintB.disabled = true; comp.set('hint'); }
+        const L = T.ladder || (T.hints || []).slice(0, 3); if (!L.length) return; hintN = Math.min(hintN + 1, 4); if (hintN === 4) solved = true;
+        const body = (k) => k < 3 ? (L[k] ? L[k]() : '') : `${T.why ? `<div>${T.why()}</div>` : ''}<div class="sol">${t('الإجابة:', 'Answer:')} ${T.answer()}</div><div class="cap muted">${t('بعد الحل الكامل لا يُحسب هذا السؤال صحيحًا، وتعود المهارة إليك لاحقًا بسؤال توأم بأرقام جديدة في المراجعة.', 'After the full solution this item is not counted correct; the skill comes back later as a twin with new numbers in review.')}</div>`;
+        hints.innerHTML = `<div class="card hintcard" role="region" aria-label="${t('سلّم التلميحات', 'Hint ladder')}"><div class="row" style="gap:8px">${icon('hint', 18)}<b class="h2 grow">${t('تلميحات', 'Hints')}</b><span class="cap muted num">${dg(hintN)}/${dg(4)}</span></div>
+          <ol class="ladder">${RUNGS.slice(0, hintN).map(([ra, re], k) => `<li class="b1 ${k === 3 ? 'full' : ''}"><span class="tag">${t(ra, re)}</span> ${body(k)}</li>`).join('')}</ol>
+          <p class="cap muted" style="margin:4px 0 0">${hintN < 3 ? t('التلميحات مجانية. الإجابة بعدها لا تُحسب «من أول مرة».', 'Hints are free. An answer after a hint doesn’t count as “first try”.') : hintN === 3 ? t('الدرجة التالية تعرض الحل كاملًا، وعندها لا يُحسب السؤال صحيحًا.', 'The next rung shows the full solution; then the item is not counted correct.') : ''}</p></div>`;
+        hintB.setAttribute('aria-label', hintN < 4 ? t(`التلميح التالي: ${RUNGS[hintN][0]}`, `Next hint: ${RUNGS[hintN][1]}`) : t('لا تلميحات أخرى', 'No more hints'));
+        if (hintN >= 4) hintB.disabled = true; comp.set('hint');
+        /* the newest rung is the one to read: bring it above the keypad */
+        const last = hints.querySelector('.ladder li:last-child'); if (last) setTimeout(() => { const card = hints.querySelector('.hintcard'); (card || last).scrollIntoView({ block: 'end', behavior: EM.state.motion === 'reduced' ? 'auto' : 'smooth' }); }, 80); }
       check.addEventListener('click', () => { if (check.dataset.next) { delete check.dataset.next; EM.back(); return; }
         if (check.dataset.retry) { delete check.dataset.retry; fb.hidden = true; T._mark = null; T._bad = []; T._badLine = undefined; T._fbu = undefined; draw(); setCheck(ready()); return; } verdict(); });
       hintB.addEventListener('click', () => { EM.feedback('tap'); hint(); });
@@ -422,7 +455,7 @@
       if (st === 'form' && T.noForm) { draw(); feedback('na', T.formNote ? T.formNote() : ''); setCheck(false); }
       else if (st === 'entered' || st === 'alt') { a = preset('entered'); draw(); setCheck(ready()); }
       else if (st === 'correct' || st === 'wrong' || st === 'form') { a = preset(st); draw(); verdict(); }
-      else if (st === 'hint') { a = preset('wrong'); draw(); verdict(); hint(); if ((T.hints || []).length > 1) hint(); }
+      else if (st === 'hint') { a = preset('wrong'); draw(); verdict(); for (let k = 0; k < Math.min(4, Number(p.rungs) || 3); k++) hint(); }
       else { draw(); setCheck(false); }
       return () => comp.destroy();
     } });
@@ -442,13 +475,13 @@
   .kp2-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.kp2-keys .kp-k{min-height:46px;font-size:calc(var(--fs)*20px)}.kp2-keys .kp-k sup{font-size:.6em}
   .kt-fr{display:flex;flex-direction:column;align-items:center;gap:2px}.kt-fr i{width:14px;height:10px;border:2px solid currentColor;border-radius:2px;display:block}.kt-fr b{width:20px;height:2px;background:currentColor;display:block}
   .ans2{display:flex;justify-content:center;align-items:center;gap:6px;margin:14px 0;flex-wrap:wrap}.slot2{min-width:120px;min-height:56px;padding:4px 14px;border-radius:14px;background:var(--paper);box-shadow:inset 0 0 0 2px var(--line);font-size:calc(var(--fs)*26px);display:inline-grid;place-items:center}
-  .slot2.on{box-shadow:inset 0 0 0 2.5px var(--pri)}.slot2 .math{font-size:1em}.ph{color:var(--ink-2);opacity:.6}.blank-eq{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;font-size:calc(var(--fs)*22px)}.blank-eq .slot2{min-width:64px;font-size:calc(var(--fs)*22px)}
-  .alt-in{display:flex;flex-direction:column;gap:4px;margin-top:10px}.alt-in input,.nin{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink);font:600 calc(var(--fs)*18px) Inter;padding:0 12px}
+  .slot2.on{box-shadow:inset 0 0 0 2.5px var(--pri)}.slot2 .math{font-size:1em}.ph{color:var(--ink-2)}.blank-eq{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;font-size:calc(var(--fs)*22px)}.blank-eq .slot2{min-width:64px;font-size:calc(var(--fs)*22px)}
+  .alt-in{display:flex;flex-direction:column;gap:4px;margin-top:10px;min-width:0}.alt-in input{width:100%;box-sizing:border-box}.alt-in input,.nin{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink);font:600 calc(var(--fs)*18px) Inter;padding:0 12px}
   .alt-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.alt-cat{gap:6px}.alt-cat .chip{min-height:44px}
   .tf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.tfb{min-height:64px;font:700 calc(var(--fs)*18px) var(--font-display)}.tfb.sel{box-shadow:inset 0 0 0 2.5px var(--pri) !important}.tf-why{display:block;margin:6px 0}
   .mp{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mpc{min-height:56px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:calc(var(--fs)*20px);position:relative}.mpc.sel{box-shadow:inset 0 0 0 2.5px var(--pri) !important}.mpc.done{opacity:.85;background:color-mix(in srgb,var(--pri) 10%,var(--paper)) !important}.mpc.bad{box-shadow:inset 0 0 0 2.5px var(--red) !important}.mp-n{font-size:calc(var(--fs)*15px);color:var(--pri);font-weight:700}
   .dz2{font-size:calc(var(--fs)*19px);min-height:48px}.dz2.picked{outline:3px solid var(--pri);outline-offset:2px}.dz2.bad{box-shadow:inset 0 0 0 2px var(--red) !important;color:var(--red)}
-  .nl{padding:8px !important}.nl-svg{width:100%;display:block;touch-action:none}.nl-t{font:600 13px Inter;fill:var(--ink)}.nl-hint{font:600 12px "Plex Arabic";fill:var(--ink-2)}.nl-read{text-align:center;min-height:18px}
+  .ladder{padding-inline-start:0;list-style:none;display:flex;flex-direction:column;gap:8px;margin:8px 0}.ladder .tag{margin-inline-end:6px}.ladder li.full{border-top:1px dashed var(--line);padding-top:8px}.nl{padding:8px !important}.nl-svg{width:100%;display:block;touch-action:none}.nl-t{font:600 13px Inter;fill:var(--ink)}.nl-hint{font:600 12px "Plex Arabic";fill:var(--ink-2)}.nl-read{text-align:center;min-height:18px}
   .pp-svg,.gm-svg,.geo-svg{width:100%;display:block;touch-action:none}.ax-t{font:500 11px Inter;fill:var(--ink-2)}.pt-l{font:700 14px Inter;fill:var(--ink)}
   .gm-read,.geo-read{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:calc(var(--fs)*20px);padding:6px 0}.geo-read .muted{font-size:calc(var(--fs)*15px)}
   .sl2s{display:flex;flex-direction:column;gap:8px;margin-top:10px}.sl2{display:grid;grid-template-columns:90px 1fr 76px;gap:8px;align-items:center}.sl2 input[type=range]{width:100%;accent-color:var(--pri);height:32px}

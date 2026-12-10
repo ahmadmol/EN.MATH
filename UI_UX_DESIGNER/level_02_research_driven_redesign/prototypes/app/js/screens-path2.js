@@ -98,9 +98,9 @@
   EM.screen('path-states', { title: 'كل أنواع المحطات وحالاتها', group: 'path',
     render: () => `${ui.status()}${ui.top({ title: t('أنواع المحطات وحالاتها', 'Station kinds & states'), sub: t('§5.1 × §5.2 · انقر أي محطة لترى ورقتها', '§5.1 × §5.2 · tap any station for its sheet') })}<div class="body">
       <div class="card ps-legend b2">${t('الحالة تُقرأ بالشكل لا باللون وحده: مقفلة = إطار باهت وقفل، متاحة = إطار، الحالية = ممتلئة ونابضة، قيد التقدم = امتلاء جزئي، مكتملة = علامة صح، متقنة = ذهب ونجمة، مراجعة = حلقة برتقالية.', 'State reads by shape, not colour alone: locked = faint + lock, available = outline, current = filled + pulse, in progress = partial fill, completed = check, mastered = gold + star, review = orange ring.')}</div>
-      <div class="ps-grid" style="--cols:${STATES.length}"><span></span>${STATES.map((s) => `<small class="ps-h">${stName(s)}</small>`).join('')}
+      <div class="ps-scroll" role="region" tabindex="0" aria-label="${t('جدول الأنواع والحالات، يُمرَّر أفقيًا', 'Kinds × states table, scrolls sideways')}"><div class="ps-grid" style="--cols:${STATES.length}"><span></span>${STATES.map((s) => `<small class="ps-h">${stName(s)}</small>`).join('')}
       ${KINDS.map((k) => `<small class="ps-k">${kindName(k)}</small>${STATES.map((s) => { const ok = !(k === 'REVIEW' && ['IN_PROGRESS'].includes(s)) && !(k === 'MILESTONE' && ['IN_PROGRESS', 'REVIEW_DUE'].includes(s));
-        return ok ? `<button class="ps-c" data-k="${k}" data-s="${s}" aria-label="${kindName(k)} · ${stName(s)}">${nodeHTML({ kind: k, state: s, progress: .5, id: 'x' }, 34)}</button>` : '<span class="ps-na" title="—">·</span>'; }).join('')}`).join('')}</div>
+        return ok ? `<button class="ps-c" data-k="${k}" data-s="${s}" aria-label="${kindName(k)} · ${stName(s)}">${nodeHTML({ kind: k, state: s, progress: .5, id: 'x' }, 34)}</button>` : '<span class="ps-na" title="—">·</span>'; }).join('')}`).join('')}</div></div>
       <p class="cap muted">${t('«·» = تركيبة لا تحدث: محطة المراجعة لا تُحفظ في منتصفها (3 دقائق)، والمعلم يُكشف مرة واحدة.', '“·” = a combination that never occurs: a review is too short to pause, and a milestone is revealed once.')}</p>
       <h3 class="h2">${t('الامتحان التجريبي', 'Mock exam')}</h3><p class="b2 muted">${t('ليس على المسار: يُفتح من «الامتحان» في رئيسية البكالوريا (§5.1).', 'Not on the path: it opens from “Exam” on the Bac home (§5.1).')}</p>
       ${btn(t('ورقة المحطة الحالية', 'Current station sheet'), { kind: 'quiet', block: true, attrs: 'data-cur' })}</div>`,
@@ -185,7 +185,7 @@
     const fullAt = [perWeek + 1, perWeek + 2, perWeek + 3, perWeek + 4].find((k) => k <= 7 && compilePlan(k).coverage === 100);
     const warn = P.coverage < 100 ? `<div class="banner warn">${icon('info', 18)}<span>${t(`بهذا الإيقاع تغطي ${M.pct(P.coverage)} من وزن الامتحان قبل حزيران، والخطة تبدأ بالأعلى أثرًا. ${fullAt ? `لتغطية كل الوحدات تحتاج ${n(fullAt)} جلسات في الأسبوع.` : 'حتى 7 جلسات في الأسبوع لا تغطي كل شيء؛ ركّز على الأعلى أثرًا.'}`, `At this pace you cover ${P.coverage}% of the exam weight before June; the plan starts with the highest impact. ${fullAt ? `To cover every unit you need ${fullAt} sessions a week.` : 'Even 7 sessions a week don’t cover everything; focus on the highest impact.'}`)}</span></div>`
       : `<div class="banner ok">${icon('check', 18)}<span>${t(`تتسع كل الوحدات، ويبقى ${n(P.learnWeeks * P.cap - P.needTotal)} جلسة احتياطية.`, `Every unit fits, with ${P.learnWeeks * P.cap - P.needTotal} spare sessions.`)}</span></div>`;
-    return `<div class="card plan-head"><div class="row"><div class="grow"><small class="cap muted">${t('الامتحان', 'Exam')}</small><b class="h2" style="display:block">${date(D.examDate, true)} · ${n(D.daysLeft())} ${t('يومًا', 'days')}</b></div><span class="chip" data-go="pace">${icon('gear', 14)} ${t('الإيقاع', 'Pace')}</span></div>
+    return `<div class="card plan-head"><div class="row"><div class="grow"><small class="cap muted">${t('الامتحان', 'Exam')}</small><b class="h2" style="display:block">${date(D.examDate, true)} · ${n(D.daysLeft())} ${t('يومًا', 'days')}</b></div><button class="chip" data-go="pace">${icon('gear', 14)} ${t('الإيقاع', 'Pace')}</button></div>
       <div class="pw" role="group" aria-label="${t('جلسات في الأسبوع', 'Sessions per week')}">${[3, 4, 5, 6, 7].map((k) => `<button class="chip ${k === perWeek ? 'on' : ''}" data-pw="${k}">${n(k)}</button>`).join('')}<span class="cap muted">${t('جلسات/أسبوع · 40 د', 'sessions/week · 40 min')}</span></div></div>
       ${warn}
       <div class="card gt"><div class="gt-axis"><span>${wkDate(1)}</span><span>${date(D.examDate)}</span></div>${bars}${marks}<p class="cap muted" style="margin:8px 0 0">${t('◆ امتحان تجريبي قصير. الترتيب: المتطلبات أولًا، ثم الأعلى أثرًا لكل جلسة. جلسة كل أسبوع محجوزة للمراجعة والإصلاح.', '◆ short mock exam. Order: prerequisites first, then highest impact per session. One session a week is kept for review and fixing.')}</p></div>
@@ -242,7 +242,7 @@
   };
   const P = (θ, β) => 1 / (1 + Math.exp(-(θ - β)));
   EM.screen('placement-test', { title: 'فحص تحديد المستوى (متكيف)', group: 'path',
-    render: () => `${ui.status()}<header class="pl-top"><button class="iconbtn" data-back aria-label="${t('إغلاق', 'Close')}">${icon('x', 22)}</button><div class="grow"><b class="h2">${t('فحص سريع', 'Quick check')}</b><div class="cap muted pt-n"></div></div><span class="chip pt-skip" data-go="placement-result" data-params='{"theta":0}'>${t('لا أعرف، تخطَّ', 'I don’t know, skip')}</span></header>
+    render: () => `${ui.status()}<header class="pl-top"><button class="iconbtn" data-back aria-label="${t('إغلاق', 'Close')}">${icon('x', 22)}</button><div class="grow"><b class="h2">${t('فحص سريع', 'Quick check')}</b><div class="cap muted pt-n"></div></div><button class="chip pt-skip" data-go="placement-result" data-params='{"theta":0}'>${t('لا أعرف، تخطَّ', 'I don’t know, skip')}</button></header>
       <div class="body"><div class="pt-bar"><i></i></div><div class="pt-q"></div><p class="cap muted pt-note">${t('الأسئلة تتكيف معك: تصعب حين تصيب وتسهل حين تخطئ. لا علامات هنا، فقط نقطة بداية عادلة.', 'Questions adapt: harder when you’re right, easier when you’re not. No marks, just a fair start point.')}</p></div>`,
     mount(el, p) {
       const bank = PLACE[EM.state.stage]; let θ = 0, asked = [], K = 1.2; const N = EM.state.stage === 'bac' ? 5 : 7;
@@ -295,7 +295,7 @@
   body[data-dir="C"] .nd.s-IN_PROGRESS .star path{fill:color-mix(in srgb,var(--star-c) 45%,transparent);stroke:var(--star-c)}
   body[data-dir="B"] .nd.k-MILESTONE.s-LOCKED,body[data-dir="B"] .nd.k-UNIT_TEST.s-LOCKED{background:color-mix(in srgb,var(--gold) 40%,var(--line))}
   body[data-dir="B"] .nd.s-REVIEW_DUE{background:#D9822B}body[data-dir="B"] .nd.s-REVIEW_DUE{color:#2B1A00}body[data-theme="dark"][data-dir="B"] .nd.s-REVIEW_DUE{color:#2B1A00}
-  .ps-legend{margin-bottom:10px}.ps-grid{display:grid;grid-template-columns:64px repeat(var(--cols),1fr);gap:4px 2px;align-items:center;margin-bottom:10px}
+  .ps-legend{margin-bottom:10px}.ps-scroll{overflow-x:auto;margin:0 -18px;padding:0 18px}.ps-grid{display:grid;grid-template-columns:64px repeat(var(--cols),minmax(48px,1fr));min-width:max-content;gap:4px 2px;align-items:center;margin-bottom:10px}
   .ps-h{font-size:calc(var(--fs)*9.5px);text-align:center;color:var(--ink-2);line-height:1.15}.ps-k{font-size:calc(var(--fs)*11px);font-weight:600;line-height:1.2}
   .ps-c{display:grid;place-items:center;min-height:48px}.ps-na{text-align:center;color:var(--ink-2)}
   body.fs-large .ps-grid{grid-template-columns:repeat(4,1fr)}body.fs-large .ps-h,body.fs-large .ps-grid>span:first-child{display:none}body.fs-large .ps-k{grid-column:1/-1;margin-top:8px}
@@ -316,9 +316,9 @@
   .gt-final .gt-t i{background:var(--gold,var(--pri))}.gt-m{position:absolute;top:-3px;width:10px;height:10px;margin-inline-start:-5px;transform:rotate(45deg);background:var(--gold,var(--red))}
   body.fs-large .gt-r{grid-template-columns:1fr}.plan-body .now{margin-top:10px}
   .pr-rows{gap:8px;margin:14px 0}.pr-r{display:flex;align-items:center;gap:8px}.pr-bar{width:80px;height:8px;border-radius:4px;background:var(--line);flex:none}.pr-bar i{display:block;height:100%;border-radius:4px;background:var(--pri)}
-  .tag.pr-known{background:var(--ok-bg) !important;color:var(--ok) !important}.tag.pr-later{background:var(--line) !important;color:var(--ink-2) !important}
+  .tag.pr-known{background:var(--ok-bg) !important;color:var(--ok) !important}.tag.pr-later{background:var(--line) !important;color:var(--ink) !important}
   body.fs-large .pr-r{flex-wrap:wrap}
-  .pt-q{margin-top:10px}.pt-note{margin-top:16px}.pt-skip{min-height:40px !important}
+  .pt-q{margin-top:10px}.pt-note{margin-top:16px}
   .ms{display:flex;flex-direction:column}.ms-hero{display:flex;justify-content:center;padding:34px 0 0;min-height:250px}.ms-c{width:64px;flex:none}`;
   document.head.appendChild(css);
 })();

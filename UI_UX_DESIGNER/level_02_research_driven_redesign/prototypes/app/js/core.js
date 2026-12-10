@@ -17,7 +17,7 @@
    Screens must not touch the panel; they only draw inside the viewport they are given. */
 (function () {
   const saved = /[?&]shot/.test(location.search) ? {} : JSON.parse(localStorage.getItem('em-d02') || '{}');
-  const state = Object.assign({ dir: 'A', stage: 'g9', theme: 'light', lang: 'ar', fs: 1, compStyle: '2d', motion: (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'reduced' : 'full',
+  const state = Object.assign({ dir: 'B', /* D-023 (2026-12-10): B is the approved direction; A and C stay for comparison only */ stage: 'g9', theme: 'light', lang: 'ar', fs: 1, compStyle: '2d', motion: (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'reduced' : 'full',
     compMode: 'full', comp: { kind: 'zain', hue: null, skin: 1, outfit: 'hoodie', accessory: 'none', name: '' } }, saved);
   const screens = {}; const stack = []; const handlers = {};
   let cleanup = null;

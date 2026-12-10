@@ -101,10 +101,10 @@
   EM.screen('profile', { title: 'إنشاء الملف', group: 'entry',
     render: () => `${S()}${ui.top({ title: t('ملفك', 'Your profile'), sub: t('يُحفظ على هذا الجهاز', 'Saved on this device') })}
       <div class="body"><div class="pf-hero"><div class="pf-comp"></div></div>
-      <label class="fld"><span class="cap muted">${t('اسمك', 'Your name')}</span><input class="inp" value="${EM.data.students[EM.state.stage].name()}" maxlength="20"></label>
+      <label class="fld"><span class="cap muted">${t('اسمك', 'Your name')}</span><input class="inp" value="${EM.data.students[EM.state.stage].name()}" maxlength="20" aria-label="${EM.t('اسمك', 'Your name')}"></label>
       ${customiser()}
       <label class="cap muted" style="display:block;margin-top:14px">${t('إيقاعك', 'Your pace')}</label>
-      <div class="pace">${[['steady', 'هادئ', 'Steady', '10 د/يوم', '10 min/day'], ['std', 'عادي', 'Standard', '20 د/يوم', '20 min/day'], ['sprint', 'مكثّف', 'Sprint', '35 د/يوم', '35 min/day']]
+      <div class="pace-pick">${[['steady', 'هادئ', 'Steady', '10 د/يوم', '10 min/day'], ['std', 'عادي', 'Standard', '20 د/يوم', '20 min/day'], ['sprint', 'مكثّف', 'Sprint', '35 د/يوم', '35 min/day']]
         .map(([k, a, e, d1, d2], i) => `<button class="card pace-b ${i === 1 ? 'on' : ''}"><b>${t(a, e)}</b><span class="cap muted">${t(d1, d2)}</span></button>`).join('')}</div>
       <p class="cap muted">${t('الإيقاع يغيّر طول الخطة لا صعوبة الرياضيات.', 'Pace changes the plan’s length, not the maths difficulty.')}</p></div>
       <div class="foot col" style="gap:8px">${btn(t('لننطلق', 'Let’s go'), { block: true, attrs: 'data-go="home" data-how="fade"' })}${btn(t('ادخل كضيف', 'Continue as guest'), { kind: 'ghost', block: true, attrs: 'data-go="guest"' })}</div>`,
@@ -170,11 +170,11 @@
   .tag{display:inline-flex;align-items:center;gap:3px;font-size:calc(var(--fs)*11px);font-weight:700;padding:2px 8px;border-radius:8px;background:var(--hl);color:#1D2742;vertical-align:middle}body[data-theme="dark"] .tag,body[data-theme="dark"] .banner,body[data-theme="dark"][data-dir="A"] .tab{color:var(--ink)}
   .pf-hero{display:flex;justify-content:center;padding:26px 0 4px}.fld{display:block;margin:6px 0 12px}.inp{width:100%;min-height:52px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font:600 calc(var(--fs)*17px) var(--font-body);padding:0 14px}
   .cz label{display:block;margin:12px 0 6px}.cz-row{display:flex;flex-wrap:wrap;gap:6px}.cz-row .chip{cursor:pointer}.sw{width:40px;height:40px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(0,0,0,.08)}.sw.on{outline:3px solid var(--pri);outline-offset:2px}
-  .pace{display:flex;gap:8px}.pace-b{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 6px !important;min-height:64px}
+  .pace-pick{display:flex;gap:8px}.pace-b{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 6px !important;min-height:64px}
   .guest-ic{width:76px;height:76px;border-radius:24px;display:grid;place-items:center;background:var(--hl-2);color:var(--pri);margin:22px 0 14px}
   .ticks{list-style:none;padding:0;display:flex;flex-direction:column;gap:12px}.ticks li{display:flex;gap:10px;align-items:flex-start}.ticks .ic{color:var(--ok);margin-top:3px}
   .banner{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--hl);color:#1D2742;font-weight:600;font-size:calc(var(--fs)*13.5px);margin-bottom:14px}
-  .future{list-style:none;padding:0;display:flex;flex-direction:column;gap:10px}.future li{display:flex;gap:12px;opacity:.82}
+  .future{list-style:none;padding:0;display:flex;flex-direction:column;gap:10px}.future li{display:flex;gap:12px}
   .lab3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 12px}.lab-c{width:100%}.lab-cell{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}.moods{margin-bottom:8px}
   .lab-c.force-live .comp .breath{animation:em-breath 3.2s ease-in-out infinite;transform-origin:100px 220px;transform-box:view-box}
   body.fs-large .lab3{grid-template-columns:1fr 1fr}`;

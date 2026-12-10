@@ -111,8 +111,8 @@
   }
   function nextCardC() {
     const st = D.path[EM.state.stage].sections.flatMap((s) => s.stations).find((s) => s.state === 'CURRENT');
-    return `<div class="card next-C"><div class="row"><div class="grow"><small class="cap muted">${t('خطوتك التالية', 'Your next step')}</small><b class="h2" style="display:block">${t(st.ar, st.en)}</b><span class="cap muted">${st.minutes} ${t('دقائق', 'min')}</span></div>
-      ${btn(t('ابدأ', 'Start'), { attrs: `data-go="lesson"` })}</div></div>`;
+    return `<div class="card next-C" role="region" aria-label="${t('خطوتك التالية', 'Your next step')}"><div class="row"><div class="grow"><small class="cap muted">${t('خطوتك التالية', 'Your next step')}</small><b class="h2" style="display:block">${t(st.ar, st.en)}</b><span class="cap muted">${st.minutes} ${t('دقائق', 'min')}</span></div>
+      ${btn(t('ابدأ', 'Start'), { attrs: `data-go="${st.kind === 'GAME' ? (EM.state.stage === 'bac' ? 'game-chase' : 'game-balance') : 'lesson'}"` })}</div></div>`;
   }
 
   /* ---------- Bac: the other two views ---------- */
@@ -157,8 +157,9 @@
   EM.screen('home', { title: 'المسار (الرئيسية)', group: 'home',
     render: () => {
       const dir = EM.state.dir, bac = EM.state.stage === 'bac';
-      return `${ui.status()}${headerHTML()}<div class="body home-body">${bac ? bacHero() : g9Hero()}<div class="view">${pathHTML()}</div></div>
-        ${dir === 'C' && !bac ? nextCardC() : ''}${ui.nav('home')}`;
+      /* D-023: B carries C's floating "next step" card in both stages, and Bac sits under C's night sky (a sky band in light, the whole screen in dark) */
+      return `${ui.status()}${headerHTML()}<div class="body home-body">${bac ? (() => { const h = bacHero(), k = h.indexOf('<div class="segmented"'); return `<div class="sky-band">${h.slice(0, k)}</div>${h.slice(k)}`; })() : g9Hero()}<div class="view">${pathHTML()}</div></div>
+        ${(dir === 'C' && !bac) || dir === 'B' ? nextCardC() : ''}${ui.nav('home')}`;
     },
     mount(el) {
       const body = el.querySelector('.home-body'); let comp = null;
@@ -208,7 +209,7 @@
   .nd{position:absolute;display:grid;place-items:center;z-index:2;transition:transform .15s}.nd:active{transform:scale(.94)}.nd-i{position:relative;z-index:1;display:grid}
   .lab{position:absolute;display:flex;flex-direction:column;justify-content:center;min-height:44px;line-height:1.3}.lab b{font-size:calc(var(--fs)*13.5px);font-weight:600}.lab small{font-size:calc(var(--fs)*11.5px);color:var(--ink-2)}
   .lab-L{text-align:right;align-items:flex-end}.lab-R{text-align:left;align-items:flex-start}[dir="rtl"] .lab-R{text-align:right}[dir="rtl"] .lab-L{text-align:left}
-  .lab.st-LOCKED{opacity:.55}
+  .lab.st-LOCKED b{color:var(--ink-2)}
   .curlab{position:absolute;width:220px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;z-index:3}.curlab>*{background:color-mix(in srgb,var(--bg) 88%,transparent);border-radius:8px;padding:0 8px}
   body[data-dir="C"] .next-C{background:var(--solid) !important;backdrop-filter:none !important;box-shadow:0 10px 30px rgba(20,20,60,.18),inset 0 0 0 1px var(--line) !important}body[data-dir="C"][data-stage="g9"] .home-body{padding-bottom:150px}
   .sec{cursor:pointer;z-index:3}.fold{display:inline-flex;align-items:center;gap:4px;font-size:calc(var(--fs)*12px);font-weight:600;color:var(--ok);margin-inline-start:8px}

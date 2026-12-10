@@ -63,6 +63,21 @@
     ok('quiz: a submitted attempt cannot be reopened', /سُلّمت/.test(top().innerText)); EM.assess.done = false;
     EM.reset('quiz-result', { mode: 'unit', pre: '10000000' }, 'none'); await W(60);
     ok('unit test 1/8: no “you’re close”', !/اقتربت/.test(top().innerText) && /لم تنجح بعد/.test(top().innerText));
+    /* round 3: assessment lengths (§8) and the 24-hour test-out rule */
+    { const st0 = EM.state.stage; const L = {}; for (const st of ['g9', 'bac']) { EM.state.stage = st; L[st] = ['quiz', 'unit', 'testout'].map((m) => T.items(m).length); }
+      ok('lengths: quiz 6–10, unit 12–20 (G9 15), test-out 8–12', L.g9[0] >= 6 && L.g9[0] <= 10 && L.bac[0] >= 6 && L.bac[0] <= 10 && L.g9[1] === 15 && L.bac[1] >= 12 && L.bac[1] <= 20 && L.g9[2] >= 8 && L.g9[2] <= 12 && L.bac[2] >= 8 && L.bac[2] <= 12, JSON.stringify(L));
+      EM.state.stage = 'g9'; ok('test-out uses hard items only', T.items('testout').every((it) => it.h));
+      const k = 'em-testout-g9'; localStorage.setItem(k, String(Date.now())); EM.assess.mode = null; EM.reset('quiz', { mode: 'testout' }, 'none'); await W(60);
+      ok('test-out: a second attempt within 24 h is blocked', /24/.test(top().innerText) && !top().querySelector('.opt'), top().innerText.slice(0, 80));
+      localStorage.setItem(k, String(Date.now() - 25 * 3600 * 1000)); EM.reset('quiz', { mode: 'testout' }, 'none'); await W(60);
+      ok('test-out: open again after 24 h', !!top().querySelector('.opt')); localStorage.removeItem(k); EM.state.stage = st0; }
+    ok('mock exam: duration comes from one profile, flagged unverified', T.EXAM_PROFILE && T.EXAM_PROFILE.minutes > 0 && T.EXAM_PROFILE.verified === false);
+    /* round 3: the hint ladder has four rungs for every type, the last one is the full solution and is not counted */
+    ok('hints: every exercise type has three written rungs', Object.keys(EM.EX).every((k) => EM.EX[k].ladder && EM.EX[k].ladder.length === 3 && EM.EX[k].ladder.every((f) => typeof f === 'function' && f().length > 10)), Object.keys(EM.EX).filter((k) => !(EM.EX[k].ladder && EM.EX[k].ladder.length === 3)).join(','));
+    EM.reset('ex', { type: 'input', state: 'empty' }, 'none'); await W(80);
+    ok('hints: no hint before the first attempt', top().querySelector('.pl-hint') && top().querySelector('.pl-hint').disabled);
+    EM.reset('ex', { type: 'input', state: 'hint', rungs: 4 }, 'none'); await W(80);
+    { const li = top().querySelectorAll('.ladder li'); ok('hints: four rungs, the last is the full solution with the not-counted note', li.length === 4 && li[3].classList.contains('full') && /الإجابة/.test(li[3].innerText) && /لا يُحسب/.test(li[3].innerText) && top().querySelector('.pl-hint').disabled, li.length); }
     EM.reset('game-g1', {}, 'none'); await W(200); const ck = top().querySelector('.g-clock');
     ok('games: calm mode hides the clock', !ck || getComputedStyle(ck).display === 'none');
     EM.reset('smart-review', { mode: 'practice' }, 'none'); await W(60);
@@ -70,9 +85,9 @@
     /* every screen renders and mounts in both stages, both languages, without throwing */
     const thrown = []; const onErr = (e) => thrown.push(e.message); window.addEventListener('error', onErr);
     for (const st of ['g9', 'bac']) for (const lg of ['ar', 'en']) { EM.state.stage = st; EM.state.lang = lg;
-      for (const id of EM.screenIds().filter((x) => x !== 'selftest')) { try { EM.reset(id, {}, 'none'); await W(15); } catch (e) { thrown.push(`${st}/${lg} ${id}: ${e.message}`); } } }
+      for (const id of EM.screenIds().filter((x) => x !== 'selftest' && x !== 'a11y')) { try { EM.reset(id, {}, 'none'); await W(15); } catch (e) { thrown.push(`${st}/${lg} ${id}: ${e.message}`); } } }
     window.removeEventListener('error', onErr); EM.state.stage = 'g9';
-    ok(`all ${EM.screenIds().length - 1} screens render in g9/bac × ar/en with no error`, !thrown.length, thrown.slice(0, 3).join(' | '));
+    ok(`all ${EM.screenIds().length - 2} screens render in g9/bac × ar/en with no error`, !thrown.length, thrown.slice(0, 3).join(' | '));
     EM.state.lang = lang; return R;
   }
 

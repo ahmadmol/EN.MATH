@@ -64,6 +64,20 @@ check('exam5 E(X)=6/5', 0 * R(binomial(2, 2), tot) + 1 * R(6, tot) + 2 * R(3, to
 check('exam marks 15+25+20+20+20=100', 15 + 25 + 20 + 20 + 20 == 100)
 earned = [5 + 5 + 2, 4 + 5 + 5 + 3, 8 + 6 + 0, 5 + 5 + 5 + 0, 6 + 3 + 8]; check('exam report total 75', sum(earned) == 75)
 
+# ---------- round 3: full-length unit tests (G9 15, Bac 12) ----------
+check('g9 q9 2^3*2^4 = 2^7; distractors 2^12, 4^7, 4^12 differ', 2**3 * 2**4 == 2**7 and len({2**7, 2**12, 4**7, 4**12}) == 4)
+check('g9 q10 10/3 is the largest of 10/3, 3.2, sqrt10, pi', R(10, 3) > R(32, 10) and R(10, 3) > sqrt(10) and R(10, 3) > pi and sqrt(10) < R(32, 10) and pi < sqrt(10))
+check('g9 q11 |-7|-|3| = 4; -7-3 = -10; 7+3 = 10; -7+3 = -4', Abs(-7) - Abs(3) == 4 and -7 - 3 == -10 and -7 + 3 == -4)
+check('g9 q12 0.00052 = 5.2e-4, not 5.2e4 / 5.2e-3 / 52e-4', nsimplify('0.00052') == R(52, 10) * R(1, 10**4) and R(52, 1) * R(1, 10**4) == nsimplify('0.0052') and R(52, 10) * R(1, 1000) != nsimplify('0.00052'))
+check('g9 q13 3/5 of 40 = 24; 40/5 = 8; 40*3 = 120; 40*5/3 = 200/3', R(3, 5) * 40 == 24 and R(40, 5) == 8 and 40 * R(5, 3) == R(200, 3))
+check('g9 q14 3/8 = 37.5%', R(3, 8) * 100 == R(75, 2))
+check('g9 q15 sqrt(16/25) = 4/5; 16/5, 4/25, 2/5 differ', sqrt(R(16, 25)) == R(4, 5) and len({R(4, 5), R(16, 5), R(4, 25), R(2, 5)}) == 4)
+check('bac q9 (x e^x) prime = (x+1)e^x', simplify(diff(x * exp(x), x) - (x + 1) * exp(x)) == 0)
+check('bac q10 slope of ln x at e = 1/e', diff(log(x), x).subs(x, exp(1)) == exp(-1))
+check('bac q11 (sin 3x) prime = 3cos 3x', simplify(diff(sympify('sin(3*x)', locals={'x': x}), x) - 3 * sympify('cos(3*x)', locals={'x': x})) == 0)
+fq = x ** 3 - 3 * x ** 2
+check('bac q12 f2=0 at x=1; 0 and 2 are roots of f1; 3 is a root of f', solve(diff(fq, x, 2), x) == [1] and set(solve(diff(fq, x), x)) == {0, 2} and fq.subs(x, 3) == 0)
+
 # ---------- per-option diagnoses in the quiz bank (screens-assess.js md) ----------
 check('q1 9/12 and 6/8 equal 18/24 but reducible; 2/3 is 18/9 over 24/8', R(9, 12) == R(18, 24) and gcd(9, 12) == 3 and gcd(6, 8) == 2 and (18 // 9, 24 // 8) == (2, 3))
 check('q2 72 = lcm(24,36)', 72 == 24 * 36 // gcd(24, 36)); check('q3 (2+1)/12 = 3/12; 8/12 = 2/3', R(2, 3) == R(8, 12))

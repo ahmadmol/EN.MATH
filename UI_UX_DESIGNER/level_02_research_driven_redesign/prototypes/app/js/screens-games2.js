@@ -429,7 +429,7 @@
         <div class="g1-ask"><span class="b2 muted">${t('أوقف السيارة عند', 'Stop the car at')}</span><b class="g1-v"></b><span class="g-tag g1-tut" hidden>${t('جولة تعليمية', 'Tutorial')}</span></div>
         <div class="card g1-box"><svg class="g1-svg" viewBox="0 0 340 146" role="slider" tabindex="0" aria-label="${t('موقع السيارة على خط الأعداد', 'Car position on the number line')}"></svg><p class="cap muted g1-scale"></p></div>
         <div class="g1-ctl" dir="ltr"><button class="iconbtn g1-nb" data-nudge="-1" aria-label="${t('حرّك نحو اليسار', 'Nudge left')}">${icon('minus', 22)}</button>
-          <label class="g1-inl"><span class="sr">${t('اكتب موقع السيارة بالعشري', 'Type the car position as a decimal')}</span><input class="g1-in num" inputmode="decimal" autocomplete="off" spellcheck="false"></label>
+          <label class="g1-inl"><span class="sr">${t('اكتب موقع السيارة بالعشري', 'Type the car position as a decimal')}</span><input class="g1-in num" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="${EM.t('القيمة', 'Value')}"></label>
           <button class="iconbtn g1-nb" data-nudge="1" aria-label="${t('حرّك نحو اليمين', 'Nudge right')}">${icon('plus', 22)}</button></div>
         <div class="g-msg b2" aria-live="polite" hidden></div></div>
       <div class="g-foot"><div class="g-comp"></div>${btn(t('قف هنا', 'Stop here'), { attrs: 'data-commit' })}</div>`,
@@ -703,7 +703,7 @@
   .g-pzc{padding:4px 16px !important}.g-ifoot{flex:none;padding:10px 18px 26px;gap:8px}.g-rc1{display:inline-block;margin:3px 0;margin-inline-end:14px}
   /* hub + intro */
   .gh,.gi{display:flex;flex-direction:column;gap:8px}.gh-lead{margin:0 0 4px}.gi-h{margin:12px 0 2px;color:var(--ink-2);font-weight:700}
-  .gh-c{display:flex;align-items:center;gap:12px;width:100%;min-height:88px;text-align:start}.gh-c.other{opacity:.6}.gh-ill{width:96px;flex:none;border-radius:10px;background:var(--bg);padding:4px}
+  .gh-c{display:flex;align-items:center;gap:12px;width:100%;min-height:88px;text-align:start}.gh-c.other{opacity:1}.gh-ill{width:96px;flex:none;border-radius:10px;background:var(--bg);padding:4px}
   .gh-ill svg{width:100%;height:auto;display:block}.gh-tx{display:flex;flex-direction:column;gap:2px}.gh-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:2px}
   .gh-st{display:inline-flex;gap:2px}.gh-s{width:16px;height:16px}.gh-s .s-on{fill:var(--gold,#E8A100)}.gh-s .s-off{fill:none;stroke:var(--ink-2);stroke-width:1.6;opacity:.6}
   .gi-ill{padding:8px !important}.g-ill{width:100%;height:auto;display:block}.gi-p{margin:0}.gi-other{display:flex;gap:8px;align-items:flex-start;margin:4px 0 0;padding:10px 12px;border-radius:12px;background:var(--hl-2)}

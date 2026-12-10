@@ -49,12 +49,20 @@
   function sheet(html, o = {}) {
     const vp = document.getElementById('viewport');
     const wrap = document.createElement('div'); wrap.className = 'sheet-wrap';
-    wrap.innerHTML = `<div class="scrim"></div><div class="sheet" role="dialog"><div class="grab"></div>${html}</div>`;
+    const sid = `sh${Date.now() % 1e6}`;
+    wrap.innerHTML = `<div class="scrim" aria-hidden="true"></div><div class="sheet" role="dialog" aria-modal="true" tabindex="-1"><div class="grab"></div>${html}</div>`;
     vp.appendChild(wrap); bind(wrap);
     const sh = wrap.querySelector('.sheet'), sc = wrap.querySelector('.scrim');
+    /* a real modal: named by its heading, the rest of the screen inert, focus kept inside, Esc closes, focus returns (WCAG 2.4.3, 4.1.2) */
+    const hd = sh.querySelector('.h1, .h2, h1, h2, h3'); if (hd) { hd.id = hd.id || sid; sh.setAttribute('aria-labelledby', hd.id); }
+    const back = document.activeElement; const others = [...vp.children].filter((c) => c !== wrap && !c.inert); others.forEach((c) => { c.inert = true; });
+    const focusables = () => [...sh.querySelectorAll('button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')];
+    setTimeout(() => { (focusables()[0] || sh).focus({ preventScroll: true }); }, 0);
+    wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); return; } if (e.key !== 'Tab') return; const f = focusables(); if (!f.length) return; const a = f[0], z = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } });
     EM.anim(sh, [{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], { duration: 380 });
     EM.anim(sc, [{ opacity: 0 }, { opacity: 1 }], { duration: 240 });
-    const close = () => { EM.anim(sh, [{ transform: 'translateY(0)' }, { transform: 'translateY(100%)' }], { duration: 260 }).finished.then(() => wrap.remove());
+    let shut = false; const close = () => { if (shut) return; shut = true; others.forEach((c) => { c.inert = false; }); if (back && back.isConnected) back.focus({ preventScroll: true }); EM.anim(sh, [{ transform: 'translateY(0)' }, { transform: 'translateY(100%)' }], { duration: 260 }).finished.then(() => wrap.remove());
       EM.anim(sc, [{ opacity: 1 }, { opacity: 0 }], { duration: 260 }); o.onClose && o.onClose(); };
     sc.addEventListener('click', close); wrap.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', close));
     return close;
@@ -73,6 +81,14 @@
     root.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => { const [k, v] = b.dataset.set.split(':'); EM.set(k, v); }));
   }
   EM.ui = { icon, btn, top, nav, chip, ring, sheet, toast, bind };
+  /* Round 3 · keyboard and screen-reader floor for anything clickable that is not a native control:
+     it gets role=button and tabindex=0, and Enter or Space activates it. Applied to every node that enters the phone. */
+  const CLICKY = '[data-go]:not(button):not(a):not(svg *), [role="button"]:not(button):not(a):not(svg *), [data-st]:not(button):not(svg *), .sec[data-si]';
+  const kb = (root) => { if (!root.querySelectorAll) return; const all = root.matches && root.matches(CLICKY) ? [root, ...root.querySelectorAll(CLICKY)] : [...root.querySelectorAll(CLICKY)];
+    all.forEach((e) => { if (!e.hasAttribute('role')) e.setAttribute('role', 'button'); if (!e.hasAttribute('tabindex')) e.tabIndex = 0; }); };
+  const vpo = document.getElementById('viewport');
+  if (vpo) { new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && kb(n)))).observe(vpo, { childList: true, subtree: true });
+    vpo.addEventListener('keydown', (e) => { const el = e.target; if ((e.key === 'Enter' || e.key === ' ') && el.getAttribute && el.getAttribute('role') === 'button' && !/^(BUTTON|A|INPUT|TEXTAREA|SELECT|SUMMARY)$/.test(el.tagName)) { e.preventDefault(); el.click(); } }); }
   /* every screen gets its links wired after mount */
   EM.on('screen', () => { const s = document.querySelector('#viewport .scr:not(.leaving)'); if (s) bind(s); });
 })();
