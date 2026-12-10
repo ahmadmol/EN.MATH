@@ -1,7 +1,10 @@
 package com.ahmadmol.enmath.core.math.grade
 
+import com.ahmadmol.enmath.core.math.calculus.Antiderivative as Primitive
 import com.ahmadmol.enmath.core.math.equivalence.VarRange
+import com.ahmadmol.enmath.core.math.expr.ExprPrinter
 import com.ahmadmol.enmath.core.math.grade.misconception.MisconceptionId
+import com.ahmadmol.enmath.core.math.steps.Outcome
 import java.math.BigDecimal
 
 /**
@@ -91,6 +94,36 @@ sealed interface AnswerSpec {
      */
     data class EquivalentRelation(val expected: String, val domain: Map<String, VarRange> = emptyMap()) : AnswerSpec {
         override val expectedText get() = expected
+    }
+
+    /**
+     * "Find an antiderivative of [function]" (Bac). The student's answer is accepted when its exact derivative equals
+     * [function] on [domain]: `F`, `F + c`, `F + C`, `F + 5` are all right (rule ANTIDERIVATIVE). With
+     * [constantRequired] (the question asks for all antiderivatives, «التوابع الأصلية»), an answer without an
+     * arbitrary constant (c, C, k or K) is [GradeVerdict.CORRECT_BUT_FORM] with [FormPolicy.ArbitraryConstant].
+     * [expected] is one antiderivative to show; when null the engine's own one is shown.
+     */
+    data class Antiderivative(
+        val function: String,
+        val variable: String = "x",
+        val constantRequired: Boolean = false,
+        val expected: String? = null,
+        val forms: List<FormPolicy> = emptyList(),
+        val domain: Map<String, VarRange> = emptyMap(),
+        val numeric: NumericPolicy = NumericPolicy.ACCEPT_SAMPLED
+    ) : AnswerSpec {
+        override val expectedText: String by lazy {
+            val f = expected ?: runCatching {
+                val e = com.ahmadmol.enmath.core.math.MathEngine.expression(function)
+                (Primitive.of(e, variable) as? Outcome.Solved)?.value?.let { ExprPrinter.unicode(it) }
+            }.getOrNull() ?: "?"
+            if (constantRequired) "$f + c" else f
+        }
+
+        companion object {
+            /** Names of an arbitrary constant: the books write c; C, k and K are common too. */
+            val CONSTANTS = setOf("c", "C", "k", "K")
+        }
     }
 
     /** A point or pair `(1, 2)`; the student may also write `x = 1, y = 2`. */

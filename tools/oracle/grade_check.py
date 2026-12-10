@@ -9,7 +9,14 @@ Reads core/math/src/test/resources/golden/grade/*.tsv and checks, with SymPy onl
   * misconception labels that can be recomputed independently (sign, rounding, ±, inequality flip, wrong quadratic
     formulas, square/power/root of a sum, adding fractions across, reciprocal, swapped coordinates);
   * unsolved components (form `solved`): a single unsolved relation is equivalent to the answer; in an answer with
-    several components, PARTIAL exactly when the solved components hit some expected value.
+    several components, PARTIAL exactly when the solved components hit some expected value;
+  * copies of the question (form `not_restatement`): the answer has the same structure as the problem (terms and factors
+    in any order, an equation's sides swapped, an inequality read from the right) and the expected answer does not;
+    every other row with a problem must not be such a copy;
+  * antiderivatives (kind `antideriv`): the derivative of the answer equals f, the answer uses no other variable than x
+    and the arbitrary constants c, C, k, K; with const=required, the form `constant` exactly when no such constant.
+Student notation is read by the documented rules of GRADING_POLICY.md (SET-NOTATION, CONNECTIVES, POINT-NOTATION,
+DECIMAL-COMMA, LABELLED-VALUE), implemented here again without engine code.
 Rows marked UNREADABLE or CLARIFY are syntax cases and are skipped; form-only judgements are syntactic too.
 Exit status is non-zero on any mismatch.
 
@@ -28,7 +35,9 @@ X = sp.Symbol("x", real=True)
 Y = sp.Symbol("y", real=True)
 SYMS = {n: sp.Symbol(n, real=True) for n in "abcdfghkmnpqrstuvwz"}
 SYMS.update({"x": X, "y": Y})
+CONSTANTS = {n: sp.Symbol(n, real=True) for n in ("c", "C", "k", "K")}
 LOCALS = dict(SYMS)
+LOCALS.update(CONSTANTS)
 LOCALS.update({"e": sp.E, "pi": sp.pi, "ln": sp.log, "log": lambda v: sp.log(v, 10), "sqrt": sp.sqrt,
                "cbrt": lambda v: sp.real_root(v, 3), "Abs": sp.Abs, "sin": sp.sin, "cos": sp.cos, "tan": sp.tan,
                "deg": sp.pi / 180})
@@ -66,6 +75,46 @@ def normalise(t):
                 m = re.match(r"\d+(\.\d+)?|[a-z]", rest)
                 t = t[:i] + " " + fn + "(" + m.group(0) + ")" + rest[m.end():]
     return t
+
+
+def decimal_commas(t):
+    """A comma between two digits read as a decimal comma (DECIMAL-COMMA)."""
+    return re.sub(r"(?<=\d),(?=\d)", ".", t.translate(ARABIC_DIGITS))
+
+
+def single_value(t):
+    """A single-value answer: decimal commas, then the last member of a labelled line (Δ = 25, A = …, F(x) = …)."""
+    t = decimal_commas(t).replace("∆", "Δ")
+    if "=" in t and not re.search(r"[<>≤≥≠!]", t):
+        t = t.split("=")[-1]
+    return t.strip()
+
+
+def skey(e):
+    """A structural key: sums and products in any order, a negative number however it was parsed."""
+    if isinstance(e, sp.Mul) and len(e.args) == 2 and e.args[0] == -1 and e.args[1].is_Number:
+        return ("atom", str(-e.args[1]))
+    if not e.args:
+        return ("atom", str(e))
+    ks = [skey(a) for a in e.args]
+    if isinstance(e, (sp.Add, sp.Mul)):
+        ks = sorted(ks)
+    return (type(e).__name__, tuple(ks))
+
+
+def struct(t):
+    t = normalise(t)
+    m = re.search(r"<=|>=|!=|<|>|=", t)
+    if not m:
+        return skey(parse_expr(t, local_dict=LOCALS, transformations=TRANSFORMS, evaluate=False))
+    op = m.group(0)
+    l, r = (skey(parse_expr(p, local_dict=LOCALS, transformations=TRANSFORMS, evaluate=False)) for p in t.split(op, 1))
+    flip = {">": "<", ">=": "<="}
+    if op in flip:
+        return (flip[op], r, l)
+    if op in ("=", "!="):
+        return (op,) + tuple(sorted((l, r)))
+    return (op, l, r)
 
 
 def expr(t):
@@ -118,32 +167,72 @@ def interval(t):
     return sp.Interval(a, b, left_open=t[0] == "]", right_open=t[-1] == "[")
 
 
+AND_RE = re.compile(r"\s+and\s+|\s+و\s*(?![\u0621-\u064A])")
+
+
+def is_condition(t):
+    return re.search(r"<|>|≤|≥|≠|!=", t) is not None
+
+
+def union_all(sets):
+    out = sp.S.EmptySet
+    for s in sets:
+        out = out.union(s)
+    return out
+
+
+def intersect_all(sets):
+    out = sp.S.Reals
+    for s in sets:
+        out = out.intersect(s)
+    return out
+
+
 def to_set(t, v=X):
-    t = t.strip()
+    t = t.strip().replace("،", ",")
+    if re.search(r"[;؛]", t):  # semicolons separate the items: commas between digits are decimal commas
+        t = decimal_commas(t).replace("؛", ";")
     t = re.sub(r"\s+(or|أو)\s+", " ; ", t)
     if "±" in t:
         return to_set(t.replace("±", "+"), v).union(to_set(t.replace("±", "-"), v))
     if re.match(r"^S\s*=", t):
         t = t.split("=", 1)[1].strip()
+    if re.match(r"^x\s*∈", t):
+        t = t.split("∈", 1)[1].strip()
+    t = re.sub(r"(?<=[\[\]])\s*[Uu]\s*(?=[\[\]])", " ∪ ", t)  # U typed for ∪ between intervals
+    alts = split_top(t, ";")
+    if len(alts) > 1:  # «أو» / or / semicolons: a union
+        return union_all(to_set(a, v) for a in alts)
+    if AND_RE.search(t):  # «و» / and: an intersection of conditions, a listing of values
+        parts = [p for p in AND_RE.split(t) if p.strip()]
+        sets = [to_set(p, v) for p in parts]
+        return intersect_all(sets) if all(is_condition(p) for p in parts) else union_all(sets)
     if "∪" in t:
-        out = sp.S.EmptySet
-        for p in t.split("∪"):
-            out = out.union(to_set(p, v))
-        return out
-    if t == "ℝ":
+        return union_all(to_set(p, v) for p in t.split("∪"))
+    if "∩" in t:
+        return intersect_all(to_set(p, v) for p in t.split("∩"))
+    m = re.fullmatch(r"(ℝ|IR|R)\s*[-−\\∖]\s*(\{.*\})", t)
+    if m:
+        return sp.S.Reals - to_set(m.group(2), v)
+    if t in ("ℝ", "R", "IR"):
         return sp.S.Reals
     if t in ("∅", "{}"):
         return sp.S.EmptySet
     if t.startswith("{") and t.endswith("}"):
-        return sp.FiniteSet(*[expr(p) for p in split_top(t[1:-1], ",")])
+        return sp.FiniteSet(*[expr(p) for p in split_top(t[1:-1], ",;")])
     if t[0] in "[]" and t[-1] in "[]" and len(split_top(t[1:-1], ",")) == 2:
         return interval(t)
-    parts = split_top(t, ";,")
+    parts = split_top(t, ",")
     if len(parts) > 1:
-        out = sp.S.EmptySet
-        for p in parts:
-            out = out.union(to_set(p, v))
-        return out
+        sets = [to_set(p, v) for p in parts]
+        if all(is_condition(p) for p in parts):  # conditions listed with commas: the reading that is not ℝ or ∅
+            u, i = union_all(sets), intersect_all(sets)
+            if same_set(u, i) or same_set(u, sp.S.Reals):
+                return i
+            if same_set(i, sp.S.EmptySet):
+                return u
+            raise ValueError("ambiguous list of conditions")
+        return union_all(sets)
     rel = relation(t)
     if rel is not None:
         return solve_rel(rel, v)
@@ -312,9 +401,21 @@ def to_bound(s):
 
 
 def coords(t):
-    t = t.strip()
+    t = re.sub(r"^S\s*=\s*", "", t.strip())
+    if t.startswith("{") and t.endswith("}"):  # the solution set of one point
+        inner = t[1:-1].strip()
+        if len(split_top(inner, ",")) != 1:
+            raise ValueError("not a single point")
+        t = inner
+    m = re.fullmatch(r"\(([a-z\s,]*)\)\s*=\s*(\(.*\))", t)
+    if m:  # (x, y) = (2, 3)
+        d = dict(zip([n.strip() for n in m.group(1).split(",")], coords(m.group(2))))
+        return [d[k] for k in ("x", "y", "z") if k in d]
     if t.startswith("("):
-        return [expr(p) for p in split_top(t[1:-1], ",")]
+        inner = t[1:-1]
+        if re.search(r"[;؛]", inner):  # (1; 2), (1,5; 2)
+            return [expr(p) for p in split_top(decimal_commas(inner).replace("؛", ";"), ";")]
+        return [expr(p) for p in split_top(inner, ",")]
     t = re.sub(r"\s+(and|و)\s+", ", ", t)
     d = {}
     for p in split_top(t, ",;"):
@@ -342,8 +443,39 @@ def main():
                 continue
             opts = options(opt_s)
             accepted = verdict in ("CORRECT", "CORRECT_BUT_FORM")
+            if kind in ("expr", "number", "antideriv"):
+                stu_t = single_value(stu_t)
+            if "problem" in opts and kind in ("expr", "number", "set"):
+                try:
+                    prob = opts["problem"]
+                    restates = struct(stu_t) == struct(prob) and (kind == "set" or struct(exp_t) != struct(prob))
+                    if form == "not_restatement":
+                        if kind == "set":
+                            equivalent = same_set(solve_rel(relation(stu_t)), to_set(exp_t))
+                        else:
+                            equivalent = equal(expr(stu_t), expr(prob))
+                        if not restates or not equivalent or verdict != "INCORRECT":
+                            failures.append(f"{name}:{ln} {stu_t} marked as a copy of {prob}: copy={restates}, "
+                                            f"equivalent={equivalent}, {verdict}")
+                        checked += 1
+                        continue
+                    if restates:
+                        failures.append(f"{name}:{ln} {stu_t} copies the problem {prob} but is not marked not_restatement")
+                except Exception as ex:  # noqa: BLE001
+                    if form == "not_restatement":
+                        failures.append(f"{name}:{ln} oracle error on the copy check: {ex!r}")
+                        continue
             try:
-                if kind == "expr":
+                if kind == "antideriv":
+                    f, s = expr(exp_t), expr(stu_t)
+                    consts = {z for z in s.free_symbols if str(z) in CONSTANTS}
+                    others = s.free_symbols - consts - {X}
+                    same = not others and equal(sp.diff(s, X), f, positive="domain" in opts)
+                    if accepted and opts.get("const") == "required":
+                        want = "-" if consts else "constant"
+                        if form != want:
+                            failures.append(f"{name}:{ln} constant form: golden {form}, SymPy wants {want}")
+                elif kind == "expr":
                     same = equal(expr(stu_t), expr(exp_t), positive="domain" in opts)
                 elif kind == "number":
                     e, s = expr(exp_t), expr(stu_t)
@@ -424,7 +556,10 @@ def main():
                     e = [expr(p) for p in exp_t.split(";")]
                     t = stu_t.strip().strip("{}")
                     try:
-                        s = list(to_set(t)) if "±" in t else [expr(p) for p in split_top(t, ",")]
+                        if re.search(r"[;؛]", t):
+                            s = [expr(p) for p in split_top(decimal_commas(t).replace("؛", ";"), ";")]
+                        else:
+                            s = list(to_set(t)) if "±" in t else [expr(p) for p in split_top(t, ",")]
                     except Exception:
                         s = []
                     if opts.get("ordered") == "true":

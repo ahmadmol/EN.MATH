@@ -74,7 +74,8 @@ internal class Lexer(private val src: String) {
         else -> null
     }
 
-    private fun isLetter(c: Char): Boolean = c in 'a'..'z' || c in 'A'..'Z' || c in 'α'..'ω' && c != 'π'
+    /** Latin letters, Greek small letters (angles) and Δ (the discriminant, written `Δ = b² − 4ac` in the books). */
+    private fun isLetter(c: Char): Boolean = c in 'a'..'z' || c in 'A'..'Z' || c in 'α'..'ω' && c != 'π' || c == 'Δ'
 
     private fun isArabicLetter(c: Char): Boolean = c in 'ء'..'ي'
 

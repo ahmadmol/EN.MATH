@@ -3,6 +3,7 @@ package com.ahmadmol.enmath.core.math.grade
 import com.ahmadmol.enmath.core.math.ast.BinOp
 import com.ahmadmol.enmath.core.math.ast.BinaryNode
 import com.ahmadmol.enmath.core.math.ast.ConstNode
+import com.ahmadmol.enmath.core.math.ast.GroupNode
 import com.ahmadmol.enmath.core.math.ast.IntervalNode
 import com.ahmadmol.enmath.core.math.ast.MathConst
 import com.ahmadmol.enmath.core.math.ast.NegNode
@@ -69,6 +70,19 @@ sealed class FormPolicy(val id: String) {
     /** The variable is isolated (`x > 2`, `x = 3`, or a set); `2x > 4` is not finished. */
     data object Solved : FormPolicy("solved")
 
+    /**
+     * An antiderivative written with an arbitrary constant (`F + c`) when the question asks for all of them
+     * ([AnswerSpec.Antiderivative.constantRequired]).
+     */
+    data object ArbitraryConstant : FormPolicy("constant")
+
+    /**
+     * Not a criterion content lists: the reason reported when the answer is the question copied back (rule
+     * FORM-NOT-RESTATEMENT). The given expression is not "a correct answer in a different form" of a transformation
+     * task, so it earns nothing.
+     */
+    data object NotRestatement : FormPolicy("not_restatement")
+
     /** Message key telling the student which form is asked for. */
     val messageKey: String get() = "grade.form." + if (this is Decimal) "decimal" else id
 
@@ -81,7 +95,7 @@ sealed class FormPolicy(val id: String) {
         private val SIMPLE by lazy {
             listOf(
                 AnyEquivalent, ReducedFraction, SimplifiedRadical, RationalizedDenominator, Factored, Expanded,
-                IntegerForm, Exact, IntervalNotation, SetNotation, Solved
+                IntegerForm, Exact, IntervalNotation, SetNotation, Solved, ArbitraryConstant
             ).associateBy { it.id }
         }
 
@@ -114,6 +128,8 @@ object Forms {
             FormPolicy.IntervalNotation -> intervalNotation(node, ctx)
             FormPolicy.SetNotation -> setish(setBody(node))
             FormPolicy.Solved -> solved(node, ctx.variable)
+            FormPolicy.ArbitraryConstant -> Nodes.walk(node).any { it is VarNode && it.name in AnswerSpec.Antiderivative.CONSTANTS }
+            FormPolicy.NotRestatement -> true
         }
     } catch (_: NotAnExpressionException) {
         false
@@ -312,6 +328,10 @@ object Forms {
         is SetNode, is IntervalNode -> true
         is ConstNode -> n.constant == MathConst.REALS || n.constant == MathConst.EMPTY_SET
         is SetOpNode -> setish(n.left) && setish(n.right)
+        // ℝ − {1} (also typed ℝ \ {1}); R typed for ℝ.
+        is BinaryNode -> n.op == BinOp.SUB && setish(n.left) && setish(n.right)
+        is VarNode -> n.name == "R"
+        is GroupNode -> n.open == '(' && setish(n.inner)
         else -> false
     }
 
@@ -320,7 +340,15 @@ object Forms {
         if (!setish(b)) return false
         val expectsIntervals = ctx.expectedSet is RealSet.Union || ctx.expectedSet == RealSet.All
         if (!expectsIntervals) return true
-        return Nodes.walk(b).any { it is IntervalNode || it is ConstNode && it.constant == MathConst.REALS }
+        // ℝ − {1} is set notation, not intervals.
+        if (Nodes.walk(b).any { it is BinaryNode && it.op == BinOp.SUB && setish(it) }) return false
+        return Nodes.walk(b).any {
+            it is IntervalNode ||
+                it is ConstNode &&
+                it.constant == MathConst.REALS ||
+                it is VarNode &&
+                it.name == "R"
+        }
     }
 
     private fun solved(node: Node, v: String): Boolean {

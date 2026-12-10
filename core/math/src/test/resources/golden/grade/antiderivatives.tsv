@@ -1,0 +1,31 @@
+# kind	expected (the function f)	options	student	verdict	form	misconception
+# ANTIDERIVATIVE (review round 2, MJ-11 and SG-4): the student's F is right when F′ = f; any constant is accepted
+# unless all antiderivatives are asked for (const=required), where an arbitrary constant c, C, k or K is the form.
+antideriv	3x^2-4x+1	-	x^3-2x^2+x	CORRECT	-	-
+antideriv	3x^2-4x+1	-	x^3 - 2x^2 + x + C	CORRECT	-	-
+antideriv	3x^2-4x+1	-	x^3 - 2x^2 + x + c	CORRECT	-	-
+antideriv	3x^2-4x+1	-	x^3 - 2x^2 + x + 5	CORRECT	-	-
+antideriv	3x^2-4x+1	-	x^3 - 2x^2 + x - 7/2	CORRECT	-	-
+antideriv	3x^2-4x+1	-	F(x) = x^3 - 2x^2 + x + c	CORRECT	-	-
+antideriv	3x^2-4x+1	-	x^3 - 2x^2	INCORRECT	-	-
+antideriv	3x^2-4x+1	-	6x - 4	INCORRECT	-	-
+antideriv	3x^2-4x+1	-	x^3 - 2x^2 + x + y	INCORRECT	-	-
+antideriv	3x^2-4x+1	-	x^3 - 2x^2 + Cx	INCORRECT	-	-
+antideriv	3x^2-4x+1	const=required	x^3 - 2x^2 + x + c	CORRECT	-	-
+antideriv	3x^2-4x+1	const=required	x^3 - 2x^2 + x + K	CORRECT	-	-
+antideriv	3x^2-4x+1	const=required	x^3 - 2x^2 + x	CORRECT_BUT_FORM	constant	-
+antideriv	3x^2-4x+1	const=required	x^3 - 2x^2 + x + 5	CORRECT_BUT_FORM	constant	-
+antideriv	3x^2-4x+1	const=required	x^3 - 2x^2 + c	INCORRECT	-	-
+antideriv	cos(x)	-	sin(x) + C	CORRECT	-	-
+antideriv	cos(x)	-	-sin(x)	INCORRECT	-	-
+antideriv	1/x	domain=x>0	ln(x) + c	CORRECT	-	-
+antideriv	1/x	domain=x>0	ln(2x)	CORRECT	-	-
+antideriv	sin(2x)	-	-cos(2x)/2 + C	CORRECT	-	-
+antideriv	sin(2x)	-	sin(x)^2	CORRECT	-	-
+antideriv	sin(2x)	-	-cos(2x)	INCORRECT	-	-
+antideriv	e^(2x)	-	e^(2x)/2 + k	CORRECT	-	-
+antideriv	e^(2x)	-	e^(2x)	INCORRECT	-	-
+antideriv	2x	-	x^2 + K	CORRECT	-	-
+antideriv	2x	-	X^2	CLARIFY	-	-
+antideriv	1/(x+1)^2	domain=x>0	-1/(x+1) + c	CORRECT	-	-
+antideriv	1/(x+1)^2	domain=x>0	x/(x+1)	CORRECT	-	-

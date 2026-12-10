@@ -1,0 +1,26 @@
+# kind	expected	options	student	verdict	form	misconception
+# FORM-NOT-RESTATEMENT (review round 2, MJ-07): the question copied back earns nothing, with a clear hint. An equivalent
+# rewriting that is not a copy keeps its form verdict.
+expr	x^2+6x+9	forms=expanded&problem=(x+3)^2	(x+3)^2	INCORRECT	not_restatement	-
+expr	x^2+6x+9	problem=(x+3)^2	(x+3)^2	INCORRECT	not_restatement	-
+expr	x^2+6x+9	problem=(x+3)^2	(3 + x)²	INCORRECT	not_restatement	-
+expr	x^2+6x+9	problem=(x+3)^2	((x+3))^2	INCORRECT	not_restatement	-
+expr	x^2+6x+9	forms=expanded&problem=(x+3)^2	(x+3)(x+3)	CORRECT_BUT_FORM	expanded	-
+expr	x^2+6x+9	problem=(x+3)^2	x^2+6x+9	CORRECT	-	-
+expr	(x-3)(x+3)	forms=factored&problem=x^2-9	x^2-9	INCORRECT	not_restatement	-
+expr	(x-3)(x+3)	forms=factored&problem=x^2-9	-9 + x^2	INCORRECT	not_restatement	-
+expr	(x-3)(x+3)	forms=factored&problem=x^2-9	(x-3)(x+3)	CORRECT	-	-
+expr	2√3	forms=simplified_radical&problem=√12	√12	INCORRECT	not_restatement	-
+expr	2√3	forms=simplified_radical&problem=√12	√(4·3)	CORRECT_BUT_FORM	simplified_radical	-
+expr	√2/2	forms=rationalized_denominator&problem=1/√2	1/√2	INCORRECT	not_restatement	-
+expr	3/4	forms=reduced_fraction&problem=6/8	6/8	INCORRECT	not_restatement	-
+expr	3/4	forms=reduced_fraction&problem=6/8	3/4	CORRECT	-	-
+expr	x^2+6x+9	problem=(x+3)^2	A = (x+3)^2	INCORRECT	not_restatement	-
+number	3/4	problem=1/2+1/4	1/2+1/4	INCORRECT	not_restatement	-
+number	3/4	problem=1/2+1/4	1/4 + 1/2	INCORRECT	not_restatement	-
+number	3/4	problem=1/2+1/4	3/4	CORRECT	-	-
+set	{2, 3}	problem=x^2-5x+6=0	x^2-5x+6=0	INCORRECT	not_restatement	-
+set	{2, 3}	problem=x^2-5x+6=0	0 = x² - 5x + 6	INCORRECT	not_restatement	-
+set	{2, 3}	problem=x^2-5x+6=0	(x-2)(x-3)=0	INCORRECT	solved	-
+set	]-∞, 2[	problem=2x-1<3	3 > 2x - 1	INCORRECT	not_restatement	-
+set	]-∞, 2[	problem=2x-1<3	2x < 4	INCORRECT	solved	-

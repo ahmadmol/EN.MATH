@@ -52,6 +52,13 @@ object SpecDsl {
             "relsol" -> AnswerSpec.RelationWithSolutions(expected, v)
             "eqrel" -> AnswerSpec.EquivalentRelation(expected, domain(opts["domain"]))
             "point" -> AnswerSpec.Point(expected, tolerance(opts), forms = forms(opts["forms"]))
+            "antideriv" -> AnswerSpec.Antiderivative(
+                expected,
+                v,
+                constantRequired = opts["const"] == "required",
+                forms = forms(opts["forms"]),
+                domain = domain(opts["domain"])
+            )
             "values" -> AnswerSpec.Values(expected.split(';'), opts["ordered"] == "true", tolerance(opts), forms(opts["forms"]))
             "choice" -> AnswerSpec.Choice(
                 expected.split(',').toSet(),

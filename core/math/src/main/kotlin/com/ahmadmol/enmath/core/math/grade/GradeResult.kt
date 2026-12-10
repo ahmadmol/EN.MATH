@@ -25,9 +25,12 @@ enum class GradeVerdict {
     UNREADABLE,
 
     /**
-     * The text parses but is genuinely ambiguous: the parser reported an ambiguity warning (`1/2x`, `√2x`, `e^2x`),
-     * and nothing else causes this verdict. The student is asked to add brackets; nothing is graded and no mark is
-     * lost (rule CLARIFY-ONLY-AMBIGUOUS, and CLARIFY-FREE in [com.ahmadmol.enmath.core.math.grade.exam.ExamGrader]).
+     * The answer is genuinely ambiguous, and only then (rule CLARIFY-ONLY-AMBIGUOUS): the parser reported an
+     * ambiguity warning (`1/2x`, `√2x`, `e^2x`), or the notation has two readings that the grader cannot choose between
+     * (a decimal comma that may separate two numbers, conditions listed with commas whose intersection and union both
+     * mean something, values separated by spaces, English interval brackets, a capital letter for the unknown). The
+     * student is asked to rewrite; nothing is graded and no mark is lost (CLARIFY-FREE in
+     * [com.ahmadmol.enmath.core.math.grade.exam.ExamGrader]). [GradeResult.interpreted] keeps the literal verdict.
      */
     CLARIFY,
 
