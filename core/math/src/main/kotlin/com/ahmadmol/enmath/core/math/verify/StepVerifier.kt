@@ -197,7 +197,9 @@ object StepVerifier {
         val l = Evaluator.evalOrNull(r.lhs, env, MC) ?: return null
         val rr = Evaluator.evalOrNull(r.rhs, env, MC) ?: return null
         val d = l.subtract(rr, MC)
-        val zero = d.abs() <= ZERO_TOL.multiply(maxOf(BigDecimal.ONE, l.abs(), rr.abs()))
+        val zero = d.signum() == 0 ||
+            d.abs() <= ZERO_TOL.multiply(maxOf(BigDecimal.ONE, l.abs(), rr.abs())) &&
+            !genuinelyTiny(l, rr, d)
         return when (r.op) {
             RelOp.EQ -> zero
             RelOp.NE -> !zero
@@ -208,6 +210,23 @@ object StepVerifier {
             RelOp.IN -> null
         }
     }
+
+    /**
+     * Two sides that are both tiny but not zero are compared relatively: `e^(−2470)` against `e^(−1231)` at a far
+     * probe point is not an equality. (A tiny value against an exact 0 stays a zero: it may be rounding noise.)
+     */
+    private fun genuinelyTiny(l: BigDecimal, r: BigDecimal, d: BigDecimal): Boolean {
+        if (l.signum() != 0 &&
+            r.signum() != 0 &&
+            l.abs() < TINY &&
+            r.abs() < TINY
+        ) {
+            return d.abs() > ZERO_TOL.multiply(maxOf(l.abs(), r.abs()))
+        }
+        return false
+    }
+
+    private val TINY = BigDecimal("1e-30")
 
     private fun truth(rs: List<Relation>, any: Boolean, env: Map<String, BigDecimal>): Boolean? {
         val values = rs.map { holds(it, env) }

@@ -13,16 +13,20 @@ sealed interface Bound {
 }
 
 data class Interval(val low: Bound, val high: Bound) {
-    fun contains(x: BigDecimal): Boolean {
+    /**
+     * Membership; a value within [tolerance] of a finite end counts as that end (open or closed), so an end such
+     * as 23/12 or √2 evaluated at another precision than [x] is still read correctly.
+     */
+    fun contains(x: BigDecimal, tolerance: BigDecimal = BigDecimal.ZERO): Boolean {
         val okLow = when (low) {
             Bound.NegInf -> true
             Bound.PosInf -> false
-            is Bound.Finite -> Evaluator.eval(low.value).let { if (low.closed) x >= it else x > it }
+            is Bound.Finite -> Evaluator.eval(low.value).let { if ((x - it).abs() <= tolerance) low.closed else x > it }
         }
         val okHigh = when (high) {
             Bound.PosInf -> true
             Bound.NegInf -> false
-            is Bound.Finite -> Evaluator.eval(high.value).let { if (high.closed) x <= it else x < it }
+            is Bound.Finite -> Evaluator.eval(high.value).let { if ((x - it).abs() <= tolerance) high.closed else x < it }
         }
         return okLow && okHigh
     }
@@ -57,7 +61,7 @@ sealed interface RealSet {
         Empty -> false
         All -> true
         is Finite -> values.any { (Evaluator.eval(it) - x).abs() <= tolerance }
-        is Union -> intervals.any { it.contains(x) } || points.any { (Evaluator.eval(it) - x).abs() <= tolerance }
+        is Union -> intervals.any { it.contains(x, tolerance) } || points.any { (Evaluator.eval(it) - x).abs() <= tolerance }
     }
 
     fun text(): String = when (this) {
