@@ -1,0 +1,31 @@
+# op	input	args	result	excluded	rules
+rationalize	1/√2		√2/2		algebra.rationalize,algebra.root.product
+rationalize	6/√3		2√3		algebra.rationalize,algebra.root.product,algebra.reduce
+rationalize	1/(2 + √3)		2 − √3		algebra.rationalize,algebra.identity.difference_of_squares,algebra.compute,algebra.sum,algebra.divide_one
+rationalize	3/(√5 − √2)		√5 + √2		algebra.rationalize,algebra.identity.difference_of_squares,algebra.root.power,algebra.sum,algebra.reduce
+rationalize	2/(3√2)		√2/3		algebra.rationalize,algebra.root.product,algebra.multiply,algebra.reduce
+rationalize	1/√3		√3/3		algebra.rationalize,algebra.root.product
+rationalize	2/√2		√2		algebra.rationalize,algebra.root.product,algebra.reduce
+rationalize	5/√5		√5		algebra.rationalize,algebra.root.product,algebra.reduce
+rationalize	10/√5		2√5		algebra.rationalize,algebra.root.product,algebra.reduce
+rationalize	3/√6		√6/2		algebra.rationalize,algebra.root.product,algebra.reduce
+rationalize	√2/√3		√6/3		algebra.rationalize,algebra.root.product,algebra.root.product
+rationalize	4/√8		√2		algebra.root.split,algebra.root.extract,algebra.rationalize,algebra.root.product,algebra.multiply,algebra.reduce
+rationalize	1/(2√3)		√3/6		algebra.rationalize,algebra.root.product,algebra.multiply
+rationalize	6/(5√2)		3√2/5		algebra.rationalize,algebra.root.product,algebra.multiply,algebra.reduce
+rationalize	√3/(2√6)		√2/4		algebra.rationalize,algebra.root.product,algebra.multiply,algebra.root.product,algebra.root.split,algebra.root.extract,algebra.reduce
+rationalize	1/(√2 + 1)		√2 − 1		algebra.rationalize,algebra.identity.difference_of_squares,algebra.compute,algebra.sum,algebra.divide_one
+rationalize	1/(√2 − 1)		√2 + 1		algebra.rationalize,algebra.identity.difference_of_squares,algebra.compute,algebra.sum,algebra.divide_one
+rationalize	2/(√3 + 1)		√3 − 1		algebra.rationalize,algebra.identity.difference_of_squares,algebra.compute,algebra.sum,algebra.reduce
+rationalize	4/(√5 − 1)		√5 + 1		algebra.rationalize,algebra.identity.difference_of_squares,algebra.compute,algebra.sum,algebra.reduce
+rationalize	1/(3 − √2)		(3 + √2)/7		algebra.rationalize,algebra.identity.difference_of_squares,algebra.compute,algebra.sum
+rationalize	√2/(√2 + 1)		2 − √2		algebra.rationalize,algebra.identity.difference_of_squares,algebra.compute,algebra.sum,algebra.divide_one,algebra.distribute,algebra.root.product
+rationalize	6/(√7 + √3)		(3√7 − 3√3)/2		algebra.rationalize,algebra.identity.difference_of_squares,algebra.root.power,algebra.sum,algebra.reduce,algebra.distribute
+rationalize	1/(√3 − √2)		√3 + √2		algebra.rationalize,algebra.identity.difference_of_squares,algebra.root.power,algebra.sum,algebra.divide_one
+rationalize	(√3 + 1)/(√3 − 1)		2 + √3		algebra.rationalize,algebra.identity.difference_of_squares,algebra.compute,algebra.sum,algebra.expand.as_square,algebra.identity.square_sum,algebra.compute,algebra.collect,algebra.reduce_sum
+rationalize	(1 + √2)/(1 − √2)		−3 − 2√2		algebra.rationalize,algebra.identity.difference_of_squares,algebra.compute,algebra.sum,algebra.reduce,algebra.expand.as_square,algebra.identity.square_sum,algebra.compute,algebra.collect,algebra.bracket.minus
+rationalize	5/(2√5)		√5/2		algebra.rationalize,algebra.root.product,algebra.multiply,algebra.reduce
+rationalize	1/(1 + √5)		−(1 − √5)/4		algebra.rationalize,algebra.identity.difference_of_squares,algebra.compute,algebra.sum,algebra.reduce
+rationalize	7/(3 + √2)		3 − √2		algebra.rationalize,algebra.identity.difference_of_squares,algebra.compute,algebra.sum,algebra.reduce
+rationalize	3/√12		√3/2		algebra.root.split,algebra.root.extract,algebra.rationalize,algebra.root.product,algebra.multiply,algebra.reduce
+rationalize	2/(√6 − 2)		√6 + 2		algebra.rationalize,algebra.identity.difference_of_squares,algebra.compute,algebra.sum,algebra.reduce

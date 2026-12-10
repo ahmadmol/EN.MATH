@@ -1,0 +1,51 @@
+# op	input	args	result	excluded	rules
+simplify	√12		2√3		algebra.root.split,algebra.root.extract
+simplify	2√3 + 5√3		7√3		algebra.collect
+simplify	√2 × √6		2√3		algebra.root.product,algebra.root.split,algebra.root.extract
+simplify	√50 − √18		2√2		algebra.root.split,algebra.root.extract,algebra.collect
+simplify	(√3)²		3		algebra.root.power
+simplify	√(9/4)		3/2		algebra.root.exact
+simplify	3√20 + √45		9√5		algebra.root.split,algebra.root.extract,algebra.monomial,algebra.collect
+simplify	√8		2√2		algebra.root.split,algebra.root.extract
+simplify	√18		3√2		algebra.root.split,algebra.root.extract
+simplify	√27		3√3		algebra.root.split,algebra.root.extract
+simplify	√32		4√2		algebra.root.split,algebra.root.extract
+simplify	√48		4√3		algebra.root.split,algebra.root.extract
+simplify	√72		6√2		algebra.root.split,algebra.root.extract
+simplify	√75		5√3		algebra.root.split,algebra.root.extract
+simplify	√200		10√2		algebra.root.split,algebra.root.extract
+simplify	√98		7√2		algebra.root.split,algebra.root.extract
+simplify	√16		4		algebra.root.exact
+simplify	√(1/4)		1/2		algebra.root.exact
+simplify	√(4/25)		2/5		algebra.root.exact
+simplify	√(2/9)		√2/3		algebra.root.quotient,algebra.root.exact
+simplify	√3 × √12		6		algebra.root.split,algebra.root.extract,algebra.root.product,algebra.multiply
+simplify	√5 × √5		5		algebra.root.product
+simplify	2√3 × 3√2		6√6		algebra.root.product,algebra.monomial
+simplify	√8 + √2		3√2		algebra.root.split,algebra.root.extract,algebra.collect
+simplify	√12 + √27		5√3		algebra.root.split,algebra.root.extract,algebra.collect
+simplify	√75 − √12		3√3		algebra.root.split,algebra.root.extract,algebra.collect
+simplify	4√2 − √8		2√2		algebra.root.split,algebra.root.extract,algebra.collect
+simplify	√20 + √5 − √45		0		algebra.root.split,algebra.root.extract,algebra.collect
+simplify	3√2 + 2√3 − √2 + √3		2√2 + 3√3		algebra.collect
+simplify	(2√3)²		12		algebra.power.of_product
+simplify	(3√2)²		18		algebra.power.of_product
+simplify	√6 × √3		3√2		algebra.root.product,algebra.root.split,algebra.root.extract
+simplify	√10 × √15		5√6		algebra.root.product,algebra.root.split,algebra.root.extract
+simplify	√2 × √8		4		algebra.root.split,algebra.root.extract,algebra.root.product,algebra.multiply
+simplify	(√5)² + (√2)²		7		algebra.root.power,algebra.sum
+simplify	√18 − √2		2√2		algebra.root.split,algebra.root.extract,algebra.collect
+simplify	2√50 − 3√8		4√2		algebra.root.split,algebra.root.extract,algebra.monomial,algebra.collect
+simplify	√12 × √3		6		algebra.root.split,algebra.root.extract,algebra.root.product,algebra.multiply
+simplify	√(25 × 4)		10		algebra.root.extract,algebra.root.exact,algebra.multiply
+simplify	√0		0		algebra.root.exact
+simplify	√1		1		algebra.root.exact
+simplify	√81 − √49		2		algebra.root.exact,algebra.sum
+simplify	√3 × √3 × √3		3√3		algebra.root.product
+simplify	5√7 − 7√5 + 2√7		7√7 − 7√5		algebra.collect
+simplify	√(16/9)		4/3		algebra.root.exact
+simplify	√28 + √63		5√7		algebra.root.split,algebra.root.extract,algebra.collect
+simplify	√45 × √5		15		algebra.root.split,algebra.root.extract,algebra.root.product,algebra.multiply
+simplify	(√7)² − 7		0		algebra.root.power,algebra.sum
+simplify	∛8		2		algebra.root.exact
+simplify	∛27 + ∛(−8)		1		algebra.root.exact,algebra.sum
