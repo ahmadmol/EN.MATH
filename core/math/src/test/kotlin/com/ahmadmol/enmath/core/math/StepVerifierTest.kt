@@ -75,3 +75,17 @@ class DerivativeTest {
         }
     }
 }
+
+class StatementsTest {
+    private fun set(t: String) = com.ahmadmol.enmath.core.math.steps.Statements.realSet(MathEngine.parseNode(t))!!.text()
+
+    @Test fun readsAnswerSets() {
+        org.junit.Assert.assertEquals("]1, 3]", set("]1, 3]"))
+        org.junit.Assert.assertEquals("]−∞, 2[ ∪ [5, +∞[", set("]-∞, 2[ ∪ [5, +∞["))
+        org.junit.Assert.assertEquals("{−1, 2}", set("{2, -1}"))
+        org.junit.Assert.assertEquals("]2, +∞[", set("x > 2"))
+        org.junit.Assert.assertEquals("[1, 3[", set("1 ≤ x < 3"))
+        org.junit.Assert.assertEquals("{√2/2}", set("x = 1/√2"))
+        org.junit.Assert.assertEquals("ℝ", set("ℝ"))
+    }
+}
