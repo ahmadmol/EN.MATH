@@ -34,12 +34,12 @@ object Integral {
             val builder = PrimitiveBuilder(v)
             val canon = Simplifier.simplify(f)
             val big = builder.top(canon)
-            val value = fundamental(builder, big, v, a, b)
+            val value = fundamental(builder, canon, big, v, a, b)
             builder.steps += CalcText.step(
                 "integral.result",
                 canon,
                 value,
-                msg("integral.result", "a" to a, "b" to b, "value" to value),
+                msg("integral.result", "a" to a, "b" to b, "integral" to Notation.integral(canon, v, a, b), "value" to value),
                 Transform.Recompute(op("integral", v, a, b))
             )
             StepVerifier.guard(Outcome.Solved(value, builder.steps, "integral.fundamental_theorem"))
@@ -67,7 +67,7 @@ object Integral {
                 val q = cuts[i + 1]
                 val mid = (Evaluator.eval(p).toDouble() + Evaluator.eval(q).toDouble()) / 2
                 val sign = Evaluator.compile(canon, v)(mid)
-                val piece = fundamental(builder, big, v, p, q)
+                val piece = fundamental(builder, canon, big, v, p, q)
                 builder.steps += CalcText.step(
                     "integral.piece",
                     canon,
@@ -97,13 +97,27 @@ object Integral {
         return minOf(lo, hi) to maxOf(lo, hi)
     }
 
-    /** F(b) − F(a) as a verified rewrite; returns the exact value. */
-    private fun fundamental(builder: PrimitiveBuilder, big: Expr, v: String, a: Expr, b: Expr): Expr {
-        val raw = Shown.sub(big.substitute(v, b), big.substitute(v, a))
+    /**
+     * ∫ₐᵇ f(x) dx = [F(x)]ₐᵇ = F(b) − F(a) as a verified rewrite, the bounds substituted as the book writes them:
+     * `2² + 2 − (0² + 0)`, `e¹ − e⁰`, `−cos(π) − (−cos(0))`. Returns the exact value.
+     */
+    private fun fundamental(builder: PrimitiveBuilder, f: Expr, big: Expr, v: String, a: Expr, b: Expr): Expr {
+        val raw = Notation.difference(big, v, a, b)
         val value = LogForm.tidy(Simplifier.simplify(raw))
         Evaluator.evalOrNull(value) ?: throw CalcUnsupported("integral_not_continuous")
-        builder.steps +=
-            CalcText.step("integral.fundamental", raw, value, msg("integral.fundamental", "a" to a, "b" to b, "value" to value))
+        builder.steps += CalcText.step(
+            "integral.fundamental",
+            raw,
+            value,
+            msg(
+                "integral.fundamental",
+                "a" to a,
+                "b" to b,
+                "integral" to Notation.integral(f, v, a, b),
+                "bracket" to Notation.bracket(big, a, b),
+                "value" to value
+            )
+        )
         return value
     }
 
@@ -242,5 +256,76 @@ internal object Quadrature {
             h /= 2
         }
         return previous
+    }
+}
+
+/** The book's notation for definite integrals, in the explanations: ∫₀² (2x + 1) dx, [x² + x]₀², F(2) − F(0). */
+internal object Notation {
+    private const val DIGITS = "0123456789"
+    private const val SUB = "₀₁₂₃₄₅₆₇₈₉"
+    private const val SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹"
+
+    /** A bound as a subscript or superscript when every character has one (0–9, −, e), else `_(…)` / `^(…)`. */
+    private fun bound(e: Expr, upper: Boolean): String {
+        val t = ExprPrinter.unicode(e)
+        val sb = StringBuilder()
+        for (ch in t) {
+            val i = DIGITS.indexOf(ch)
+            sb.append(
+                when {
+                    i >= 0 -> (if (upper) SUP else SUB)[i]
+                    ch == '−' -> if (upper) '⁻' else '₋'
+                    ch == 'e' && upper -> 'ᵉ'
+                    else -> return (if (upper) "^" else "_") + (if (t.length == 1) t else "($t)")
+                }
+            )
+        }
+        return sb.toString()
+    }
+
+    private fun bounds(a: Expr, b: Expr) = bound(a, upper = false) + bound(b, upper = true)
+
+    fun integral(f: Expr, v: String, a: Expr, b: Expr): String {
+        val body = ExprPrinter.unicode(f)
+        val shown = if (f is Expr.Add) "($body)" else body
+        return "∫" + bounds(a, b) + " " + shown + " d" + v
+    }
+
+    fun bracket(big: Expr, a: Expr, b: Expr): String = "[" + ExprPrinter.unicode(big) + "]" + bounds(a, b)
+
+    /**
+     * F(b) − F(a) with the bounds substituted and nothing computed yet; the terms of F in the order of the book, the
+     * subtracted F(a) in brackets when it is a sum or negative, |c| written c for a positive number c.
+     */
+    fun difference(big: Expr, v: String, a: Expr, b: Expr): Expr {
+        val terms = if (big is Expr.Add) ExprPrinter.displayOrder(big.terms) else listOf(big)
+        fun at(x: Expr): Expr {
+            val ts = terms.map { cleanAbs(it.substitute(v, x)) }
+            return if (ts.size == 1) ts[0] else Expr.Add(ts)
+        }
+        val fb = at(b)
+        val fa = at(a)
+        val negative = fa is Expr.Mul && (fa.factors.first() as? Expr.Num)?.value?.signum == -1
+        val subtracted = when {
+            fa is Expr.Add -> Expr.Mul(listOf(Expr.MINUS_ONE, fa))
+            negative -> Expr.Mul(listOf(Expr.MINUS_ONE, Expr.Add(listOf(fa))))
+            else -> Expr.Mul(listOf(Expr.MINUS_ONE, fa))
+        }
+        return Expr.Add((if (fb is Expr.Add) fb.terms else listOf(fb)) + subtracted)
+    }
+
+    private fun cleanAbs(e: Expr): Expr = when (e) {
+        is Expr.Fn -> if (e.fn == com.ahmadmol.enmath.core.math.ast.Func.ABS &&
+            e.arg.variables().isEmpty() &&
+            (Evaluator.evalOrNull(e.arg)?.signum() ?: 0) > 0
+        ) {
+            cleanAbs(e.arg)
+        } else {
+            Expr.Fn(e.fn, e.args.map(::cleanAbs))
+        }
+        is Expr.Add -> Expr.Add(e.terms.map(::cleanAbs))
+        is Expr.Mul -> Expr.Mul(e.factors.map(::cleanAbs))
+        is Expr.Pow -> Expr.Pow(cleanAbs(e.base), cleanAbs(e.exp))
+        else -> e
     }
 }

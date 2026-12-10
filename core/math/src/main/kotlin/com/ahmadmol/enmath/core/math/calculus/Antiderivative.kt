@@ -7,6 +7,7 @@ import com.ahmadmol.enmath.core.math.equivalence.Equivalence
 import com.ahmadmol.enmath.core.math.expr.Algebra
 import com.ahmadmol.enmath.core.math.expr.Evaluator
 import com.ahmadmol.enmath.core.math.expr.Expr
+import com.ahmadmol.enmath.core.math.expr.ExprPrinter
 import com.ahmadmol.enmath.core.math.expr.Simplifier
 import com.ahmadmol.enmath.core.math.number.Rational
 import com.ahmadmol.enmath.core.math.poly.UPoly
@@ -139,8 +140,14 @@ internal class PrimitiveBuilder(private val v: String) {
                 if (top) emit("linearity", e, big, msg("antiderivative.linearity", "f" to e, "F" to big))
                 return big
             }
-            pattern(e)?.let { (rule, big, explanation) ->
-                if (top || !isTable(e)) emit(rule, e, big, explanation)
+            pattern(e)?.let { (rule, big, explanation, shown) ->
+                if (shown != null) {
+                    // x(x² + 1)³ = 1/2 × 2x(x² + 1)³: the constant that makes u′ appear is written out first.
+                    steps += CalcText.step("antiderivative.constant_factor", e, shown.form, shown.explanation)
+                    emit(rule, shown.form, big, explanation)
+                } else if (top || !isTable(e)) {
+                    emit(rule, e, big, explanation)
+                }
                 return big
             }
             val p = UPoly.from(e, v)
@@ -188,7 +195,15 @@ internal class PrimitiveBuilder(private val v: String) {
         return g is Expr.Pow && g.exp is Expr.Num && UPoly.from(g.base, v)?.degree == 1
     }
 
-    private data class Match(val rule: String, val big: Expr, val explanation: com.ahmadmol.enmath.core.math.i18n.Message)
+    /** The integrand rewritten k × u′·g(u) to make u′ appear, with its explanation. */
+    private class ConstantFactor(val form: Expr, val explanation: com.ahmadmol.enmath.core.math.i18n.Message)
+
+    private data class Match(
+        val rule: String,
+        val big: Expr,
+        val explanation: com.ahmadmol.enmath.core.math.i18n.Message,
+        val shown: ConstantFactor? = null
+    )
 
     private enum class Kind { POWER, EXP, SIN, COS, SEC2 }
 
@@ -297,6 +312,26 @@ internal class PrimitiveBuilder(private val v: String) {
                     rule = "u_prime_over_cos2_u"
                 }
             }
+            if (rule.startsWith("u_prime_") && k != Expr.ONE) {
+                // k·u′·g(u): F = k × G with G the antiderivative of u′·g(u) (x(x² + 1)³ → 1/2 × (x² + 1)⁴/4).
+                val g = Shown.mul(du, phi)
+                val form = Expr.Mul(listOf(k, g))
+                val kText = ExprPrinter.unicode(k)
+                val fText = kText + " × " + ExprPrinter.unicode(g)
+                val bigG = Simplifier.simplify(Simplifier.div(big, k))
+                val bigText = kText + " × " + ExprPrinter.unicode(bigG) + " = " + ExprPrinter.unicode(big)
+                val shown = ConstantFactor(form, msg("antiderivative.constant_factor", "u" to u, "du" to du, "f" to e, "k" to k, "g" to g))
+                return Match(
+                    rule,
+                    big,
+                    msg("antiderivative.$rule", "u" to u, "du" to du, "n" to Expr.Num(n), "f" to fText, "F" to bigText),
+                    shown
+                )
+            }
+            if (rule in TABLE_DIRECT && k == Expr.ONE) {
+                // «تابع أصلي للتابع e^x هو e^x» without repeating it for the same function.
+                return Match(rule, big, msg("antiderivative.table_direct", "f" to e, "F" to big))
+            }
             return Match(rule, big, msg("antiderivative.$rule", "u" to u, "du" to du, "n" to Expr.Num(n), "f" to e, "F" to big))
         }
         return null
@@ -389,6 +424,7 @@ internal class PrimitiveBuilder(private val v: String) {
 
     companion object {
         const val MAX_STEPS = 40
+        private val TABLE_DIRECT = setOf("table_ln", "table_exp", "table_sin", "table_cos")
     }
 }
 
