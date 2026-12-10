@@ -1,0 +1,36 @@
+# op	input	args	result	excluded	rules
+evaluate	2x + 3	x=4	11		algebra.substitute,algebra.multiply,algebra.sum
+evaluate	x² − 3x + 1	x=−2	11		algebra.substitute,algebra.compute,algebra.sum
+evaluate	(x + y)/2	x=3; y=5	4		algebra.substitute,algebra.sum,algebra.reduce
+evaluate	3x²	x=1/2	3/4		algebra.substitute,algebra.power.compute,algebra.multiply
+evaluate	1/(x − 1)	x=1	UNSUPPORTED algebra.unsupported.undefined		
+evaluate	5x − 7	x=3	8		algebra.substitute,algebra.multiply,algebra.sum
+evaluate	x² + 2x + 1	x=−1	0		algebra.substitute,algebra.compute,algebra.sum
+evaluate	x³ − 2x	x=2	4		algebra.substitute,algebra.compute,algebra.sum
+evaluate	(x − 1)(x + 2)	x=0	−2		algebra.substitute,algebra.sum
+evaluate	−x² + 4	x=3	−5		algebra.substitute,algebra.power.compute,algebra.sum
+evaluate	2x² − x − 1	x=−1/2	0		algebra.substitute,algebra.power.compute,algebra.multiply,algebra.reduce,algebra.common_denominator,algebra.sum,algebra.reduce
+evaluate	(x + 1)/(x − 1)	x=3	2		algebra.substitute,algebra.sum,algebra.reduce
+evaluate	x/(x² + 1)	x=2	2/5		algebra.substitute,algebra.power.compute,algebra.sum
+evaluate	a² + b²	a=3; b=4	25		algebra.substitute,algebra.power.compute,algebra.sum
+evaluate	(a + b)²	a=−2; b=5	9		algebra.substitute,algebra.sum,algebra.power.compute
+evaluate	2a − 3b	a=1/2; b=1/3	0		algebra.substitute,algebra.multiply,algebra.reduce,algebra.sum
+evaluate	x² − y²	x=5; y=3	16		algebra.substitute,algebra.power.compute,algebra.sum
+evaluate	xy − x + y	x=2; y=−3	−11		algebra.substitute,algebra.multiply,algebra.sum
+evaluate	√x + 1	x=9	4		algebra.substitute,algebra.root.exact,algebra.sum
+evaluate	x² − 2	x=√2	0		algebra.substitute,algebra.root.power,algebra.sum
+evaluate	x² + 2x	x=√3	3 + 2√3		algebra.substitute,algebra.root.power
+evaluate	(x − 1)²	x=1 + √2	2		algebra.substitute,algebra.collect,algebra.root.power
+evaluate	1/x + 1/y	x=2; y=3	5/6		algebra.substitute,algebra.common_denominator,algebra.sum
+evaluate	|x − 5|	x=2	3		algebra.substitute,algebra.sum,algebra.abs
+evaluate	3(x − 2)² − 1	x=4	11		algebra.substitute,algebra.sum,algebra.power.compute,algebra.multiply,algebra.sum
+evaluate	x⁴ − x²	x=−2	12		algebra.substitute,algebra.power.compute,algebra.sum
+evaluate	(2x + 1)(2x − 1)	x=1/2	0		algebra.substitute,algebra.multiply,algebra.reduce,algebra.sum,algebra.multiply
+evaluate	x/(x + 1)	x=−1	UNSUPPORTED algebra.unsupported.undefined		
+evaluate	(x − 3)/(x + 3)	x=−2	−5		algebra.substitute,algebra.sum,algebra.reduce
+evaluate	4x² − 4x + 1	x=1/2	0		algebra.substitute,algebra.compute,algebra.reduce,algebra.multiply,algebra.reduce,algebra.sum
+evaluate	a(b + c)	a=2; b=−3; c=7	8		algebra.substitute,algebra.sum,algebra.multiply
+evaluate	πr²	r=3	9π		algebra.substitute,algebra.power.compute,algebra.monomial
+evaluate	x² + 1	y=2	UNSUPPORTED algebra.unsupported.missing_value		
+evaluate	2x	x=y	UNSUPPORTED algebra.unsupported.not_numeric_value		
+evaluate	x³	x=−1/3	−1/27		algebra.substitute,algebra.power.compute
