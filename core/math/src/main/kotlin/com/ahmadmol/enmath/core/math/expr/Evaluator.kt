@@ -38,6 +38,9 @@ object Evaluator {
         eval(e, env, mc)
     } catch (_: ArithmeticException) {
         null
+    } catch (_: IllegalArgumentException) {
+        // A symbol with no value (`{a, 2}`, `{2i, −2i}` in a student's set): not a number, so no value (review 3, B1).
+        null
     }
 
     private fun power(e: Expr.Pow, env: Map<String, BigDecimal>, mc: MathContext): BigDecimal {
