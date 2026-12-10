@@ -59,7 +59,14 @@ internal object StudyText {
                     )
             }
         }
-        out += Message("graph.derivative", mapOf("expr" to ExprPrinter.unicode(s.derivative)))
+        val shown = StudyDerivative.bookForm(s.derivative, s.variable)
+        out += Message("graph.derivative", mapOf("expr" to ExprPrinter.unicode(shown)))
+        StudyDerivative.signReason(shown, s.variable)?.let {
+            out += Message(
+                "graph.derivative.sign",
+                mapOf("expr" to ExprPrinter.unicode(it.carrier), "positive" to ExprPrinter.unicode(it.positive))
+            )
+        }
         for (c in cols) {
             val x = c.x as? XValue.At ?: continue
             if (c.derivative == DerivativeMark.ZERO) out += Message("graph.critical", mapOf("x" to x.text()))

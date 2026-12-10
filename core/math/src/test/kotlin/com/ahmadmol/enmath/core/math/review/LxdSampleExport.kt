@@ -2,6 +2,10 @@ package com.ahmadmol.enmath.core.math.review
 
 import com.ahmadmol.enmath.core.math.MathEngine
 import com.ahmadmol.enmath.core.math.calculus.LimitPoint
+import com.ahmadmol.enmath.core.math.graph.DerivativeMark
+import com.ahmadmol.enmath.core.math.graph.Variation
+import com.ahmadmol.enmath.core.math.graph.VariationTable
+import com.ahmadmol.enmath.core.math.graph.XValue
 import com.ahmadmol.enmath.core.math.i18n.Lang
 import com.ahmadmol.enmath.core.math.render.LinearText
 import com.ahmadmol.enmath.core.math.steps.Outcome
@@ -16,6 +20,50 @@ import org.junit.Test
  */
 class LxdSampleExport {
     private fun show(s: Statement): String = if (s is Statement.Expression) LinearText.of(s.expr) else s.text()
+
+    /**
+     * جدول التغيرات as a Markdown table: x, the sign of f′ (0 where it vanishes, ‖ where it is not defined) and the
+     * variations of f (values, limits, ↗ ↘; ‖ at a forbidden value, with the one-sided limits on each side).
+     */
+    private fun variationTable(t: VariationTable): String {
+        val xs = ArrayList<String>()
+        val ds = ArrayList<String>()
+        val fs = ArrayList<String>()
+        t.columns.forEachIndexed { i, c ->
+            val infinite = c.x == XValue.MinusInfinity || c.x == XValue.PlusInfinity
+            val defined = c.value != null && !infinite
+            xs += c.x.text()
+            ds += when {
+                infinite -> ""
+                !defined || c.derivative == DerivativeMark.UNDEFINED -> "‖"
+                c.derivative == DerivativeMark.ZERO -> "0"
+                else -> ""
+            }
+            fs += when {
+                infinite || defined -> c.value?.text() ?: ""
+                else -> listOfNotNull(c.leftLimit?.text(), "‖", c.rightLimit?.text()).joinToString(" ")
+            }
+            if (i < t.intervals.size) {
+                val iv = t.intervals[i]
+                xs += ""
+                ds += when {
+                    iv.variation == Variation.OUTSIDE_DOMAIN -> "‖"
+                    iv.derivativeSign > 0 -> "+"
+                    iv.derivativeSign < 0 -> "−"
+                    else -> "0"
+                }
+                fs += when (iv.variation) {
+                    Variation.INCREASING -> "↗"
+                    Variation.DECREASING -> "↘"
+                    Variation.CONSTANT -> "→"
+                    Variation.OUTSIDE_DOMAIN -> "‖"
+                }
+            }
+        }
+        fun line(cells: List<String>) = cells.joinToString(" | ", "| ", " |\n")
+        return "جدول التغيرات:\n\n" + line(listOf(t.variable) + xs) + line(List(xs.size + 1) { "---" }) +
+            line(listOf("f′(${t.variable})") + ds) + line(listOf("f(${t.variable})") + fs)
+    }
 
     @Test fun export() {
         assumeTrue(System.getenv("LXD_SAMPLE") == "1")
@@ -96,7 +144,8 @@ class LxdSampleExport {
                 }
             ) {
                 is Outcome.Solved<*> -> {
-                    out.append("method: `${o.method}`\n\n| # | rule | before → after | شرح | explanation |\n|---|---|---|---|---|\n")
+                    out.append("method: `${o.method}`\n\n")
+                    if (o.steps.isNotEmpty()) out.append("| # | rule | before → after | شرح | explanation |\n|---|---|---|---|---|\n")
                     o.steps.forEachIndexed { j, s ->
                         val cell = { x: String -> x.replace("|", "\\|").replace("\n", " ") }
                         out.append("| ${j + 1} | `${s.ruleId}` | ${cell(show(s.before))} → ${cell(show(s.after))} | ")
@@ -105,6 +154,7 @@ class LxdSampleExport {
                     if (o.value is com.ahmadmol.enmath.core.math.graph.Study) {
                         val st = o.value as com.ahmadmol.enmath.core.math.graph.Study
                         st.explanation().forEach { m -> out.append("- ${m.text(Lang.AR)}\n") }
+                        out.append("\n").append(variationTable(st.table))
                     }
                 }
                 is Outcome.Unsupported -> out.append("**Unsupported:** ${o.reason.text(Lang.AR)} / ${o.reason.text(Lang.EN)}\n")
