@@ -151,7 +151,9 @@ object ExprPrinter {
             bottom.forEach { denParts += factor(it, true) }
             if (denParts.isEmpty()) return sign + numerator
             val denominator = joinFactors(denParts, bottom)
-            val needsParens = denParts.size > 1
+            // A raw (unsimplified) tree can carry a whole product as one denominator factor: (x(x + 1))^-1.
+            val productBelow = bottom.singleOrNull() is Mul
+            val needsParens = denParts.size > 1 || productBelow || s == Style.SYMPY && bottom.isNotEmpty()
             val numText = if (s == Style.SYMPY || numParts.size > 1 && s != Style.UNICODE) "($numerator)" else numerator
             return sign + numText + "/" + if (needsParens) "($denominator)" else denominator
         }

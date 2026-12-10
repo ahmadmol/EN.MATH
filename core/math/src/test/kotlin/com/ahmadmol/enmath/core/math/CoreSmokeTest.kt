@@ -52,3 +52,13 @@ class CoreSmokeTest {
         assertEquals(Verdict.EQUIVALENT, rational.verdict)
     }
 }
+
+class PrinterRawTreeTest {
+    @Test fun rawProductDenominatorKeepsParentheses() {
+        val raw = MathEngine.expression("(2x+1)/(x(x+1))")
+        val text = com.ahmadmol.enmath.core.math.expr.ExprPrinter.sympy(raw)
+        org.junit.Assert.assertTrue(text, text.endsWith("/(x*(x + 1))"))
+        val uni = com.ahmadmol.enmath.core.math.expr.ExprPrinter.unicode(raw)
+        org.junit.Assert.assertFalse(uni, uni.endsWith("/x(x + 1)"))
+    }
+}
