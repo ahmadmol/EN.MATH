@@ -41,7 +41,7 @@ internal object AbsValue {
             is Linear.End.Constant -> if (end.holds) RealSet.All else RealSet.Empty
             is Linear.End.Isolated -> isolated(end.relation, inner, v, w)
         }
-        w.conclude("abs.solution", rel, set, v)
+        w.finish("abs.solution", set, v, listOf(rel))
         return set
     }
 
@@ -52,14 +52,14 @@ internal object AbsValue {
         if (sc < 0 || (sc == 0 && (op == RelOp.LT || op == RelOp.GE))) {
             val all = op == RelOp.GT || op == RelOp.GE || op == RelOp.NE
             val set = if (all) RealSet.All else RealSet.Empty
-            w.conclude(if (sc < 0) "abs.negative" else "abs.zero", r, set, v, "c" to Fmt.t(c))
+            w.finish(if (sc < 0) "abs.negative" else "abs.zero", set, v, listOf(r), "c" to Fmt.t(c))
             return set
         }
         val mc = X.s(Simplifier.neg(c))
         if (sc == 0) {
             val next = Relation(a, if (op == RelOp.GT || op == RelOp.NE) RelOp.NE else RelOp.EQ, Expr.ZERO)
             w.add("abs.zero_split", r, next, Transform.Recompute(SolveChecks.ABS))
-            return Linear.solve(next, v, w)
+            return Linear.solve(next, v, w, conclude = false)
         }
         val (split, isAll) = when (op) {
             RelOp.EQ -> listOf(Relation(a, RelOp.EQ, c), Relation(a, RelOp.EQ, mc)) to false
@@ -75,10 +75,37 @@ internal object AbsValue {
             RelOp.LT, RelOp.LE -> "abs.split_less"
             else -> "abs.split_greater"
         }
-        w.add(rule, r, splitStatement, Transform.Recompute(SolveChecks.ABS), "c" to Fmt.t(c), "a" to Fmt.t(a))
+        val strict = op == RelOp.LT || op == RelOp.GT
+        w.add(
+            rule,
+            r,
+            splitStatement,
+            Transform.Recompute(SolveChecks.ABS),
+            "c" to Fmt.t(c),
+            "a" to Fmt.t(a),
+            "op" to op.symbol,
+            "lop" to if (op == RelOp.EQ) {
+                "="
+            } else if (strict) {
+                "<"
+            } else {
+                "≤"
+            }
+        )
         val solved = split.map { Linear.direct(it, v) }
         val solvedStatement: Statement = if (isAll) Statement.AllOf(solved) else Statement.AnyOf(solved)
-        w.add("abs.solve_each", splitStatement, solvedStatement, Transform.Recompute(SolveChecks.EACH))
+        w.add(
+            if (op ==
+                RelOp.EQ
+            ) {
+                "abs.solve_each"
+            } else {
+                "abs.solve_each_inequality"
+            },
+            splitStatement,
+            solvedStatement,
+            Transform.Recompute(SolveChecks.EACH)
+        )
         val sets = solved.map { Sets.ray(it.op, it.rhs) }
         return if (isAll) sets.reduce(Sets::intersect) else Sets.union(sets)
     }

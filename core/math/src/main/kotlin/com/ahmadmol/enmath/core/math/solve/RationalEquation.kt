@@ -50,12 +50,12 @@ internal object RationalEquation {
         val dens = (X.denominators(rel.lhs, v) + X.denominators(rel.rhs, v)).map { X.s(it) }.distinct()
         val after: Statement = if (conds.size == 1) conds[0] else Statement.AllOf(conds)
         w.add(
-            "rational.domain",
+            if (values.size == 1) "rational.domain_one" else "rational.domain",
             rel,
             after,
             Transform.Recompute(SolveChecks.DOMAIN),
-            "dens" to dens.joinToString(" ، ") { Fmt.t(it) + " ≠ 0" },
-            "values" to Fmt.list(values),
+            *Fmt.listArgs("dens", dens.map { Fmt.t(it) + " ≠ 0" }),
+            *Fmt.listArgs("values", values.map { Fmt.t(it) }),
             "x" to v
         )
         return conds
@@ -96,6 +96,7 @@ internal object RationalEquation {
             var coef = c
             val numIsNum = numS is Expr.Num
             if (numIsNum) coef *= (numS as Expr.Num).value
+            if (numIsNum && coef.isZero) return Expr.ZERO
             if (!coef.isOne || (numIsNum && rest.isEmpty())) parts += Expr.Num(coef)
             if (!numIsNum) parts += numS
             for ((f, m) in rest) parts += if (m == 1) f else Expr.Pow(f, Expr.num(m))
@@ -105,27 +106,59 @@ internal object RationalEquation {
                 else -> Expr.Mul(parts)
             }
         }
-        fun side(ts: List<Term>): Expr = if (ts.size == 1) times(ts[0]) else Expr.Add(ts.map(::times))
+        fun side(ts: List<Term>): Expr = X.flat(if (ts.size == 1) times(ts[0]) else Expr.Add(ts.map(::times)))
         val multiplied = Relation(side(lt), RelOp.EQ, side(rt))
         val lcdExpr = X.product(Rational.ONE, lcd.map { (q, k) -> X.expr(q, v) to k })
         w.add("rational.multiply", rel, multiplied, Transform.Recompute(SolveChecks.MULTIPLY), "lcd" to Fmt.t(lcdExpr))
         val p = X.poly(multiplied, v) ?: unsupported("form")
-        val candidates: RealSet = if (p.isZero) {
-            w.conclude("rational.identity", multiplied, RealSet.All, v)
-            RealSet.All
-        } else {
-            Polynomial.solve(multiplied, v, method, w)
+        if (p.isZero) {
+            val final = Sets.minus(RealSet.All, forbiddenValues)
+            w.finish(
+                "rational.identity",
+                final,
+                v,
+                listOf(Statement.AllOf(listOf(multiplied) + conds), rel),
+                *Fmt.listArgs("values", forbiddenValues.map { Fmt.t(it) })
+            )
+            return final to domain
         }
+        val candidates = Polynomial.solve(multiplied, v, method, w, conclude = false)
         val final = Sets.minus(candidates, forbiddenValues)
-        if (forbiddenValues.isNotEmpty()) {
-            val rejected = when (candidates) {
-                is RealSet.Finite -> candidates.values.filter { c -> forbiddenValues.any { X.same(it, c) } }
-                else -> emptyList()
-            }
-            val rule = if (rejected.isEmpty()) "rational.check_accept" else "rational.check_reject"
-            w.conclude(rule, Statement.AllOf(listOf(multiplied) + conds), final, v, "rejected" to Fmt.list(rejected), "x" to v)
+        val roots = (candidates as? RealSet.Finite)?.values ?: emptyList()
+        val rejected = roots.filter { c -> forbiddenValues.any { X.same(it, c) } }
+        val kept = roots - rejected.toSet()
+        val last = w.steps.lastOrNull()?.after as? Relation
+        val filtered = listOfNotNull(last?.let { Statement.AllOf(listOf(it) + conds) }, Statement.AllOf(listOf(multiplied) + conds), rel)
+        val args = arrayOf(
+            *Fmt.listArgs("kept", kept.map { Fmt.t(it) }),
+            *Fmt.listArgs("rejected", rejected.map { Fmt.t(it) }),
+            *Fmt.listArgs("values", forbiddenValues.map { Fmt.t(it) }),
+            "x" to v
+        )
+        when {
+            rejected.isNotEmpty() -> w.finish(
+                if (rejected.size == 1) "rational.check_reject_one" else "rational.check_reject",
+                final,
+                v,
+                filtered,
+                *args,
+                lastFirst = false
+            )
+            kept.isNotEmpty() -> w.finish(
+                if (kept.size ==
+                    1
+                ) {
+                    "rational.check_accept_one"
+                } else {
+                    "rational.check_accept"
+                },
+                final,
+                v,
+                filtered,
+                *args
+            )
+            else -> w.finish("rational.solution", final, v, filtered)
         }
-        w.conclude("rational.solution", rel, final, v)
         return final to domain
     }
 }

@@ -119,6 +119,7 @@ internal object Atoms {
 internal object SolveChecks {
     private val MC = MathContext(60, RoundingMode.HALF_EVEN)
     private val TOL = BigDecimal("1e-30")
+    private val ROOT_TOL = BigDecimal("1e-20")
 
     const val DISCRIMINANT = "solve.discriminant"
     const val SAME_ROOTS = "solve.same_roots"
@@ -126,6 +127,7 @@ internal object SolveChecks {
     const val MULTIPLY = "solve.multiply"
     const val DOMAIN = "solve.domain"
     const val ABS = "solve.abs"
+    const val SIGN_TABLE = "solve.sign_table"
 
     init {
         StepVerifier.registerChecker(DISCRIMINANT, ::discriminant)
@@ -134,6 +136,7 @@ internal object SolveChecks {
         StepVerifier.registerChecker(MULTIPLY, ::multiply)
         StepVerifier.registerChecker(DOMAIN, ::domain)
         StepVerifier.registerChecker(ABS, ::abs)
+        StepVerifier.registerChecker(SIGN_TABLE, ::signTable)
     }
 
     fun ensure() = Unit
@@ -350,6 +353,71 @@ internal object SolveChecks {
         return null
     }
 
+    /**
+     * A sign table recomputed cell by cell: the sign of every row label at a point inside each interval, its mark
+     * at each point (`0` where it vanishes, `‖` where it is undefined), the last row equal to the left side of the
+     * inequality, and the points exactly the zeros and forbidden values of that side.
+     */
+    private fun signTable(s: Step): String? {
+        val b = s.before as? Relation ?: return "needs an inequality"
+        val t = s.after as? Statement.Table ?: return "needs a table"
+        val v = t.variable
+        if (t.rows.isEmpty()) return "no rows"
+        val pts = t.points.map { X.valueOrNull(it) ?: return "a point is not a number" }
+        if (pts.zipWithNext().any { (p, q) -> p >= q }) return "points are not increasing"
+        val n = pts.size
+        val probes = ArrayList<BigDecimal>()
+        if (n == 0) {
+            probes += BigDecimal.ZERO
+        } else {
+            probes += pts.first().subtract(BigDecimal.ONE)
+            pts.zipWithNext().forEach { (p, q) -> probes += p.add(q).divide(BigDecimal(2), MC) }
+            probes += pts.last().add(BigDecimal.ONE)
+        }
+        fun at(e: Expr, x: BigDecimal): BigDecimal? = Evaluator.evalOrNull(e, mapOf(v to x), MC)
+        for (row in t.rows) {
+            if (row.cells.size != 2 * n + 1) return "row ${row.label} has ${row.cells.size} cells"
+            for (i in 0..n) {
+                val y = at(row.label, probes[i]) ?: return "row ${row.label} is undefined inside an interval"
+                if (y.abs() < TOL) return "row ${row.label} vanishes inside an interval"
+                val want = if (y.signum() > 0) "+" else "−"
+                if (row.cells[2 * i] != want) return "row ${row.label}: sign on interval ${i + 1} should be $want"
+            }
+            for (j in 0 until n) {
+                val y = at(row.label, pts[j])
+                val want = when {
+                    y == null -> "‖"
+                    y.abs() < TOL -> "0"
+                    else -> ""
+                }
+                if (row.cells[2 * j + 1] != want) return "row ${row.label}: mark at ${t.points[j]} should be '$want'"
+            }
+        }
+        val result = t.rows.last().label
+        val side = b.difference
+        for (x in probes) {
+            val p = at(result, x) ?: return "last row undefined"
+            val q = at(side, x) ?: return "left side undefined"
+            if (p.subtract(q).abs() > TOL.multiply(maxOf(BigDecimal.ONE, p.abs()))) return "the last row is not the left side"
+        }
+        val fr = Algebra.together(X.s(result))
+        val num = uPoly(fr.numerator, v) ?: return "the last row is not rational"
+        val den = uPoly(fr.denominator, v) ?: return "the last row is not rational"
+        val both = num * den
+        if (both.isZero) return "zero row"
+        // Every point is a zero or a forbidden value of the side as written (a cancelled factor such as x in −3x/x
+        // stays forbidden), and every zero or pole of the reduced side is a point.
+        val last = t.rows.last().cells
+        for (j in 0 until n) if (last[2 * j + 1].isEmpty()) return "${t.points[j]} is neither a zero nor a forbidden value"
+        val sf = squareFree(both)
+        if (sf.degree > 0) {
+            val sfe = sf.toExpr(v)
+            val hit = pts.count { p -> at(sfe, p)?.let { it.abs() < ROOT_TOL } ?: false }
+            if (hit != sf.realRootCount()) return "the points are not the zeros and forbidden values"
+        }
+        return null
+    }
+
     // ---- extra checks on final answers ----
 
     private fun truth(r: Relation, x: BigDecimal, v: String): Boolean? {
@@ -376,7 +444,7 @@ internal object SolveChecks {
         return false
     }
 
-    private fun concludeExtra(s: Step): String? {
+    internal fun concludeExtra(s: Step): String? {
         val sol = s.after as? Statement.Solutions ?: return null
         val rs = relations(s.before) ?: return null
         val v = sol.variable

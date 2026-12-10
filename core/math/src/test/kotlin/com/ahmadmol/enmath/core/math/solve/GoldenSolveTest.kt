@@ -78,7 +78,7 @@ class GoldenSolveTest {
                 is Statement.Points -> when {
                     a.infinite -> "∞"
                     a.points.isEmpty() -> "∅"
-                    else -> a.text()
+                    else -> a.tuples()
                 }
                 else -> a.text()
             }

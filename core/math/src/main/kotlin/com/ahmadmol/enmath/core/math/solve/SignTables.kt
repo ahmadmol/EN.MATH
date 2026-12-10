@@ -10,6 +10,7 @@ import com.ahmadmol.enmath.core.math.i18n.Message
 import com.ahmadmol.enmath.core.math.number.Rational
 import com.ahmadmol.enmath.core.math.sets.RealSet
 import com.ahmadmol.enmath.core.math.steps.Outcome
+import com.ahmadmol.enmath.core.math.steps.SetRole
 import com.ahmadmol.enmath.core.math.steps.Statement
 import com.ahmadmol.enmath.core.math.steps.Statement.Relation
 import com.ahmadmol.enmath.core.math.steps.Step
@@ -146,6 +147,20 @@ object SignTables {
         return SignTable(v, expr, points, rows, SignRow(f, 1, false, resultSigns, resultMarks))
     }
 
+    /** The table as a step statement the UI can draw: the factor rows, then the result row. */
+    internal fun statement(t: SignTable): Statement.Table {
+        fun row(r: SignRow, label: Expr): Statement.Table.Row {
+            val cells = ArrayList<String>()
+            for (i in r.signs.indices) {
+                cells += r.signs[i].symbol
+                if (i < r.marks.size) cells += r.marks[i].symbol
+            }
+            return Statement.Table.Row(label, cells)
+        }
+        val rows = t.rows.map { row(it, if (it.exponent == 1) it.factor else Expr.Pow(it.factor, Expr.num(it.exponent))) }
+        return Statement.Table(t.variable, t.points, rows + row(t.result, t.result.factor))
+    }
+
     /** The set where a row has sign [want]; zeros of the row are added when [withZeros]. */
     internal fun rowSet(t: SignTable, row: SignRow, want: Sign?, withZeros: Boolean): RealSet {
         val parts = ArrayList<Sets.Part>()
@@ -210,7 +225,11 @@ internal object ExprPrintEq {
 
 /** Polynomial and rational inequalities solved with a sign table. */
 internal object Inequalities {
-    fun solve(rel: Relation, v: String, w: Work): Pair<RealSet, SignTable> {
+    /**
+     * The textbook order: move everything to the left side, factor, find the roots of each factor and the forbidden
+     * values, draw the sign table (a step the UI renders), read `S` from its last row.
+     */
+    fun solve(rel: Relation, v: String, w: Work, conclude: Boolean = true): Pair<RealSet, SignTable> {
         var cur = rel
         if (X.s(rel.rhs) != Expr.ZERO) {
             val diff = X.s(rel.difference)
@@ -239,17 +258,90 @@ internal object Inequalities {
             w.add("inequality.factor", cur, next, Transform.Rewrite, "f" to Fmt.t(table.expression))
             cur = next
         }
+        roots(table, v, w)
+        val args = arrayOf(*Fmt.listArgs("forbidden", table.forbidden.map { Fmt.t(it) }), "x" to v)
         w.add(
-            "inequality.sign_table",
+            if (table.forbidden.isEmpty()) "inequality.sign_table" else "inequality.sign_table_forbidden",
             cur,
-            cur,
-            Transform.Rewrite,
-            "points" to Fmt.list(table.points),
-            "zeros" to Fmt.list(table.zeros),
-            "forbidden" to Fmt.list(table.forbidden)
+            SignTables.statement(table),
+            Transform.Recompute(SolveChecks.SIGN_TABLE),
+            *args
         )
         val set = SignTables.solutionSet(table, cur.op)
-        w.conclude("inequality.solution", rel, set, v)
+        val rule = "inequality.solution_" + when (cur.op) {
+            RelOp.GT -> "gt"
+            RelOp.GE -> "ge"
+            RelOp.LT -> "lt"
+            RelOp.LE -> "le"
+            else -> "ne"
+        }
+        if (conclude) {
+            w.finish(rule, set, v, listOf(cur, rel), lastFirst = false)
+        } else {
+            w.within(SetRole.BRANCH) { w.conclude(rule, cur, set, v) }
+        }
         return set to table
+    }
+
+    /** One row per factor: its roots (the zeros of the left side) or, for a denominator, the forbidden values. */
+    private fun roots(t: SignTable, v: String, w: Work) {
+        val x = Expr.Var(v)
+        val factors = if (t.rows.isEmpty()) listOf(t.result) else t.rows.filter { it.factor.variables().isNotEmpty() }
+        for (row in factors) {
+            val f = row.factor
+            val q = X.poly(f, v) ?: continue
+            val den = row.denominator
+            val eq = Relation(f, RelOp.EQ, Expr.ZERO)
+            when (q.degree) {
+                1 -> {
+                    val r = Expr.Num(-q[0] / q[1])
+                    w.add(
+                        if (den) "inequality.forbidden" else "inequality.root",
+                        eq,
+                        Relation(x, RelOp.EQ, r),
+                        Transform.Rewrite,
+                        "f" to Fmt.t(f),
+                        "r" to Fmt.t(r),
+                        "x" to v
+                    )
+                }
+                2 -> {
+                    val (a, b, c) = Triple(q[2], q[1], q[0])
+                    val d = Roots.delta(a, b, c)
+                    val roots = Roots.quadratic(a, b, c)
+                    val args = arrayOf(
+                        "f" to Fmt.t(f),
+                        "calc" to Fmt.p(b) + "² − 4·" + Fmt.p(a) + "·" + Fmt.p(c),
+                        "delta" to Fmt.t(d),
+                        "a" to Fmt.t(a),
+                        "x" to v,
+                        *Fmt.listArgs("roots", roots.map { Fmt.t(it) })
+                    )
+                    val kind = if (den) "inequality.forbidden" else "inequality.root"
+                    when (roots.size) {
+                        2 -> w.add(
+                            "${kind}s_quadratic",
+                            eq,
+                            Statement.AnyOf(
+                                roots.map {
+                                    Relation(x, RelOp.EQ, it)
+                                }
+                            ),
+                            Transform.ZeroProduct,
+                            *args
+                        )
+                        1 -> w.add(
+                            "${kind}_double",
+                            eq,
+                            Relation(x, RelOp.EQ, roots[0]),
+                            Transform.Recompute(SolveChecks.SAME_ROOTS),
+                            *args
+                        )
+                        else -> w.within(SetRole.BRANCH) { w.conclude("inequality.no_root", eq, RealSet.Empty, v, *args) }
+                    }
+                }
+                else -> Unit
+            }
+        }
     }
 }
