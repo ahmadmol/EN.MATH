@@ -116,7 +116,8 @@ object MathSpeech {
             }
         }
 
-        fun subscript(base: String, sub: MathNode): String = closed(w("subscript", "base" to base, "sub" to node(sub)), sub, "speak.end.sub")
+        fun subscript(base: String, sub: MathNode): String =
+            closed(w("subscript", "base" to base, "sub" to node(sub)), sub, "speak.end.sub")
 
         fun operator(o: Operator, prefix: Boolean): String {
             if (prefix) {
@@ -194,7 +195,12 @@ object MathSpeech {
                     continue
                 }
                 if (c is Identifier && after is Fenced && after.role == FenceRole.CALL) {
-                    out += closed(w("apply", "f" to identifier(c.name), "x" to node(after.content, GENITIVE)), after.content, "speak.end.apply")
+                    out +=
+                        closed(
+                            w("apply", "f" to identifier(c.name), "x" to node(after.content, GENITIVE)),
+                            after.content,
+                            "speak.end.apply"
+                        )
                     if (i + 2 < children.size && !isAtom(after.content)) out += pause
                     i += 2
                     next = NOMINATIVE

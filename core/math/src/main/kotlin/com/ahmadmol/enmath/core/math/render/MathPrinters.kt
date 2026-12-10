@@ -210,7 +210,11 @@ object Bidi {
             when {
                 depth > 0 -> {
                     out.append(c)
-                    if (c == LRI || c == RLI || c == FSI) depth++ else if (c == PDI) depth--
+                    if (c == LRI || c == RLI || c == FSI) {
+                        depth++
+                    } else if (c == PDI) {
+                        depth--
+                    }
                 }
                 c == LRI || c == RLI || c == FSI -> {
                     wrapRun(run, out)

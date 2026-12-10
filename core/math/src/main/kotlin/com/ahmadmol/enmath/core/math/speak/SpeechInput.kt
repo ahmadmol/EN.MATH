@@ -60,7 +60,13 @@ internal class SpeechInput(original: String) {
         }
         var failed = false
         t = PRIME.replace(t) { m ->
-            val order = if (m.groupValues[2] == "″") 2 else if (m.groupValues[2] == "‴") 3 else m.groupValues[2].length
+            val order = if (m.groupValues[2] == "″") {
+                2
+            } else if (m.groupValues[2] == "‴") {
+                3
+            } else {
+                m.groupValues[2].length
+            }
             val p = placeholder(Special.Prime(m.groupValues[1], order))
             if (p == null) failed = true else functions += p
             p ?: m.value

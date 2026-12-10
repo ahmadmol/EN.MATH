@@ -49,13 +49,25 @@ class MathSpeechGoldenTest {
 
     /** mn-20: the notation of the explanations is read, not left null or spelt letter by letter. */
     @Test fun explanationNotationIsSpoken() {
-        for (t in listOf("f′(x) = 2x", "f″(x)", "x₁ + x₂", "uₙ₊₁", "lim_(x→0) sin x / x", "lim x→+∞ e^(−x)", "∫₀² (2x + 1) dx", "∫_(−1)^1 x dx")) {
+        for (t in listOf(
+            "f′(x) = 2x",
+            "f″(x)",
+            "x₁ + x₂",
+            "uₙ₊₁",
+            "lim_(x→0) sin x / x",
+            "lim x→+∞ e^(−x)",
+            "∫₀² (2x + 1) dx",
+            "∫_(−1)^1 x dx"
+        )) {
             for (lang in Lang.entries) {
                 val s = MathSpeech.speak(t, lang)
                 assertTrue("$t: $s", s != null && !s.contains("l i m") && !s.contains('∫') && !s.contains('′'))
             }
         }
-        assertEquals("النهاية عندما يسعى x إلى صفر من اليسار لـ الكسر واحد على x، انتهت النهاية", MathSpeech.speak("lim_(x→0⁻) 1/x", Lang.AR))
+        assertEquals(
+            "النهاية عندما يسعى x إلى صفر من اليسار لـ الكسر واحد على x، انتهت النهاية",
+            MathSpeech.speak("lim_(x→0⁻) 1/x", Lang.AR)
+        )
     }
 
     /** mn-20: «على اثنين»، «يساوي صفرًا»، «يساوي واحدًا وعشرين»، «من اثنين وثلاثة». */

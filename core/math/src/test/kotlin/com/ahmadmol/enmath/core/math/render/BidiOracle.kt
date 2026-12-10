@@ -19,8 +19,11 @@ object BidiOracle {
     private const val CONTROLS = "\u200E\u200F\u061C\u202A\u202B\u202C\u202D\u202E\u2066\u2067\u2068\u2069"
     private const val NOT_CHECKED = ".,:;!?()[]{}\"'"
 
-    private fun arabicScript(c: Char) = c in '\u0600'..'\u06FF' || c in '\u0750'..'\u077F' || c in '\u08A0'..'\u08FF' ||
-        c in '\uFB50'..'\uFDFF' || c in '\uFE70'..'\uFEFF'
+    private fun arabicScript(c: Char) = c in '\u0600'..'\u06FF' ||
+        c in '\u0750'..'\u077F' ||
+        c in '\u08A0'..'\u08FF' ||
+        c in '\uFB50'..'\uFDFF' ||
+        c in '\uFE70'..'\uFEFF'
 
     private fun arabicWordChar(c: Char) = arabicScript(c) &&
         (Character.isLetter(c) || Character.getType(c) == Character.NON_SPACING_MARK.toInt())
