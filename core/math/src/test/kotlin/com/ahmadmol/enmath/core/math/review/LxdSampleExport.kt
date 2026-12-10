@@ -2,6 +2,15 @@ package com.ahmadmol.enmath.core.math.review
 
 import com.ahmadmol.enmath.core.math.MathEngine
 import com.ahmadmol.enmath.core.math.calculus.LimitPoint
+import com.ahmadmol.enmath.core.math.grade.AnswerSpec
+import com.ahmadmol.enmath.core.math.grade.FormPolicy
+import com.ahmadmol.enmath.core.math.grade.Tolerance
+import com.ahmadmol.enmath.core.math.grade.exam.ExamGrader
+import com.ahmadmol.enmath.core.math.grade.exam.MarkScheme
+import com.ahmadmol.enmath.core.math.grade.exam.Part
+import com.ahmadmol.enmath.core.math.grade.exam.PartSpec
+import com.ahmadmol.enmath.core.math.grade.exam.Submission
+import com.ahmadmol.enmath.core.math.grade.misconception.MisconceptionId
 import com.ahmadmol.enmath.core.math.graph.DerivativeMark
 import com.ahmadmol.enmath.core.math.graph.Variation
 import com.ahmadmol.enmath.core.math.graph.VariationTable
@@ -15,7 +24,8 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /**
- * Exports 100 worked solutions (Arabic and English) for the Math LXD review of E03.
+ * Exports 100 worked solutions (Arabic and English) for the Math LXD review of E03, then graded student answers and
+ * a 3-part exam with follow-through, then spoken forms (SG-8).
  * Run: `LXD_SAMPLE=1 ./gradlew :core:math:test --tests "*LxdSampleExport"`; output in `build/lxd/sample.md`.
  */
 class LxdSampleExport {
@@ -161,8 +171,137 @@ class LxdSampleExport {
             }
             out.append("\n")
         }
+        out.append(grading()).append(speech())
         File("build/lxd").mkdirs()
         File("build/lxd/sample.md").writeText(out.toString())
-        println("LXD sample: ${cases.size} cases")
+        println(
+            "LXD sample: ${cases.size} cases, ${GRADED.size} graded answers, ${EXAM_SUBMISSIONS.size} exam papers, ${SPOKEN.size} spoken"
+        )
+    }
+
+    private fun cell(x: String) = x.replace("|", "\\|").replace("\n", " ")
+
+    /** SG-8: single answers (verdict, score, form, misconception, feedback) and a 3-part exam with follow-through. */
+    private fun grading(): String {
+        val out = StringBuilder("# Grading: ${GRADED.size} student answers\n\n")
+        out.append(
+            "| # | expects | student | verdict | score | form | misconception | ملاحظة | feedback |\n|---|---|---|---|---|---|---|---|---|\n"
+        )
+        GRADED.forEachIndexed { i, (spec, student) ->
+            val r = MathEngine.grade(spec, student)
+            out.append(
+                "| ${i + 1} | ${cell(describe(spec))} | `${cell(student)}` | ${r.verdict} | ${r.score} | ${r.unmetForm?.id ?: ""} | "
+            )
+            out.append("${r.misconception?.code ?: ""} | ${cell(r.feedback.text(Lang.AR))} | ${cell(r.feedback.text(Lang.EN))} |\n")
+        }
+        out.append("\n## Exam: f(x) = x² − 4x + 3\n\n")
+        out.append(
+            "a) Δ (1 mark). b) the roots, from a), follow-through allowed (2 marks). c) the factored form, 0.5 for another form (1 mark).\n\n"
+        )
+        EXAM_SUBMISSIONS.forEach { (title, subs) ->
+            val report = ExamGrader.grade(EXAM, subs)
+            out.append(
+                "### $title: ${report.earned} / ${report.total}${if (report.isFinal) "" else " (waiting for: ${report.pending})"}\n\n"
+            )
+            out.append("| part | answer | earned | reason | follow-through | ملاحظة | feedback |\n|---|---|---|---|---|---|---|\n")
+            report.parts.forEach { p ->
+                out.append(
+                    "| ${p.partId} | `${cell(
+                        subs[p.partId]?.answer ?: ""
+                    )}` | ${p.earned} / ${p.marks} | ${p.reason} | ${p.followedThrough} | "
+                )
+                out.append("${cell(p.feedback.text(Lang.AR))} | ${cell(p.feedback.text(Lang.EN))} |\n")
+            }
+            out.append("\n")
+        }
+        return out.toString()
+    }
+
+    private fun describe(spec: AnswerSpec): String = when (spec) {
+        is AnswerSpec.Expression -> "expression ${spec.expected}" + forms(spec.forms) + (spec.problem?.let { " (from $it)" } ?: "")
+        is AnswerSpec.Number ->
+            "number ${spec.expected}" +
+                ((spec.tolerance as? Tolerance.DecimalPlaces)?.let { ", ${it.places} d.p." } ?: "")
+        is AnswerSpec.SolutionSet -> "solutions ${spec.expected}" + forms(spec.forms) + (spec.problem?.let { " of $it" } ?: "")
+        is AnswerSpec.Point -> "point ${spec.expected}"
+        is AnswerSpec.Values -> "values ${spec.expected.joinToString(", ")}"
+        is AnswerSpec.Choice -> "choice ${spec.expectedText}"
+        else -> spec.expectedText
+    }
+
+    private fun forms(f: List<FormPolicy>) = if (f.isEmpty()) "" else ", form " + f.joinToString { it.id }
+
+    /** SG-8: spoken forms, Arabic and English. */
+    private fun speech(): String {
+        val out = StringBuilder("\n# Speech: ${SPOKEN.size} expressions\n\n| # | text | نطق | speech |\n|---|---|---|---|\n")
+        SPOKEN.forEachIndexed { i, t ->
+            out.append(
+                "| ${i + 1} | `${cell(t)}` | ${cell(MathEngine.speak(t, Lang.AR) ?: "null")} | ${cell(
+                    MathEngine.speak(t, Lang.EN) ?: "null"
+                )} |\n"
+            )
+        }
+        return out.toString()
+    }
+
+    private companion object {
+        val GRADED: List<Pair<AnswerSpec, String>> = listOf(
+            AnswerSpec.Expression("x^2+6x+9") to "(x+3)^2",
+            AnswerSpec.Expression("x^2+6x+9", problem = "(x+3)^2") to "x^2+9",
+            AnswerSpec.Expression("x^3+3x^2+3x+1", problem = "(x+1)^3") to "x^3+1",
+            AnswerSpec.Expression("x+2", problem = "(2x+4)/2") to "x+4",
+            AnswerSpec.Expression("(3x+2)/6", problem = "x/2+1/3") to "(x+1)/5",
+            AnswerSpec.Expression("√(x^2+9)", problem = "√(x^2+9)") to "x+3",
+            AnswerSpec.Expression("3/4", listOf(FormPolicy.ReducedFraction)) to "6/8",
+            AnswerSpec.Expression("(x-1)(x-3)", listOf(FormPolicy.Factored)) to "x^2-4x+3",
+            AnswerSpec.Expression("2√3", listOf(FormPolicy.SimplifiedRadical)) to "√12",
+            AnswerSpec.Expression("√2/2", listOf(FormPolicy.RationalizedDenominator)) to "1/√2",
+            AnswerSpec.Number("√2", Tolerance.DecimalPlaces(2)) to "1.41",
+            AnswerSpec.Number("√2", Tolerance.DecimalPlaces(2)) to "1.4",
+            AnswerSpec.Number("√2", Tolerance.DecimalPlaces(1)) to "1.41",
+            AnswerSpec.SolutionSet("{1/2, 3}", problem = "2x^2-7x+3=0") to "{1/2, 6}",
+            AnswerSpec.SolutionSet("{2, 3}") to "x = 2 or 2x = 6",
+            AnswerSpec.SolutionSet("{5}") to "x-5=0",
+            AnswerSpec.SolutionSet("]-∞, 2[", problem = "2x-1<3") to "2x<4",
+            AnswerSpec.SolutionSet("]1, 3[", forms = listOf(FormPolicy.IntervalNotation)) to "1 < x < 3",
+            AnswerSpec.SolutionSet("]1, 3[") to "[1, 3]",
+            AnswerSpec.Expression("x/2") to "1/2x",
+            AnswerSpec.Expression("e^(2x)") to "e^2x",
+            AnswerSpec.Point("(3, -1)") to "(-1, 3)",
+            AnswerSpec.Point("(1, 2)") to "x = 1, 2y = 4",
+            AnswerSpec.Values(listOf("2", "3")) to "2",
+            AnswerSpec.Choice(setOf("b"), distractors = mapOf("a" to MisconceptionId("MISC-QF-DENOM"))) to "a",
+            AnswerSpec.Expression("x+1") to "x+",
+            AnswerSpec.Expression("x+1") to "س+1"
+        )
+
+        val EXAM = MarkScheme(
+            listOf(
+                Part("a", 1.0, PartSpec.fixed(AnswerSpec.Number("4"))),
+                Part(
+                    "b",
+                    2.0,
+                    PartSpec { d -> AnswerSpec.SolutionSet(PartSpec.fill("{(4 - √{a})/2, (4 + √{a})/2}", d)) },
+                    dependsOn = listOf("a")
+                ),
+                Part("c", 1.0, PartSpec.fixed(AnswerSpec.Expression("(x-1)(x-3)", listOf(FormPolicy.Factored))))
+            )
+        )
+
+        val EXAM_SUBMISSIONS: List<Pair<String, Map<String, Submission>>> = listOf(
+            "All right" to mapOf("a" to Submission("4"), "b" to Submission("x = 1 or x = 3"), "c" to Submission("(x-3)(x-1)")),
+            "Wrong Δ, roots carried on from it" to
+                mapOf("a" to Submission("8"), "b" to Submission("{2 - √2, 2 + √2}"), "c" to Submission("(x-1)(x-3)")),
+            "Wrong Δ, wrong roots" to mapOf("a" to Submission("8"), "b" to Submission("{0, 5}"), "c" to Submission("x^2-4x+3")),
+            "One root unsolved, c unreadable" to
+                mapOf("a" to Submission("4"), "b" to Submission("x = 1 or 2x = 6"), "c" to Submission("(x-1)(x-3")),
+            "Ambiguous Δ" to mapOf("a" to Submission("8/2x"), "b" to Submission("{1, 3}"), "c" to Submission("(x-1)(x-3)"))
+        )
+
+        val SPOKEN = listOf(
+            "x² + 3x − 1", "|x − 1|", "|x| − 1", "e^(x + 1)", "e^x + 1", "ln(x + 1)", "ln x + 1", "√(x + 1)", "√x + 1",
+            "(x + 1)/(x − 1) + 2", "1/2", "x = 0", "x ≤ 21", "{2, 3}", "[2, +∞[", "f′(x) = 2x", "x₁ + x₂", "uₙ₊₁ = 2uₙ",
+            "lim_(x→0⁺) ln x", "lim_(x→+∞) (1 + 1/x)", "∫₀² (2x + 1) dx", "sin²x + cos²x = 1"
+        )
     }
 }

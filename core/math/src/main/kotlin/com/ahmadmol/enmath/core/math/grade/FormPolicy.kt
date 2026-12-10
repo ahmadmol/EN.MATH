@@ -83,8 +83,8 @@ sealed class FormPolicy(val id: String) {
      */
     data object NotRestatement : FormPolicy("not_restatement")
 
-    /** Message key telling the student which form is asked for. */
-    val messageKey: String get() = "grade.form." + if (this is Decimal) "decimal" else id
+    /** Message key telling the student which form is asked for (`decimal_one` for one decimal place, mn-21). */
+    val messageKey: String get() = "grade.form." + if (this is Decimal) (if (places == 1) "decimal_one" else "decimal") else id
 
     fun message(): Message = Message(messageKey, if (this is Decimal) mapOf("n" to places.toString()) else emptyMap())
 

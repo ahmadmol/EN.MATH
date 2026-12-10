@@ -4,6 +4,7 @@ import com.ahmadmol.enmath.core.math.MathEngine
 import com.ahmadmol.enmath.core.math.expr.Expr
 import com.ahmadmol.enmath.core.math.expr.ExprPrinter
 import com.ahmadmol.enmath.core.math.i18n.Lang
+import com.ahmadmol.enmath.core.math.render.Bidi
 import com.ahmadmol.enmath.core.math.steps.Outcome
 import com.ahmadmol.enmath.core.math.steps.Statement
 import org.junit.Assert.assertEquals
@@ -20,7 +21,7 @@ class LxdReviewFixesTest {
         return o as Outcome.Solved<*>
     }
 
-    private fun ar(o: Outcome.Solved<*>) = o.steps.map { it.explanation.text(Lang.AR) }
+    private fun ar(o: Outcome.Solved<*>) = o.steps.map { Bidi.strip(it.explanation.text(Lang.AR)) }
 
     private fun rows(o: Outcome.Solved<*>) = o.steps.map { s ->
         listOf(s.before, s.after).joinToString(" → ") {

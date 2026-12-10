@@ -11,6 +11,7 @@ import com.ahmadmol.enmath.core.math.i18n.Message
 import com.ahmadmol.enmath.core.math.number.IntegerMath
 import com.ahmadmol.enmath.core.math.number.Rational
 import com.ahmadmol.enmath.core.math.poly.UPoly
+import com.ahmadmol.enmath.core.math.render.Bidi
 import com.ahmadmol.enmath.core.math.sets.Bound
 import com.ahmadmol.enmath.core.math.sets.Interval
 import com.ahmadmol.enmath.core.math.sets.RealSet
@@ -154,10 +155,11 @@ internal object Fmt {
 
     /**
      * A list argument in both languages: `name` for Arabic (`0 و 2`, `a ، b و c`) and `name_en` for English
-     * (`0 and 2`); the English template uses `{name_en}`, so no Arabic joiner reaches the English text.
+     * (`0 and 2`); the English template uses `{name_en}`, so no Arabic joiner reaches the English text. Each Arabic
+     * item is isolated left-to-right (`−1` keeps its sign on the left), and the list reads from right to left.
      */
     fun listArgs(name: String, items: List<String>): Array<Pair<String, String>> = arrayOf(
-        name to join(items, " ، ", " و "),
+        name to join(items.map { Bidi.isolate(it) }, " ، ", " و "),
         "${name}_en" to join(items, ", ", " and ")
     )
 

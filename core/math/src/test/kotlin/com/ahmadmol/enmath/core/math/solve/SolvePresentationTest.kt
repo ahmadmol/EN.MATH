@@ -3,6 +3,7 @@ package com.ahmadmol.enmath.core.math.solve
 import com.ahmadmol.enmath.core.math.MathEngine
 import com.ahmadmol.enmath.core.math.i18n.Lang
 import com.ahmadmol.enmath.core.math.i18n.Message
+import com.ahmadmol.enmath.core.math.render.Bidi
 import com.ahmadmol.enmath.core.math.steps.Outcome
 import com.ahmadmol.enmath.core.math.steps.SetRole
 import com.ahmadmol.enmath.core.math.steps.Statement
@@ -58,7 +59,7 @@ class SolvePresentationTest {
     @Test fun textbookWording() {
         assertTrue(steps("x^2 - 6x + 9 = 0", "discriminant").any { "جذر مضاعف" in it.explanation.text(Lang.AR) })
         assertTrue(steps("4x - 2 = 4x + 1").last().explanation.text(Lang.AR).contains("مستحيلة الحل"))
-        assertTrue(steps("4x - 2 = 4x - 2").last().explanation.text(Lang.AR).contains("محققة أيًّا كان x"))
+        assertTrue(Bidi.strip(steps("4x - 2 = 4x - 2").last().explanation.text(Lang.AR)).contains("محققة أيًّا كان x"))
         val log = steps("ln(x - 1) < 0")
         assertTrue(log.any { it.after.text().startsWith("D = ") })
         assertTrue(log.any { "متزايد تمامًا" in it.explanation.text(Lang.AR) })
