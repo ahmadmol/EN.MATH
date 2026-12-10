@@ -1,0 +1,41 @@
+input	angle	decimals	exact	decimal	shown	error	sympy
+1/0	DEG	10	-	-	-	DIVISION_BY_ZERO@3	
+5 ÷ (2 − 2)	DEG	10	-	-	-	DIVISION_BY_ZERO@5	
+1/(√2·√2 − 2)	DEG	10	-	-	-	DIVISION_BY_ZERO@3	
+√(−4)	DEG	10	-	-	-	SQRT_OF_NEGATIVE@1	
+√(−0.01)	DEG	10	-	-	-	SQRT_OF_NEGATIVE@1	
+root(−16, 4)	DEG	10	-	-	-	EVEN_ROOT_OF_NEGATIVE@1	
+(−8)^(1/2)	DEG	10	-	-	-	SQRT_OF_NEGATIVE@1	
+(−2)^π	DEG	10	-	-	-	NEGATIVE_BASE_POWER@1	
+0^0	DEG	10	-	-	-	ZERO_POWER_ZERO@1	
+0^(−1)	DEG	10	-	-	-	DIVISION_BY_ZERO@1	
+ln(0)	DEG	10	-	-	-	LOG_OF_NON_POSITIVE@1	
+ln(−1)	DEG	10	-	-	-	LOG_OF_NON_POSITIVE@1	
+log(−10)	DEG	10	-	-	-	LOG_OF_NON_POSITIVE@1	
+log(0)	DEG	10	-	-	-	LOG_OF_NON_POSITIVE@1	
+tan(90)	DEG	10	-	-	-	TAN_UNDEFINED@1	
+tan(270)	DEG	10	-	-	-	TAN_UNDEFINED@1	
+tan(90°)	RAD	10	-	-	-	TAN_UNDEFINED@1	
+tan(π/2)	RAD	10	-	-	-	TAN_UNDEFINED@1	
+cot(0)	DEG	10	-	-	-	COT_UNDEFINED@1	
+asin(2)	DEG	10	-	-	-	INVERSE_TRIG_DOMAIN@1	
+acos(−1.5)	DEG	10	-	-	-	INVERSE_TRIG_DOMAIN@1	
+(−3)!	DEG	10	-	-	-	FACTORIAL_DOMAIN@1	
+2.5!	DEG	10	-	-	-	FACTORIAL_DOMAIN@1	check: Ne(floor(Rational(5, 2)), Rational(5, 2))
+C(3, 5)	DEG	10	-	-	-	COMBINATION_DOMAIN@1	check: Gt(5, 3)
+C(5, −1)	DEG	10	-	-	-	COMBINATION_DOMAIN@6	check: Lt(-1, 0)
+10^1001	DEG	10	-	-	-	OVERFLOW@1	
+e^5000	DEG	10	-	-	-	OVERFLOW@1	
+1001!	DEG	10	-	-	-	OVERFLOW@1	
+500!	DEG	10	-	-	-	OVERFLOW@1	
+x + 1	DEG	10	-	-	-	UNKNOWN_VARIABLE@1	
+2 + y	DEG	10	-	-	-	UNKNOWN_VARIABLE@5	
+x = 2	DEG	10	-	-	-	NOT_A_NUMBER@1	
+(1, 2)	DEG	10	-	-	-	NOT_A_NUMBER@1	
+2 +	DEG	10	-	-	-	SYNTAX@4	
+(2 + 3	DEG	10	-	-	-	SYNTAX@1	
+3 $ 4	DEG	10	-	-	-	SYNTAX@3	
+س + 1	DEG	10	-	-	-	SYNTAX@1	
+2 × )	DEG	10	-	-	-	SYNTAX@5	
+1/(1 − 1)^2	DEG	10	-	-	-	DIVISION_BY_ZERO@3	
+ln(1 − 1)	DEG	10	-	-	-	LOG_OF_NON_POSITIVE@1	
