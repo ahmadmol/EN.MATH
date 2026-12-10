@@ -5,6 +5,7 @@ tested by the in-app self-test: checks/selftest.sh. Usage: PYTHONIOENCODING=utf-
 import sys
 from sympy import (Rational as R, sqrt, gcd, symbols, diff, limit, oo, log, exp, simplify, expand, factor, solve, Eq, I, Abs, arg, pi,
                    binomial, Interval, nsimplify, sympify, S, Poly)
+from sympy import Rational
 x, n = symbols('x n', real=True)
 ok = fail = 0
 def check(name, cond):
@@ -104,5 +105,42 @@ check('pl 3/4+1/4=1', R(3, 4) + R(1, 4) == 1); check('pl -7+4=-3', -7 + 4 == -3)
 check('pl 2/3 > 3/5', R(2, 3) > R(3, 5)); check('pl 18/24=3/4', R(18, 24) == R(3, 4)); check('pl sqrt50=5sqrt2', sqrt(50) == 5 * sqrt(2)); check('pl (x+3)^2', expand((x + 3) ** 2) == x ** 2 + 6 * x + 9)
 check('pl lim (2x^2-x)/(x^2+1)=2', limit((2 * x ** 2 - x) / (x ** 2 + 1), x, oo) == 2); check('pl u5 = 3 + 5*2 = 13', 3 + 5 * 2 == 13)
 check('pl (x-1)(x+3) < 0 on ]-3,1[', ((x - 1) * (x + 3)).subs(x, -1) < 0); check('pl ln(e^2)+ln1=2', simplify(log(exp(2)) + log(1)) == 2)
+
+# ---------- round 3, review 1 fixes ----------
+# Bac tangent: the "used f(1) as the slope" distractor is y = x (not y = x - 1)
+f_t = x ** 2; tan_ok = f_t.subs(x, 1) + diff(f_t, x).subs(x, 1) * (x - 1)
+check('bac tangent y=2x-1; f(1)=1 as slope gives y=x; y-1=2x gives 2x+1', expand(tan_ok) == 2 * x - 1 and expand(1 + 1 * (x - 1)) == x and expand(1 + 2 * x) == 2 * x + 1)
+check('g9 compare: 2/3 > 5/8 > 3/5 > 7/12; 5/8=15/24, 2/3=16/24, 3/5=9/15, 2/3=10/15', R(2, 3) > R(5, 8) > R(3, 5) > R(7, 12) and R(5, 8) == R(15, 24) and R(2, 3) == R(16, 24) and R(3, 5) == R(9, 15) and R(2, 3) == R(10, 15) and R(2, 3) == R(8, 12))
+check('g9 ordering: 3.2 < 10/3 and sqrt10, pi below 10/3', Rational(32, 10) < R(10, 3) and sqrt(10) < R(10, 3) and pi < R(10, 3))
+check('g9 rationalise 1/sqrt2 = sqrt2/2, not 2*sqrt2', simplify(1 / sqrt(2) - sqrt(2) / 2) == 0 and simplify(2 * sqrt(2) - sqrt(2) / 2) != 0)
+# G9 challenge: 84 roses, 126 tulips
+check('challenge gcd(84,126)=42; 14 and 6 common, 252 = lcm', gcd(84, 126) == 42 and 84 % 14 == 0 and 126 % 14 == 0 and 84 % 6 == 0 and 126 % 6 == 0 and 84 * 126 // gcd(84, 126) == 252)
+check('challenge 126 = 84*1 + 42, 84 = 42*2', 126 == 84 * 1 + 42 and 84 == 42 * 2)
+check('challenge 42 bouquets of 2 roses + 3 tulips; 84+126=210; 4 and 6 is 21 bouquets', (84 // 42, 126 // 42) == (2, 3) and 84 + 126 == 210 and (84 // 21, 126 // 21) == (4, 6))
+check('challenge 84/126 = 2/3, gcd(2,3)=1; 4/6 still reduces', R(84, 126) == R(2, 3) and gcd(2, 3) == 1 and gcd(4, 6) == 2)
+# station loop ladders (screens-player.js)
+check('ladder g9 18/24: gcd 6, 18/6=3, 24/6=4; twin 20/28: gcd 4, 20/4=5', gcd(18, 24) == 6 and 18 // 6 == 3 and 24 // 6 == 4 and gcd(20, 28) == 4 and 20 // 4 == 5)
+check('ladder g9 15/25 gcd 5 -> 3/5; twin 12/20 gcd 4 -> 3/5', gcd(15, 25) == 5 and R(15, 25) == R(3, 5) and gcd(12, 20) == 4 and R(12, 20) == R(3, 5))
+check('ladder g9 14=2*7, 21=3*7; twin 10=2*5, 15=3*5', 14 == 2 * 7 and 21 == 3 * 7 and 10 == 2 * 5 and 15 == 3 * 5 and R(14, 21) == R(2, 3) and R(10, 15) == R(2, 3))
+check('ladder g9 categorize: 4/6 reducible, 5/7 reduced', gcd(4, 6) > 1 and gcd(5, 7) == 1)
+check('ladder bac sign: 3(0-1)(0+1) = -3', 3 * (0 - 1) * (0 + 1) == -3)
+check('ladder bac fade 2x-4=0 -> 2; twin 2x-6=0 -> 3', solve(2 * x - 4, x) == [2] and solve(2 * x - 6, x) == [3])
+check('ladder bac choice (0-1)(0+3) = -3; twin (0-2)(0+1) = -2', (0 - 1) * (0 + 3) == -3 and (0 - 2) * (0 + 1) == -2)
+check('ladder bac f(1) = 1 - 3 = -2; twin f(-1) = -1 + 3 = 2', (x ** 3 - 3 * x).subs(x, 1) == -2 and (x ** 3 - 3 * x).subs(x, -1) == 2)
+# mock exam options (screens-assess.js EXAM_OPTS)
+check('mock ex1 limits 2, 1, 0', limit((2 * x ** 2 - x) / (x ** 2 + 1), x, oo) == 2 and limit((exp(x) - 1) / x, x, 0) == 1 and limit(log(x) / x, x, oo) == 0)
+fm = x ** 3 - 3 * x + 1
+check('mock ex2 f = x^3-3x+1: limits, f\' = 3(x-1)(x+1), f(-1)=3, f(1)=-1', limit(fm, x, -oo) == -oo and limit(fm, x, oo) == oo and expand(3 * (x - 1) * (x + 1) - diff(fm, x)) == 0 and fm.subs(x, -1) == 3 and fm.subs(x, 1) == -1)
+check('mock ex2 3x^2-3x is the "-3x not differentiated" slip', expand(3 * x ** 2 - 3 * x) != diff(fm, x))
+check('mock ex2d f(1)<0<f(2), f(1.5) = -0.125 < 0 < f(1.6): root in ]1.5,1.6[', fm.subs(x, 1) < 0 < fm.subs(x, 2) and fm.subs(x, Rational(3, 2)) == Rational(-1, 8) and fm.subs(x, Rational(8, 5)) > 0)
+n_ = symbols('n', integer=True, nonnegative=True); un = 6 - 4 * Rational(1, 2) ** n_
+check('mock ex3 u_n = 6 - 4(1/2)^n: u0=2, u_{n+1} = u_n/2 + 3, limit 6; 6+4(1/2)^n fails u0', un.subs(n_, 0) == 2 and simplify(un.subs(n_, n_ + 1) - (un / 2 + 3)) == 0 and limit(un, n_, oo) == 6 and (6 + 4 * Rational(1, 2) ** n_).subs(n_, 0) != 2)
+check('mock ex3 v_n = u_n - 6 geometric with ratio 1/2, v0 = -4', simplify((un.subs(n_, n_ + 1) - 6) / (un - 6)) == Rational(1, 2) and un.subs(n_, 0) - 6 == -4)
+z_ = 1 + I
+check('mock ex4 |1+i| = sqrt2, arg = pi/4, z^2 = 2i, z^4 = -4', Abs(z_) == sqrt(2) and arg(z_) == pi / 4 and expand(z_ ** 2) == 2 * I and expand(z_ ** 4) == -4)
+from math import comb
+check('mock ex5 3 red 2 blue, 2 drawn: P(RR)=3/10, P(mixed)=3/5, mixed-count slip 3/10, with replacement 9/25 and 12/25', R(comb(3, 2), comb(5, 2)) == R(3, 10) and R(3 * 2, comb(5, 2)) == R(3, 5) and R(3 * 2, 5 * 4) == R(3, 10) and R(3, 5) ** 2 == R(9, 25) and 2 * R(3, 5) * R(2, 5) == R(12, 25))
+pX = {0: R(comb(2, 2), comb(5, 2)), 1: R(3 * 2, comb(5, 2)), 2: R(comb(3, 2), comb(5, 2))}
+check('mock ex5c X = number of red: E(X) = 6/5; forgetting the 2 gives 9/10', sum(pX.values()) == 1 and sum(k * v for k, v in pX.items()) == R(6, 5) and pX[1] + pX[2] == R(9, 10))
 
 print(f'{ok} checks passed, {fail} failed'); sys.exit(1 if fail else 0)

@@ -3,11 +3,11 @@
    one line per check and a last line "SELFTEST <pass>/<total>". checks/selftest.sh runs it headless. */
 (function () {
   const W = (ms) => new Promise((r) => setTimeout(r, ms));
-  const top = () => { const s = [...document.querySelectorAll('#viewport .screen')]; return s[s.length - 1] || document.querySelector('#viewport'); };
+  const top = () => { const s = [...document.querySelectorAll('#viewport .scr:not(.leaving)')]; return s[s.length - 1] || document.querySelector('#viewport'); }; /* the live screen, not one still animating out */
 
   async function run() {
     const R = []; const ok = (name, cond, info) => R.push([name, !!cond, info === undefined ? '' : String(info)]);
-    const T = EM._t, X = EM.EX, D = EM.data; const lang = EM.state.lang; EM.state.lang = 'ar'; EM.state.stage = 'g9';
+    const T = EM._t, X = EM.EX, D = EM.data; const lang = EM.state.lang; EM.state.lang = 'ar'; EM.clearForced(); EM.state.stage = 'g9';
 
     /* composite part b: what the keypad types (U+2212) must score like ASCII */
     const B = T.PARTS[1];
@@ -64,13 +64,13 @@
     EM.reset('quiz-result', { mode: 'unit', pre: '10000000' }, 'none'); await W(60);
     ok('unit test 1/8: no “you’re close”', !/اقتربت/.test(top().innerText) && /لم تنجح بعد/.test(top().innerText));
     /* round 3: assessment lengths (§8) and the 24-hour test-out rule */
-    { const st0 = EM.state.stage; const L = {}; for (const st of ['g9', 'bac']) { EM.state.stage = st; L[st] = ['quiz', 'unit', 'testout'].map((m) => T.items(m).length); }
+    { const st0 = EM.state.stage; const L = {}; for (const st of ['g9', 'bac']) { EM.clearForced(); EM.state.stage = st; L[st] = ['quiz', 'unit', 'testout'].map((m) => T.items(m).length); }
       ok('lengths: quiz 6–10, unit 12–20 (G9 15), test-out 8–12', L.g9[0] >= 6 && L.g9[0] <= 10 && L.bac[0] >= 6 && L.bac[0] <= 10 && L.g9[1] === 15 && L.bac[1] >= 12 && L.bac[1] <= 20 && L.g9[2] >= 8 && L.g9[2] <= 12 && L.bac[2] >= 8 && L.bac[2] <= 12, JSON.stringify(L));
-      EM.state.stage = 'g9'; ok('test-out uses hard items only', T.items('testout').every((it) => it.h));
+      EM.clearForced(); EM.state.stage = 'g9'; ok('test-out uses hard items only', T.items('testout').every((it) => it.h));
       const k = 'em-testout-g9'; localStorage.setItem(k, String(Date.now())); EM.assess.mode = null; EM.reset('quiz', { mode: 'testout' }, 'none'); await W(60);
       ok('test-out: a second attempt within 24 h is blocked', /24/.test(top().innerText) && !top().querySelector('.opt'), top().innerText.slice(0, 80));
       localStorage.setItem(k, String(Date.now() - 25 * 3600 * 1000)); EM.reset('quiz', { mode: 'testout' }, 'none'); await W(60);
-      ok('test-out: open again after 24 h', !!top().querySelector('.opt')); localStorage.removeItem(k); EM.state.stage = st0; }
+      ok('test-out: open again after 24 h', !!top().querySelector('.opt')); localStorage.removeItem(k); EM.clearForced(); EM.state.stage = st0; }
     ok('mock exam: duration comes from one profile, flagged unverified', T.EXAM_PROFILE && T.EXAM_PROFILE.minutes > 0 && T.EXAM_PROFILE.verified === false);
     /* round 3: the hint ladder has four rungs for every type, the last one is the full solution and is not counted */
     ok('hints: every exercise type has three written rungs', Object.keys(EM.EX).every((k) => EM.EX[k].ladder && EM.EX[k].ladder.length === 3 && EM.EX[k].ladder.every((f) => typeof f === 'function' && f().length > 10)), Object.keys(EM.EX).filter((k) => !(EM.EX[k].ladder && EM.EX[k].ladder.length === 3)).join(','));
@@ -78,15 +78,36 @@
     ok('hints: no hint before the first attempt', top().querySelector('.pl-hint') && top().querySelector('.pl-hint').disabled);
     EM.reset('ex', { type: 'input', state: 'hint', rungs: 4 }, 'none'); await W(80);
     { const li = top().querySelectorAll('.ladder li'); ok('hints: four rungs, the last is the full solution with the not-counted note', li.length === 4 && li[3].classList.contains('full') && /الإجابة/.test(li[3].innerText) && /لا يُحسب/.test(li[3].innerText) && top().querySelector('.pl-hint').disabled, li.length); }
+    /* the station loop (#lesson) has the same §6.4 ladder; a twin's hints use the twin's own numbers */
+    { const LS = EM._lessons, bad = [];
+      ['g9', 'bac'].forEach((st) => LS[st].steps.forEach((x, i) => { if (['try', 'fracbar', 'graph'].includes(x.type)) return; if (!x.ladder || x.ladder.length !== 3) bad.push(`${st}${i} ladder`);
+        if (x.twin && (!x.twin.ladder || x.twin.ladder.length !== 3 || x.twin.ladder[0]() + x.twin.ladder[2]() === x.ladder[0]() + x.ladder[2]())) bad.push(`${st}${i} twin ladder`); }));
+      ok('lesson: every graded step and twin has its own three-rung ladder', !bad.length, bad.join(', ')); }
+    EM.clearForced(); EM.state.stage = 'g9'; EM.reset('lesson', { at: 3 }, 'none'); await W(80);
+    { const sc = [...document.querySelectorAll('#viewport .scr:not(.leaving)')].pop(), hb = sc.querySelector('.pl-hint'), x = EM._lessons.g9.steps[3]; const hint0 = hb.disabled;
+      const wrong = [...sc.querySelectorAll('.opt')].find((o) => !x.opts()[Number(o.dataset.i)][1]); wrong.click(); sc.querySelector('[data-check]').click(); await W(40);
+      for (let k = 0; k < 4; k++) { hb.click(); await W(30); }
+      const li = sc.querySelectorAll('.ladder li');
+      ok('lesson: no hint before the first attempt, then four rungs ending in the full solution', hint0 && li.length === 4 && li[3].classList.contains('full') && /جولة الإصلاح/.test(li[3].innerText) && hb.disabled, `${hint0} ${li.length}`); }
+    /* G9 CHALLENGE is a G9 problem, marked by its own scheme */
+    { const P = EM._t.PARTS_G9, g = EM._t.grade; EM.clearForced(); EM.state.stage = 'g9'; EM.reset('composite', {}, 'none'); await W(40);
+      ok('challenge: a G9 student gets a G9 problem, not Bac calculus', EM.state.stage === 'g9' && /84/.test(top().innerText) && !/f′/.test(top().innerText));
+      ok('challenge G9: full marks 10, each wrong option earns less', P.reduce((a, q) => a + q.marks, 0) === 10 && P.every((q) => g(q, 0)[0] === q.marks && q.opts.slice(1).every((o, k) => g(q, k + 1)[0] < q.marks))); }
+    /* the mock exam is marked from the answers given */
+    { const T2 = EM._t, R0 = T2.markExam({}), Rs = T2.markExam(T2.SAMPLE), all = {}; T2.EXAM_OPTS.forEach((ex, q) => ex.forEach((_, i) => { all[`${q + 1}-${i}`] = 0; }));
+      const sum = (R) => R.reduce((s2, r) => s2 + r.parts.reduce((a, q) => a + q.got, 0), 0);
+      ok('mock exam: mark scheme lines match the exercise marks (total 100)', T2.EXAM.every((x) => x.lines.length === T2.EXAM_OPTS[x.n - 1].length && x.lines.every((l, i) => l[1] === T2.EXAM_OPTS[x.n - 1][i][0][1]) && x.lines.reduce((a, l) => a + l[1], 0) === x.marks) && T2.EXAM.reduce((a, x) => a + x.marks, 0) === 100);
+      ok('mock exam: blank 0, all right 100, the sample 75', sum(R0) === 0 && sum(T2.markExam(all)) === 100 && sum(Rs) === 75, `${sum(R0)} ${sum(T2.markExam(all))} ${sum(Rs)}`);
+      ok('mock exam: every wrong option scores below full marks and says why', T2.EXAM_OPTS.every((ex) => ex.every((o) => o.slice(1).every((w) => w[1] < o[0][1] && w[2] && w[3])))); }
     EM.reset('game-g1', {}, 'none'); await W(200); const ck = top().querySelector('.g-clock');
     ok('games: calm mode hides the clock', !ck || getComputedStyle(ck).display === 'none');
     EM.reset('smart-review', { mode: 'practice' }, 'none'); await W(60);
     ok('practice: no confidence prompt or review dates', !top().querySelector('.rv-conf:not([hidden])') && !/موعد/.test(top().querySelector('.body') ? top().querySelector('.body').innerText.replace(/مستحقة/g, '') : ''));
     /* every screen renders and mounts in both stages, both languages, without throwing */
     const thrown = []; const onErr = (e) => thrown.push(e.message); window.addEventListener('error', onErr);
-    for (const st of ['g9', 'bac']) for (const lg of ['ar', 'en']) { EM.state.stage = st; EM.state.lang = lg;
+    for (const st of ['g9', 'bac']) for (const lg of ['ar', 'en']) { EM.clearForced(); EM.state.stage = st; EM.state.lang = lg;
       for (const id of EM.screenIds().filter((x) => x !== 'selftest' && x !== 'a11y')) { try { EM.reset(id, {}, 'none'); await W(15); } catch (e) { thrown.push(`${st}/${lg} ${id}: ${e.message}`); } } }
-    window.removeEventListener('error', onErr); EM.state.stage = 'g9';
+    window.removeEventListener('error', onErr); EM.clearForced(); EM.state.stage = 'g9';
     ok(`all ${EM.screenIds().length - 2} screens render in g9/bac × ar/en with no error`, !thrown.length, thrown.slice(0, 3).join(' | '));
     EM.state.lang = lang; return R;
   }

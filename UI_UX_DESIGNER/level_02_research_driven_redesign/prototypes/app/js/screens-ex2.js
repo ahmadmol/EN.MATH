@@ -55,7 +55,7 @@
     return `<div class="kp2" data-tab="${on}"><div class="kp2-tabs" role="tablist" dir="ltr">${tabs.map((k) => `<button role="tab" class="kp2-t ${k === on ? 'on' : ''}" data-tab="${k}" aria-selected="${k === on}">${TABS[k][EM.state.lang === 'en' ? 1 : 0]}</button>`).join('')}
       <button class="kp2-t dig" data-digits aria-label="${t('شكل الأرقام', 'Digit style')}">${EM.state.digits === 'arabic' ? '٣ ← 3' : '3 ← ٣'}</button></div>
       <div class="kp2-keys" dir="ltr">${TABS[on][2].map((k) => `<button class="kp-k ${/^\d$/.test(k) ? '' : 'fn'}" data-k="${k}" aria-label="${KAR[k] ? t(...KAR[k]) : k}">${KLAB[k] || (/^\d$/.test(k) ? dg(k) : k)}</button>`).join('')}
-      <button class="kp-k fn" data-k="del" aria-label="${t('حذف', 'Delete')}">${icon('back', 20)}</button>${o.slots > 1 ? `<button class="kp-k fn" data-k="next" aria-label="${t('الخانة التالية', 'Next box')}">⇥</button>` : ''}</div></div>`;
+      <button class="kp-k fn" data-k="del" aria-label="${t('حذف', 'Delete')}"><span dir="ltr" aria-hidden="true" style="font:600 22px Inter">⌫</span></button>${o.slots > 1 ? `<button class="kp-k fn" data-k="next" aria-label="${t('الخانة التالية', 'Next box')}">⇥</button>` : ''}</div></div>`;
   }
   function bindKp2(host, o) { /* o.onKey(k) */
     const draw = (tab) => { host.innerHTML = kp2(Object.assign({}, o, { tab })); wire(); };
@@ -401,12 +401,12 @@
 
   /* ================= the screen ================= */
   EM.screen('ex', { title: 'تمرين (أي نوع، أي حالة)', group: 'exercises', jump: false,
-    render: (p) => { const T = X[p.type] || X.input; if (EM.state.stage !== T.stage) { EM.state.stage = T.stage; EM.applyBody(); }
+    render: (p) => { const T = X[p.type] || X.input; EM.forceStage(T.stage);
       return `${ui.status()}<header class="pl-top"><button class="iconbtn" data-back aria-label="${t('إغلاق', 'Close')}">${icon('x', 22)}</button>
         <div class="grow"><b class="h2">${t(T.ar, T.en)}</b><div class="cap muted">${t(`النوع ${T.n} · الموجة ${T.wave}`, `Type ${T.n} · wave ${T.wave}`)} · <span dir="ltr">${T.id}</span></div></div>
         <button class="iconbtn ex-alt ${p.state === 'alt' ? 'on' : ''}" aria-pressed="${p.state === 'alt'}" aria-label="${t('وضع الوصول', 'Accessible mode')}">${icon('access', 22)}</button><button class="iconbtn pl-hint" aria-label="${t('تلميح', 'Hint')}" disabled>${icon('hint', 22)}</button></header>
         <div class="body pl-body"><div class="qtext">${T.q()}</div><div class="ex-area"></div><div class="ex-hints"></div></div>
-        <div class="pl-foot"><div class="pl-fb" hidden></div><div class="pl-kp"></div><div class="pl-act"><div class="pl-comp"></div>${btn(t('تحقّق', 'Check'), { attrs: 'data-check disabled' })}</div></div>`; },
+        <div class="pl-foot"><div class="pl-fb" hidden role="status" aria-live="polite"></div><div class="pl-kp"></div><div class="pl-act"><div class="pl-comp"></div>${btn(t('تحقّق', 'Check'), { attrs: 'data-check disabled' })}</div></div>`; },
     mount(el, p) {
       const T = X[p.type] || X.input; const st = p.state || 'empty'; let alt = st === 'alt', a = null, tries = 0, hintN = 0, phase = 'answer', solved = false;
       T._mark = null; T._bad = []; T._badLine = undefined; T._fbu = undefined; T._st = null;
@@ -479,7 +479,7 @@
   .alt-in{display:flex;flex-direction:column;gap:4px;margin-top:10px;min-width:0}.alt-in input{width:100%;box-sizing:border-box}.alt-in input,.nin{min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink);font:600 calc(var(--fs)*18px) Inter;padding:0 12px}
   .alt-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.alt-cat{gap:6px}.alt-cat .chip{min-height:44px}
   .tf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.tfb{min-height:64px;font:700 calc(var(--fs)*18px) var(--font-display)}.tfb.sel{box-shadow:inset 0 0 0 2.5px var(--pri) !important}.tf-why{display:block;margin:6px 0}
-  .mp{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mpc{min-height:56px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:calc(var(--fs)*20px);position:relative}.mpc.sel{box-shadow:inset 0 0 0 2.5px var(--pri) !important}.mpc.done{opacity:.85;background:color-mix(in srgb,var(--pri) 10%,var(--paper)) !important}.mpc.bad{box-shadow:inset 0 0 0 2.5px var(--red) !important}.mp-n{font-size:calc(var(--fs)*15px);color:var(--pri);font-weight:700}
+  .mp{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mpc{min-height:56px;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;font-size:calc(var(--fs)*20px);position:relative}.mpc.sel{box-shadow:inset 0 0 0 2.5px var(--pri) !important}.mpc.done{opacity:.85;background:color-mix(in srgb,var(--pri) 10%,var(--paper)) !important}.mpc.bad{box-shadow:inset 0 0 0 2.5px var(--red) !important}.mp-n{font-size:calc(var(--fs)*15px);color:var(--ink);font-weight:700}
   .dz2{font-size:calc(var(--fs)*19px);min-height:48px}.dz2.picked{outline:3px solid var(--pri);outline-offset:2px}.dz2.bad{box-shadow:inset 0 0 0 2px var(--red) !important;color:var(--red)}
   .ladder{padding-inline-start:0;list-style:none;display:flex;flex-direction:column;gap:8px;margin:8px 0}.ladder .tag{margin-inline-end:6px}.ladder li.full{border-top:1px dashed var(--line);padding-top:8px}.nl{padding:8px !important}.nl-svg{width:100%;display:block;touch-action:none}.nl-t{font:600 13px Inter;fill:var(--ink)}.nl-hint{font:600 12px "Plex Arabic";fill:var(--ink-2)}.nl-read{text-align:center;min-height:18px}
   .pp-svg,.gm-svg,.geo-svg{width:100%;display:block;touch-action:none}.ax-t{font:500 11px Inter;fill:var(--ink-2)}.pt-l{font:700 14px Inter;fill:var(--ink)}

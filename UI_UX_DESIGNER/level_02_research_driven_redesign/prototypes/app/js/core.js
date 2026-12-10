@@ -57,8 +57,13 @@
   }
   function save() { localStorage.setItem('em-d02', JSON.stringify(state)); }
 
+  /* a screen that belongs to one stage (mock exam, Bac plan, a type preview) borrows the stage while it is shown;
+     the next screen gets the student's own stage back, so nothing leaks (review r3 M4) */
+  let forced = null;
+  function forceStage(st) { if (state.stage === st) return; if (!forced) forced = { from: state.stage, to: st }; else forced.to = st; state.stage = st; applyBody(); }
   function draw(id, params, how) {
     const def = screens[id]; if (!def) { console.warn('no screen', id); return; }
+    if (forced) { if (state.stage === forced.to) { state.stage = forced.from; applyBody(); } forced = null; }
     const vp = document.getElementById('viewport');
     const old = vp.querySelector('.scr:not(.leaving)');
     const el = document.createElement('section');
@@ -100,7 +105,7 @@
       if (navigator.vibrate && state.motion !== 'reduced') navigator.vibrate({ tap: 8, correct: [12, 40, 18], wrong: [30, 50, 30], reward: [10, 30, 10, 30, 40] }[kind] || 0);
       emit('feedback', { kind });
     },
-    applyBody, save,
+    applyBody, save, forceStage, clearForced: () => { forced = null; },
   };
   window.EM = EM;
 })();

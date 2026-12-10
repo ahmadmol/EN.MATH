@@ -88,7 +88,7 @@
     all.forEach((e) => { if (!e.hasAttribute('role')) e.setAttribute('role', 'button'); if (!e.hasAttribute('tabindex')) e.tabIndex = 0; }); };
   const vpo = document.getElementById('viewport');
   if (vpo) { new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && kb(n)))).observe(vpo, { childList: true, subtree: true });
-    vpo.addEventListener('keydown', (e) => { const el = e.target; if ((e.key === 'Enter' || e.key === ' ') && el.getAttribute && el.getAttribute('role') === 'button' && !/^(BUTTON|A|INPUT|TEXTAREA|SELECT|SUMMARY)$/.test(el.tagName)) { e.preventDefault(); el.click(); } }); }
+    vpo.addEventListener('keydown', (e) => { const el = e.target; if ((e.key === 'Enter' || e.key === ' ') && el.getAttribute && el.getAttribute('role') === 'button' && !/^(BUTTON|A|INPUT|TEXTAREA|SELECT|SUMMARY)$/.test(el.tagName)) { e.preventDefault(); if (typeof el.click === 'function') el.click(); else el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); /* SVG nodes have no click() */ } }); }
   /* every screen gets its links wired after mount */
   EM.on('screen', () => { const s = document.querySelector('#viewport .scr:not(.leaving)'); if (s) bind(s); });
 })();

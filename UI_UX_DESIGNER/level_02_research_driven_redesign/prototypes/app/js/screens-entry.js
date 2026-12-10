@@ -140,7 +140,7 @@
       ${customiser({ gems: true })}</div>`,
     mount(el) {
       const cells = [...el.querySelectorAll('.lab-c')]; let mood = 'idle';
-      const draw = (hop) => cells.forEach((h) => { const s = h.dataset.style; h.innerHTML = `<div class="comp-art">${EM.companion.svg({ mood, style: s })}</div>`;
+      const draw = (hop) => cells.forEach((h) => { const s = h.dataset.style; h.innerHTML = `<div class="comp-art deco" aria-hidden="true">${EM.companion.svg({ mood, style: s })}</div>`;
         if (s === 'live') { h.classList.add('force-live'); const r = h.querySelector('.rig'); r.style.transformOrigin = '100px 220px'; r.style.transformBox = 'view-box';
           if (hop) EM.anim(r, [{ transform: 'none' }, { transform: 'translateY(-10px) scale(.97,1.03)' }, { transform: 'scale(1.03,.97)' }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.3,1.5,.5,1)' }); } });
       draw();

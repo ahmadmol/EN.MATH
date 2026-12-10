@@ -25,4 +25,18 @@ S shop-sheet 'shop?dir=B&stage=g9&auto=w:300|c:[data-buy="1"]|w:700' 4000
 S path-states 'path-states?dir=B&stage=g9' 3000
 S identity-en-fs200 'identity?dir=B&stage=g9&lang=en&fs=2' 3000
 S pace-g9 'pace?dir=B&stage=g9' 3000
+# review round 1 fixes: the station loop's ladder and accessible steps, the G9 challenge, the marked mock exam
+S lesson-g9-choice-ladder4 'lesson?at=3&dir=B&stage=g9&auto=w:400|c:.opt[data-i="1"]|w:200|c:[data-check]|w:500|c:.pl-hint|w:250|c:.pl-hint|w:250|c:.pl-hint|w:250|c:.pl-hint|w:900' 6000
+S lesson-g9-categorize-buttons 'lesson?at=5&dir=B&stage=g9' 3000
+S lesson-bac-signtable-buttons 'lesson?at=1&dir=B&stage=bac' 3000
+S lesson-bac-graph-slider 'lesson?at=0&dir=B&stage=bac' 3000
+S result-g9-familiar 'result?correct=4&total=5&fixed=1&dir=B&stage=g9' 3000
+S result-bac-attempted 'result?correct=2&total=5&fixed=2&shown=1&dir=B&stage=bac' 3000
+S composite-g9 'composite?demo=partial&upto=2&dir=B&stage=g9' 3000
+S composite-bac-fs200 'composite?demo=partial&upto=2&dir=B&stage=bac&fs=2' 3000
+S mock-exam-run-q5-answered 'mock-exam?dir=B&stage=bac&auto=w:300|c:[data-start]|w:700|c:[data-q="5"]|w:400|c:[data-pa="5-0"][data-o="0"]|w:300|c:[data-pa="5-1"][data-o="1"]|w:600' 5000
+S mock-exam-exit-confirm 'mock-exam?dir=B&stage=bac&auto=w:300|c:[data-start]|w:700|c:[data-exit]|w:700' 4000
+S exam-report-sample 'exam-report?dir=B&stage=bac' 3000
+S home-bac-fs200-compact-next 'home?dir=B&stage=bac&fs=2' 3000
+S practice-8 'smart-review?mode=practice&i=7&dir=B&stage=g9' 3000
 rm -rf "$SHOT_PROFILE"

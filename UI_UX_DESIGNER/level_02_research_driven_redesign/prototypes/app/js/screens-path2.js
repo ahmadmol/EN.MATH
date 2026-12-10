@@ -25,7 +25,7 @@
       QUIZ: { go: 'quiz' }, UNIT_TEST: { go: 'quiz', params: { mode: 'unit' } }, GAME: { go: 'game-intro', params: { g: st.game || (EM.state.stage === 'bac' ? 'G4' : 'G2') } }, MILESTONE: { go: 'milestone' } }[st.kind] || { go: 'lesson' };
   }
   const goAttr = (o) => `data-close data-go="${o.go}" data-params='${JSON.stringify(o.params || {})}'`;
-  const readinessGain = () => { const u = D.units('bac').find((q) => q.n === D.path.bac.unit.n); return u ? Math.max(1, Math.round(u.weight * 0.05)) : 1; };
+  const readinessGain = () => D.readinessGain();
   function stationBody(st) {
     const k = st.kind, s = st.state, tg = target(st), bac = EM.state.stage === 'bac';
     const meta = `<div class="row cap muted ss-meta">${st.minutes ? `<span>${icon('clock', 14)} ${n(st.minutes)} ${t('د', 'min')}</span>` : ''}<span>${icon('star', 14)} +${n(10)} XP</span>${bac && ['LEARN', 'PRACTICE', 'QUIZ', 'UNIT_TEST', 'CHALLENGE', 'FIX'].includes(k) ? `<span>${icon('target', 14)} ${M.pct(readinessGain(), 1)} ${t('جاهزية متوقعة', 'expected readiness')}</span>` : ''}</div>`;
@@ -145,7 +145,7 @@
   }
   EM.ui.skillsMapHTML = skillsMapHTML;
   EM.screen('skills-map', { title: 'خريطة المهارات (بكالوريا)', group: 'path',
-    render: () => { EM.state.stage = 'bac'; EM.applyBody(); const U = D.units('bac'); const top = [...U].sort((a, b) => D.priority(b) - D.priority(a)).slice(0, 3);
+    render: () => { EM.forceStage('bac'); const U = D.units('bac'); const top = [...U].sort((a, b) => D.priority(b) - D.priority(a)).slice(0, 3);
       return `${ui.status()}${ui.top({ title: t('خريطة المهارات', 'Skills map'), sub: t(`جاهزيتك ${D.readiness()}%`, `Readiness ${D.readiness()}%`).replace(/(\d+)%/, (m) => M.pct(parseInt(m, 10))) })}<div class="body">
         <p class="b2 muted" style="margin-top:0">${t('حجم الدائرة = وزن الوحدة في الامتحان، والقوس = إتقانك الحقيقي، والسهم = «تحتاج قبلها». المضيئة = أعلى أثر تستطيع البدء به الآن.', 'Circle size = exam weight, arc = your real mastery, arrow = “needs first”. Highlighted = highest impact you can start now.')}</p>
         ${skillsMapHTML()}
@@ -194,7 +194,7 @@
   }
   EM.ui.planHTML = planHTML;
   EM.screen('bac-plan', { title: 'الخطة العكسية (بكالوريا)', group: 'path',
-    render: (p) => { EM.state.stage = 'bac'; EM.applyBody(); return `${ui.status()}${ui.top({ title: t('خطتك حتى الامتحان', 'Your plan to the exam'), sub: t('خطة عكسية من تاريخ الامتحان', 'A reverse plan from exam day') })}<div class="body plan-body">${planHTML(Number(p.pw) || D.students.bac.sessionsWeek)}</div>${ui.nav('home')}`; },
+    render: (p) => { EM.forceStage('bac'); return `${ui.status()}${ui.top({ title: t('خطتك حتى الامتحان', 'Your plan to the exam'), sub: t('خطة عكسية من تاريخ الامتحان', 'A reverse plan from exam day') })}<div class="body plan-body">${planHTML(Number(p.pw) || D.students.bac.sessionsWeek)}</div>${ui.nav('home')}`; },
     mount(el) { const wire = () => el.querySelectorAll('[data-pw]').forEach((b) => b.addEventListener('click', () => { D.students.bac.sessionsWeek = Number(b.dataset.pw); EM.feedback('tap'); const body = el.querySelector('.plan-body'); body.innerHTML = planHTML(D.students.bac.sessionsWeek); ui.bind(body); wire(); }));
       wire(); } });
 
@@ -210,7 +210,7 @@
           <div class="pace-out"></div>`
         : `<label class="h2">${t('هدفك اليومي', 'Daily goal')}</label>${opt('goal', [[1, 'محطة واحدة · 6 د', '1 station · 6 min'], [2, 'محطتان · 12 د', '2 stations · 12 min'], [3, '3 محطات · 20 د', '3 stations · 20 min']], s.dailyGoal)}
           <label class="h2">${t('أيام الدراسة', 'Study days')}</label>${opt('days', [[4, '4 من 7', '4 of 7'], [5, '5 من 7', '5 of 7'], [7, 'كل يوم', 'Every day']], 5)}
-          <div class="card"><b class="b1">${t('بهذا الإيقاع تنهي «الأعداد والكسور» خلال أسبوعين تقريبًا.', 'At this pace you finish “Numbers & fractions” in about two weeks.')}</b><p class="cap muted" style="margin:4px 0 0">${t('التقدير من عدد المحطات الباقية (12) ومدة المحطة (4–8 د).', 'Estimated from the remaining stations (12) and station length (4–8 min).')}</p></div>`}
+          <div class="card"><b class="b1">${t('بهذا الإيقاع تنهي «الأعداد الحقيقية والكسور» خلال أسبوعين تقريبًا.', 'At this pace you finish “Real numbers & fractions” in about two weeks.')}</b><p class="cap muted" style="margin:4px 0 0">${t('التقدير من عدد المحطات الباقية (12) ومدة المحطة (4–8 د).', 'Estimated from the remaining stations (12) and station length (4–8 min).')}</p></div>`}
         <label class="h2">${t('التذكير', 'Reminder')}</label><div class="card row"><span class="oc-ic">${icon('clock', 20)}</span><b class="grow b1">${t('بعد المدرسة · 5:00 م', 'After school · 5:00 pm')}</b><span class="cap muted">${t('محلي، بلا خادم', 'local, no server')}</span></div></div>
         <div class="foot">${btn(t('احفظ', 'Save'), { block: true, attrs: 'data-back' })}</div>`; },
     mount(el) { const out = el.querySelector('.pace-out'); const paint = () => { if (!out) return; const P = compilePlan(D.students.bac.sessionsWeek);

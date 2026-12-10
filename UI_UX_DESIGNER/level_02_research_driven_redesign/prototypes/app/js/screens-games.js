@@ -27,7 +27,7 @@
       const side = (p) => `${p.x ? `${p.x > 1 ? p.x : ''}${v('x')}` : ''}${p.x && p.u ? ' + ' : ''}${p.u || (!p.x ? '0' : '')}`;
       function draw(anim) {
         ['L', 'R'].forEach((k) => { const p = S[k], box = el.querySelector(`.pan-${k} .pan-in`);
-          box.innerHTML = Array.from({ length: p.x }, (_, i) => `<span class="wx" data-t="x" data-i="${i}">${v('x')}</span>`).join('') + Array.from({ length: p.u }, (_, i) => `<span class="wu" data-t="u" data-i="${i}">1</span>`).join('');
+          box.innerHTML = Array.from({ length: p.x }, (_, i) => `<span class="wx" aria-hidden="true" data-t="x" data-i="${i}">${v('x')}</span>`).join('') + Array.from({ length: p.u }, (_, i) => `<span class="wu" aria-hidden="true" data-t="u" data-i="${i}">1</span>`).join('');
           box.querySelectorAll('[data-t]').forEach((w) => w.addEventListener('click', () => take(k, w.dataset.t, w))); });
         const tilt = Math.max(-14, Math.min(14, (val(S.R) - val(S.L)) * 6));
         beam.style.transform = `rotate(${tilt}deg)`; beam.querySelectorAll('.pan').forEach((p) => p.style.transform = `rotate(${-tilt}deg)`);

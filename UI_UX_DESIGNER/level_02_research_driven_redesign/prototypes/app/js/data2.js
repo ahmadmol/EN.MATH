@@ -12,7 +12,7 @@
   D.curriculum = {
     g9: [
       { id: 'alg', ar: 'الجبر', en: 'Algebra', units: [
-        { n: 1, id: 'G9-ALG-U01', ar: 'الأعداد والكسور', en: 'Numbers & fractions', progress: 0.45, path: 'g9-alg-u01',
+        { n: 1, id: 'G9-ALG-U01', ar: 'الأعداد الحقيقية والكسور', en: 'Real numbers & fractions', progress: 0.45, path: 'g9-alg-u01',
           lessons: ['طبيعة الأعداد', 'القواسم المشتركة لعددين صحيحين', 'كسور مختزلة', 'الجذر التربيعي لعدد موجب'] },
         { n: 2, id: 'G9-ALG-U02', ar: 'قوى الأعداد العادية والحساب بالرموز', en: 'Powers & symbolic calculation', progress: 0, lessons: ['قوة عدد عادي', 'النشر والتحليل', 'متطابقات شهيرة'] },
         { n: 3, id: 'G9-ALG-U03', ar: 'معادلات ومتراجحات', en: 'Equations & inequalities', progress: 0, lessons: ['معادلات الدرجة الأولى بمجهول واحد', 'خاصية الجداء الصفري', 'متراجحات الدرجة الأولى بمجهول واحد'] },
@@ -52,6 +52,8 @@
 
   /* ---------- derived Bac numbers (one source for home, map, plan and result) ---------- */
   D.readiness = () => Math.round(units('bac').reduce((s, u) => s + u.weight * u.progress, 0));
+  /* what one finished station of the current unit adds, shown the same on every screen (review r3 M6) */
+  D.readinessGain = () => { const u = units('bac').find((q) => q.n === D.path.bac.unit.n); return u ? Math.max(1, Math.round(u.weight * 0.05)) : 1; };
   D.pres = (u) => [].concat(u.pre || []); /* a unit may need several units first */
   D.unitReady = (u) => D.pres(u).every((n) => units('bac').find((q) => q.n === n).progress >= 0.6); /* every prerequisite at least 60% */
   D.priority = (u) => (D.unitReady(u) ? u.weight * (1 - u.progress) : 0);
@@ -60,7 +62,7 @@
 
   /* ---------- paths: stations by section (a section = one textbook lesson) ---------- */
   D.paths = {
-    'g9-alg-u01': { unit: { n: 1, ar: 'الأعداد والكسور', en: 'Numbers & fractions' }, sections: [
+    'g9-alg-u01': { unit: { n: 1, ar: 'الأعداد الحقيقية والكسور', en: 'Real numbers & fractions' }, sections: [
       { ar: 'طبيعة الأعداد', en: 'Kinds of numbers', ref: 'G9-ALG-U01-L01', stations: [
         S('a1', 'LEARN', 'MASTERED', 'الأعداد الطبيعية والصحيحة والعادية', 'Natural, whole & rational numbers'),
         S('a2', 'LEARN', 'MASTERED', 'الأعداد الحقيقية والأعداد غير العادية', 'Real & irrational numbers'),
@@ -161,6 +163,11 @@
       { id: 'n6', skill: ['الاستمرار', 'Continuity'], q: [['t', 'شروط مبرهنة القيم الوسطى', 'IVT conditions']], yours: 'f(a)·f(b) < 0', right: ['مستمر، و f(a)·f(b) < 0', 'continuous, and f(a)·f(b) < 0'], misc: 'MISC-IVT-01', miscAr: 'نسيان شرط الاستمرار', miscEn: 'Forgot continuity', status: 'fixed', when: 8 } ],
   };
 
+  /* a FIX station's count is the open mistakes it fixes, read from the notebook, never typed by hand (review r3 minor 9) */
+  Object.values(D.paths).forEach((P) => (P.sections || []).forEach((sec) => (sec.stations || []).forEach((st) => {
+    if (st.id === 'b7') st.count = D.mistakes.bac.filter((k) => k.skill[1] === 'Sign of f′').length;
+    if (st.id === 'a10') { st.count = D.mistakes.g9.length; st.ar = `إصلاح: ${st.count} أخطاء`; st.en = `Fix: ${st.count} mistakes`; } })));
+  D.students.g9.gemsWeek = 62; D.students.bac.gemsWeek = 48;
   /* ---------- spaced review (FSRS-like due list; days from today; retention = predicted recall now) ---------- */
   D.reviews = {
     g9: [['القاسم المشترك الأكبر', 'GCD', 0, 0.78], ['الأعداد غير العادية', 'Irrational numbers', 0, 0.83], ['قواسم عدد صحيح', 'Divisors', -2, 0.71], ['الأعداد الطبيعية والصحيحة', 'Whole numbers', 3, 0.93], ['الكسر المختزل', 'Reduced fractions', 6, 0.95]],

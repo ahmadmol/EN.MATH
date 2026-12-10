@@ -7,10 +7,10 @@ A draft update to `DESIGN_SYSTEM.md` §2. It becomes binding only after the owne
 - **Fonts (OFL, bundled):** Readex Pro for display, IBM Plex Sans Arabic for body, STIX Two Math for maths, Inter for Latin numerals in the UI.
 - **Type scale (× `--fs`, 1–2):** d1 32/1.15 · d2 24/1.25 · h1 19/1.35 · h2 16/1.4 · b1 15/1.5 · b2 13.5 · cap 12.
 - **Maths:** always an LTR isolate (`.math`, `dir=ltr`). Signed numbers and percentages go through `M.pct` / `bdi`, and fractions are stacked. SVG text is `direction:ltr`.
-- **Touch:** ≥ 48 px for buttons, tappable chips, keypad keys and nav. Every drag has a tap alternative.
+- **Touch:** ≥ 48 px for buttons, tappable chips, keypad keys, check boxes (with their label) and nav; the main action of a screen (`.btn.primary`) is 56 px high. Every drag has a tap alternative and a keyboard alternative (buttons, or a slider for the graph point). The audit (`checks/a11y.sh`) measures both rules on the rendered screens.
 - **Motion:** push/pop/sheet 380 ms and fade 260 ms, on `cubic-bezier(.2,.8,.2,1)`; feedback mark 420 ms with overshoot; companion reaction 2.4 s then settle. Reduced motion means instant, and nothing is lost.
 - **Semantic tokens:** `--bg --paper --ink --ink-2 --line --pri --on-pri --pri-2 --hl --hl-2 --red --ok --ok-bg --bad-bg`. B adds `--gold`; C adds `--star-c --glow`.
-- **Contrast:** 100 pairs across 12 themes (3 directions × 2 stages × 2 themes), 0 failing (`ink`, `ink-2`, `red`, `ok` on paper and bg ≥ 4.5; `pri`/`gold` on paper ≥ 3).
+- **Contrast:** 224 token pairs across the themes (`checks/contrast.py`), 0 failing; the rendered-screen audit also checks text over the Bac night-sky gradients (`ink`, `ink-2`, `red`, `ok` on paper and bg ≥ 4.5; `pri`/`gold` on paper ≥ 3).
 - **Station states:** LOCKED · AVAILABLE · CURRENT · COMPLETED · MASTERED · REVIEW_DUE. Each state differs in **shape or stroke**, never only colour.
 
 ## 2. Direction tokens (light / dark, G9 · Bac)

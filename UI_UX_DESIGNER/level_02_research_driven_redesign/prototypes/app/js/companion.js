@@ -184,7 +184,9 @@
     const live = () => EM.state.compStyle === 'live';
     const mode = () => EM.state.compMode || 'full';
     host.classList.add('comp-host'); if (mode() === 'hidden' && !o.always) host.style.display = 'none'; host.style.width = (o.size || 120) + 'px';
-    host.innerHTML = `<div class="comp-art"></div>${o.bubble ? '<div class="comp-bubble" role="status" aria-live="polite" hidden></div>' : ''}`;
+    /* tapping the companion makes it react; at 48 px or more it is a real button (keyboard, name), below that it is decoration */
+    const big = (o.size || 120) >= 48;
+    host.innerHTML = `<div class="comp-art ${big ? '' : 'deco'}" ${big ? `role="button" tabindex="0" aria-label="${EM.t('الرفيق: انقر ليتفاعل', 'Companion: tap to react')}"` : 'aria-hidden="true"'}></div>${o.bubble ? '<div class="comp-bubble" role="status" aria-live="polite" hidden></div>' : ''}`;
     const art = host.querySelector('.comp-art'), bub = host.querySelector('.comp-bubble');
     const draw = () => { art.innerHTML = svg({ mood, comp: o.comp }); };
     const rig = () => art.querySelector('.rig');
@@ -218,7 +220,7 @@
       sleepT = setTimeout(() => { if (alive && mood === 'idle') { mood = 'sleep'; draw(); } }, o.dozeMs || 20000); };
     const tap = () => { EM.feedback('tap'); set(mood === 'sleep' ? 'wave' : (['wave', 'think', 'hint'][Math.floor(Math.random() * 3)]), true); };
     const offFb = o.react === false ? () => {} : EM.on('feedback', ({ kind }) => { const m = { correct: 'correct', wrong: 'wrong', reward: 'streak' }[kind]; if (m) set(m); });
-    draw(); blinkT = setTimeout(blink, 1800); vp && vp.addEventListener('pointermove', gaze); art.addEventListener('click', tap); poke();
+    draw(); blinkT = setTimeout(blink, 1800); vp && vp.addEventListener('pointermove', gaze); if (big) art.addEventListener('click', tap); /* Enter and Space reach it through the viewport's role=button shim (ui.js) */ poke();
     if (o.greet) setTimeout(() => set('wave', o.greet === true ? true : o.greet), 350);
     host._comp = { set, say, get mood() { return mood; }, destroy() { alive = false; clearTimeout(sleepT); clearTimeout(backT); clearTimeout(blinkT); vp && vp.removeEventListener('pointermove', gaze); offFb(); } };
     return host._comp;
@@ -228,7 +230,7 @@
 
   /* style for the host + live breathing */
   const css = document.createElement('style');
-  css.textContent = `.comp-host{position:relative;flex:none}.comp-art{cursor:pointer}.comp-art svg{display:block;width:100%;height:auto;overflow:visible}
+  css.textContent = `.comp-host{position:relative;flex:none}.comp-art{cursor:pointer}.comp-art.deco{cursor:default}.comp-art svg{display:block;width:100%;height:auto;overflow:visible}
   body[data-comp="live"] .comp .breath{animation:em-breath 3.2s ease-in-out infinite;transform-origin:100px 220px;transform-box:view-box}
   body[data-comp="live"] .comp.m-sleep .breath{animation-duration:5s}
   body[data-comp="live"] .comp .zz{animation:em-zz 2.4s ease-in-out infinite}
