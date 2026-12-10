@@ -150,3 +150,10 @@ x^x	0	right	UNSUPPORTED	calc.unsupported.limit_technique
 1/ln(x)	+oo	both	UNSUPPORTED	unsupported.verification_failed
 sqrt(x)	0	both	0	0	-
 sqrt(-x)	0	both	0	0	-
+x*sin(1/x)	0	both	0	0	squeeze
+x^2*sin(1/x)	0	both	0	0	squeeze
+x*cos(1/x)	0	both	0	0	squeeze
+sin(x)/x	+oo	both	0	0	squeeze
+cos(x)/x^2	-oo	both	0	0	squeeze
+sin(1/x)	0	both	UNSUPPORTED	calc.unsupported.limit_technique
+cos(1/x)	0	right	UNSUPPORTED	calc.unsupported.limit_technique

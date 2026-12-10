@@ -121,7 +121,7 @@ object ExprPrinter {
             val sb = StringBuilder()
             displayOrder(e.terms).forEachIndexed { i, t ->
                 val negative = isNegativeTerm(t)
-                val body = term(if (negative) Simplifier.neg(t) else t)
+                val body = term(if (negative) positivePart(t) else t)
                 if (i == 0) {
                     sb.append(if (negative) minus + body else body)
                 } else {
@@ -129,6 +129,22 @@ object ExprPrinter {
                 }
             }
             return sb.toString()
+        }
+
+        /**
+         * −t without rewriting the rest of the term: `−1 · (x − 2)/6` prints `(x − 2)/6` after the minus, as written,
+         * not `x/6 − 1/3` (review round 2, mn-01). Only the leading number changes sign.
+         */
+        fun positivePart(t: Expr): Expr {
+            if (t !is Mul) return Simplifier.neg(t)
+            val c = (t.factors.first() as Num).value
+            val rest = t.factors.drop(1)
+            return when {
+                rest.isEmpty() -> Num(-c)
+                -c != Rational.ONE -> Mul(listOf(Num(-c)) + rest)
+                rest.size == 1 -> rest[0]
+                else -> Mul(rest)
+            }
         }
 
         fun isNegativeTerm(t: Expr): Boolean = when (t) {
@@ -200,12 +216,17 @@ object ExprPrinter {
             if (denParts.isEmpty()) return sign + numerator
             val denominator = joinFactors(denParts, denFactors)
             // A single denominator that is itself a product (x/(x(a + 1)), from an unsimplified tree) needs brackets too.
-            val needsParens = denParts.size > 1 || bottom.any { it is Mul }
+            // x√x printed for x^(3/2) is a product too: 1/((x² + 1)√(x² + 1)).
+            val needsParens = denParts.size > 1 || bottom.any { it is Mul || halfPower(it) }
             val numText = if (s == Style.SYMPY || numParts.size > 1 && s != Style.UNICODE) "($numerator)" else numerator
             return sign + numText + "/" + if (needsParens) "($denominator)" else denominator
         }
 
         private fun java.math.BigInteger.isOne() = this == java.math.BigInteger.ONE
+
+        private fun halfPower(e: Expr): Boolean = s == Style.UNICODE &&
+            e is Pow &&
+            (e.exp as? Num)?.value?.let { it.den == java.math.BigInteger.TWO && it.num > java.math.BigInteger.ONE } == true
 
         /**
          * Factors as a student reads them: `3x`, `2x(x + 1)`, `x ln(x)`, `3 sin(3x)`, with a visible `·` where
@@ -274,6 +295,17 @@ object ExprPrinter {
                     }
                 }
             }
+            if (s == Style.UNICODE && ex is Num && ex.value.den == java.math.BigInteger.TWO && ex.value.signum > 0) {
+                // x^(3/2) = x√x, (x + 1)^(5/2) = (x + 1)²√(x + 1): the book writes roots, not fractional
+                // exponents (review round 2, mn-08).
+                val k = Rational.of(ex.value.num.subtract(java.math.BigInteger.ONE).shiftRight(1))
+                val whole = if (k.isOne) {
+                    if (atomic(e.base)) term(e.base) else "(" + expr(e.base) + ")"
+                } else {
+                    power(Pow(e.base, Num(k)))
+                }
+                return whole + power(Pow(e.base, Num(Rational.HALF)))
+            }
             if (s == Style.UNICODE && isCall(e.base) && ex is Num && ex.value.isInteger && ex.value.signum > 0) {
                 // (ln x)², not ln(x)² (which reads as ln(x²))
                 return "(" + callWithoutBrackets(e.base as Fn) + ")" + superscript(ex.value.num.toString())
@@ -320,7 +352,12 @@ object ExprPrinter {
                 } else {
                     "(${a[0]})!"
                 }
-                Func.LN -> if (s == Style.SYMPY) "log(${a[0]})" else "ln(${a[0]})"
+                Func.LN -> when {
+                    s == Style.SYMPY -> "log(${a[0]})"
+                    // ln|x|, as the books write it, not ln(|x|) (review round 2, mn-10).
+                    s == Style.UNICODE && (e.args[0] as? Fn)?.fn == Func.ABS -> "ln${a[0]}"
+                    else -> "ln(${a[0]})"
+                }
                 Func.LOG -> if (s == Style.SYMPY) "log(${a[0]}, 10)" else "log(${a[0]})"
                 Func.NCR -> if (s == Style.SYMPY) "binomial(${a[0]}, ${a[1]})" else "C(${a[0]}, ${a[1]})"
                 Func.NPR -> if (s == Style.SYMPY) "ff(${a[0]}, ${a[1]})" else "P(${a[0]}, ${a[1]})"

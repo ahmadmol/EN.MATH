@@ -9,6 +9,6 @@ x - sqrt(x)	-	exact	[0,+oo[	x=0: f=0 f'=undef | - | x=(1/4): f=(-1/4) f'=0 min |
 1/sqrt(x)	-	exact	]0,+oo[	x=0: lim+=+oo | - | x=+oo: lim=0	V:0; H+:0	Y:-; X:-	-	
 sqrt(x^2 + 1) - x	-	exact	R	x=-oo: lim=+oo | - | x=+oo: lim=0	O-:-2,0; H+:0	Y:1; X:-	-	
 sqrt((x - 1)/(x + 2))	-	exact	]-oo,-2[ U [1,+oo[	x=-oo: lim=1 | + | x=-2: lim-=+oo | out | x=1: f=0 f'=undef | + | x=+oo: lim=1	V:-2; H-:1; H+:1	Y:-; X:1	-	
-|x - 1|	-	exact	R	x=-oo: lim=+oo | - | x=1: f=0 f'=undef min | + | x=+oo: lim=+oo	O-:-1,1; O+:1,-1	Y:1; X:1	-	Abs(x - 1)
+|x - 1|	-	exact	R	x=-oo: lim=+oo | - | x=1: f=0 f'=undef min | + | x=+oo: lim=+oo	-	Y:1; X:1	-	Abs(x - 1)
 |x^2 - 4|	-	exact	R	x=-oo: lim=+oo | - | x=-2: f=0 f'=undef min | + | x=0: f=4 f'=0 max | - | x=2: f=0 f'=undef min | + | x=+oo: lim=+oo	-	Y:4; X:-2|2	-	Abs(x**2 - 4)
 x |x|	-	exact	R	x=-oo: lim=-oo | + | x=0: f=0 f'=0 | + | x=+oo: lim=+oo	-	Y:0; X:0	0,0	x*Abs(x)

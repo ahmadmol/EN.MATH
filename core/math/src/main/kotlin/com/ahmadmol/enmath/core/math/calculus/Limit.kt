@@ -8,6 +8,8 @@ import com.ahmadmol.enmath.core.math.expr.Evaluator
 import com.ahmadmol.enmath.core.math.expr.Expr
 import com.ahmadmol.enmath.core.math.expr.ExprPrinter
 import com.ahmadmol.enmath.core.math.expr.Simplifier
+import com.ahmadmol.enmath.core.math.i18n.Lang
+import com.ahmadmol.enmath.core.math.i18n.MathText
 import com.ahmadmol.enmath.core.math.i18n.Message
 import com.ahmadmol.enmath.core.math.number.Rational
 import com.ahmadmol.enmath.core.math.poly.UPoly
@@ -83,39 +85,66 @@ object Limit {
             }
         }
         val domain = mapOf(v to domainNear(point, side))
+        // x/√x is √x before any rule: the cancellation is shown, not done silently (review round 2, mn-12).
+        if (!sequence && cancels(f, v) && ExprPrinter.unicode(f) != ExprPrinter.unicode(e)) {
+            steps += CalcText.step("limit.simplify", f, e, msg("limit.simplify", "g" to e))
+        }
         return try {
             val s = Solver(v, point, side, sequence, steps)
             val value = s.top(e)
             StepVerifier.guard(Outcome.Solved(value, steps, "limit.rules"), domain)
         } catch (_: NeedsSides) {
             // A non-zero number over 0 whose sign differs on the two sides: one-sided limits.
-            steps.clear()
-            val rs = Solver(v, point, Side.RIGHT, sequence, steps)
-            val r = rs.top(e)
-            val ls = Solver(v, point, Side.LEFT, sequence, steps)
-            val l = ls.top(e)
-            val value = if (r == l) r else LimitValue.DoesNotExist
-            val shown = if (r == l) rs.shown(r) else LimitNotation.NO_LIMIT
-            // The limit is not at 2⁺ or 2⁻ but at 2; an infinite one-sided limit makes x = 2 a vertical asymptote.
-            val infinite = listOf(r, l).any { it == LimitValue.PlusInfinity || it == LimitValue.MinusInfinity }
-            val key = when {
-                r == l -> "limit.both_sides_equal"
-                infinite -> "limit.no_limit_asymptote"
-                else -> "limit.no_limit"
-            }
-            steps += CalcText.step(
-                "limit.both_sides",
-                e,
-                shown,
-                msg(key, "f" to e, "point" to rs.pointBare(), "right" to rs.shown(r), "left" to ls.shown(l)),
-                Transform.Recompute(rs.op(Side.BOTH))
-            )
-            StepVerifier.guard(Outcome.Solved(value, steps, "limit.one_sided"), domain)
+            oneSided(e, v, point, sequence, steps, domain)
         } catch (u: CalcUnsupported) {
             CalcText.unsupported(u.key, u.detail)
         } catch (ex: ArithmeticException) {
             CalcText.unsupported("limit_technique", ex.message ?: "")
         }
+    }
+
+    /** A product with a denominator in [v] (x/√x, x²/x): simplifying it cancels a factor. */
+    private fun cancels(f: Expr, v: String): Boolean = f is Expr.Mul &&
+        f.factors.any { it is Expr.Pow && it.base.contains(v) && (it.exp as? Expr.Num)?.value?.signum == -1 } &&
+        f.factors.any { !(it is Expr.Pow && (it.exp as? Expr.Num)?.value?.signum == -1) && it.contains(v) }
+
+    /** The limits on the right and on the left; a side that no rule handles makes the whole limit unsupported. */
+    private fun oneSided(
+        e: Expr,
+        v: String,
+        point: LimitPoint,
+        sequence: Boolean,
+        steps: ArrayList<Step>,
+        domain: Map<String, VarRange>
+    ): Outcome<LimitValue> = try {
+        steps.clear()
+        val rs = Solver(v, point, Side.RIGHT, sequence, steps)
+        val r = rs.top(e)
+        val ls = Solver(v, point, Side.LEFT, sequence, steps)
+        val l = ls.top(e)
+        val value = if (r == l) r else LimitValue.DoesNotExist
+        val shown = if (r == l) rs.shown(r) else LimitNotation.NO_LIMIT
+        // The limit is not at 2⁺ or 2⁻ but at 2; an infinite one-sided limit makes x = 2 a vertical asymptote.
+        val infinite = listOf(r, l).any { it == LimitValue.PlusInfinity || it == LimitValue.MinusInfinity }
+        val key = when {
+            r == l -> "limit.both_sides_equal"
+            infinite -> "limit.no_limit_asymptote"
+            else -> "limit.no_limit"
+        }
+        steps += CalcText.step(
+            "limit.both_sides",
+            e,
+            shown,
+            msg(key, "f" to e, "point" to rs.pointBare(), "right" to rs.shown(r), "left" to ls.shown(l)),
+            Transform.Recompute(rs.op(Side.BOTH))
+        )
+        StepVerifier.guard(Outcome.Solved(value, steps, "limit.one_sided"), domain)
+    } catch (_: NeedsSides) {
+        CalcText.unsupported("limit_technique", "sides")
+    } catch (u: CalcUnsupported) {
+        CalcText.unsupported(u.key, u.detail)
+    } catch (ex: ArithmeticException) {
+        CalcText.unsupported("limit_technique", ex.message ?: "")
     }
 
     internal val MC = MathContext(80)
@@ -212,7 +241,7 @@ private class Solver(val v: String, val point: LimitPoint, val side: Side, val s
         val r = lim(e, show = true)
         val last = (steps.lastOrNull()?.before as? com.ahmadmol.enmath.core.math.steps.Statement.Expression)?.expr
         if (last == null || ExprPrinter0.differs(last, e)) {
-            claim("result", e, r, msg("limit.result", "f" to e, "point" to pointText(), "value" to shown(r)))
+            claim("result", e, r, msg(keyOf("result"), "f" to e, "point" to pointText(), "value" to shown(r)))
         }
         return when (r) {
             is LV.Fin -> LimitValue.Finite(r.value)
@@ -241,7 +270,11 @@ private class Solver(val v: String, val point: LimitPoint, val side: Side, val s
         steps += CalcText.step("limit.$rule", e, g, explanation)
     }
 
-    private fun m(key: String, vararg args: Pair<String, Any>) = msg("limit.$key", "point" to pointText(), *args)
+    private fun m(key: String, vararg args: Pair<String, Any>) = msg(keyOf(key), "point" to pointText(), *args)
+
+    /** The sequence wording (`n → +∞`) of a limit text when there is one (review round 2, mn-05). */
+    private fun keyOf(key: String): String =
+        if (sequence && MathText.has("calc.limit.seq.$key", Lang.AR)) "limit.seq.$key" else "limit.$key"
 
     // ---- numeric helpers ----
 
@@ -450,6 +483,7 @@ private class Solver(val v: String, val point: LimitPoint, val side: Side, val s
     // ---- products and quotients ----
 
     private fun productOrQuotient(e: Expr.Mul, show: Boolean): LV {
+        squeeze(e, show)?.let { return it }
         val num = ArrayList<Expr>()
         val den = ArrayList<Expr>()
         for (f in e.factors) {
@@ -460,6 +494,30 @@ private class Solver(val v: String, val point: LimitPoint, val side: Side, val s
         val n = Shown.mul(num)
         val d = Shown.mul(den)
         return quotient(e, n, d, show)
+    }
+
+    /**
+     * مبرهنة الإحاطة (BAC part 1, lesson «مبرهنات المقارنة», printed p. 43–45: `x sin(1/x)` at 0, `sin x / x` at +∞):
+     * one factor sin u or cos u that has no limit by the rules, times a part g that tends to 0. Since
+     * |sin u| ≤ 1, |f − 0| ≤ |g|, and |g| → 0, so f → 0. Null when the shape does not match.
+     */
+    private fun squeeze(e: Expr.Mul, show: Boolean): LV? {
+        val bounded = e.factors.filter { it is Expr.Fn && (it.fn == Func.SIN || it.fn == Func.COS) && it.contains(v) }
+        if (bounded.size != 1) return null
+        val b = bounded[0]
+        // A factor with a limit (sin x at 0) follows the usual rules.
+        if (quiet { lim(b, show = false) } != null) return null
+        val rest = Simplifier.mul(e.factors.filter { it !== b })
+        if (!rest.contains(v)) return null
+        val lr = quiet { lim(rest, show = false) } as? LV.Fin ?: return null
+        if (!lr.isZero) return null
+        val bound = Expr.Fn(Func.ABS, listOf(rest))
+        val value = zero(e)
+        if (show) {
+            claim("squeeze_bound", bound, LV.Fin(Expr.ZERO), m("squeeze_bound", "f" to e, "u" to b, "g" to bound, "x" to v))
+            claim("squeeze", e, value, m("squeeze", "f" to e, "g" to bound, "x" to v))
+        }
+        return value
     }
 
     private fun quotientOf(e: Expr): Pair<Expr, Expr> {
@@ -713,7 +771,11 @@ private class Solver(val v: String, val point: LimitPoint, val side: Side, val s
                     e,
                     value,
                     m(
-                        if (sequence) "sequence_qn" else "exp_base",
+                        when {
+                            !sequence -> "exp_base"
+                            value == LV.Dne -> "seq.sequence_qn_none"
+                            else -> "sequence_qn"
+                        },
                         "f" to e,
                         "q" to b,
                         "value" to shown(value)

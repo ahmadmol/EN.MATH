@@ -39,3 +39,7 @@ x^2	3	0	−9	-9
 1/x	-2	-1	−ln(2)	-log(2)
 1/x	-1	1	UNSUPPORTED	calc.unsupported.integral_not_continuous
 1/x^2	-1	1	UNSUPPORTED	calc.unsupported.integral_not_continuous
+abs(x)	-1	1	1	1
+abs(2*x - 1)	0	2	5/2	(5/2)
+x*abs(x)	-1	1	0	0
+abs(x)	1	3	4	4

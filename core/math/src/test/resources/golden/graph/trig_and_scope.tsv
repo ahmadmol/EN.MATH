@@ -8,6 +8,8 @@ sin(2x)	0,π	exact	[0,pi]	x=0: f=0 | + | x=(pi)/4: f=1 f'=0 max | - | x=(3*pi)/4
 x + a	-	UNSUPPORTED:graph.unsupported.parameters	-	-	-	-	-	
 x!	-	UNSUPPORTED:graph.unsupported.function	-	-	-	-	-	
 tan(x)	-	UNSUPPORTED:graph.unsupported.periodic_needs_interval	-	-	-	-	-	
+sin(x)	-	UNSUPPORTED:graph.unsupported.periodic_needs_interval	-	-	-	-	-	
+2cos(3x) - 1	-	UNSUPPORTED:graph.unsupported.periodic_needs_interval	-	-	-	-	-	
 sqrt(-x^2 - 1)	-	UNSUPPORTED:graph.unsupported.empty_domain	-	-	-	-	-	
 ln(x^3 - 3x + 1)	-	UNSUPPORTED:graph.unsupported.domain	-	-	-	-	-	
 2x + 1	-1,3	exact	[-1,3]	x=-1: f=-1 | + | x=3: f=7	-	Y:1; X:(-1/2)	-	
