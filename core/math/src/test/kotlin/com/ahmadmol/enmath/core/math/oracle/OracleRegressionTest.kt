@@ -47,3 +47,26 @@ class OracleRegressionTest {
         assertTrue(o.toString(), o is Outcome.Solved)
     }
 }
+
+class VerifierBoundaryTest {
+    private fun conclude(problem: String, answer: String): String? {
+        val before = com.ahmadmol.enmath.core.math.steps.Statements.relation(com.ahmadmol.enmath.core.math.MathEngine.parseNode(problem))!!
+        val set = com.ahmadmol.enmath.core.math.steps.Statements.realSet(com.ahmadmol.enmath.core.math.MathEngine.parseNode(answer))!!
+        val step = com.ahmadmol.enmath.core.math.steps.Step(
+            "test.conclude",
+            before,
+            com.ahmadmol.enmath.core.math.steps.Statement.Solutions("x", set),
+            com.ahmadmol.enmath.core.math.i18n.Message("test"),
+            com.ahmadmol.enmath.core.math.steps.Transform.Conclude
+        )
+        return com.ahmadmol.enmath.core.math.verify.StepVerifier.verify(step)
+    }
+
+    /** Skipping unstable boundaries must not let a closed bracket at a pole or a log-domain edge through. */
+    @Test fun closedBracketAtAPoleIsRejected() {
+        org.junit.Assert.assertNull(conclude("(x + 3)/(3x - 1) > 3", "]1/3, 3/4["))
+        org.junit.Assert.assertNotNull(conclude("(x + 3)/(3x - 1) > 3", "[1/3, 3/4["))
+        org.junit.Assert.assertNotNull(conclude("(-x + 5)/(3x + 2) >= 0", "[-2/3, 5]"))
+        org.junit.Assert.assertNotNull(conclude("ln(-3x + 4) <= -1", "[(4 - 1/e)/3, 4/3]"))
+    }
+}

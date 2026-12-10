@@ -1,5 +1,6 @@
 package com.ahmadmol.enmath.core.math.verify
 
+import com.ahmadmol.enmath.core.math.ast.Func
 import com.ahmadmol.enmath.core.math.ast.RelOp
 import com.ahmadmol.enmath.core.math.equivalence.Equivalence
 import com.ahmadmol.enmath.core.math.equivalence.VarRange
@@ -29,6 +30,8 @@ import java.math.RoundingMode
  */
 object StepVerifier {
     private val MC = MathContext(60, RoundingMode.HALF_EVEN)
+    private val POLE = BigDecimal("1e30")
+    private val NEAR_ZERO = BigDecimal("1e-90")
     private val MC_HIGH = MathContext(100, RoundingMode.HALF_EVEN)
     private val ZERO_TOL = BigDecimal("1e-35")
     private val EXTRA_POINTS = listOf(
@@ -325,6 +328,10 @@ object StepVerifier {
         val probes = probePoints(set, rs, v)
         for (p in probes) {
             val x = p.x
+            // An exact boundary where the problem is undefined (a pole, the edge of ln's domain) is never a solution.
+            if (p.exact != null && set.contains(x) && undefinedAt(rs, v, p.exact)) {
+                return "set contains $v = ${x.round(MathContext(8))}, where the problem is undefined"
+            }
             val env = mapOf(v to x)
             val truth = truth(rs, any, env) ?: continue
             val r = domain[v]
@@ -359,6 +366,39 @@ object StepVerifier {
             if (low.subtract(high, MC).abs() > BigDecimal("1e-20").multiply(maxOf(BigDecimal.ONE, high.abs()))) return true
         }
         return false
+    }
+
+    /** Undefined at the exact point [at]: no value at 100 digits, or a pole (the value blows up with the precision). */
+    private fun undefinedAt(rs: List<Relation>, v: String, at: Expr): Boolean = rs.any { r ->
+        if (exactlyUndefined(r.lhs, v, at) || exactlyUndefined(r.rhs, v, at)) return@any true
+        val high = differenceAt(r, v, at, MC_HIGH) ?: return@any true
+        high.abs() > POLE && unstable(listOf(r), v, at)
+    }
+
+    /** A denominator is 0, an even root's radicand is negative, or a logarithm's argument is ≤ 0, exactly at [at]. */
+    private fun exactlyUndefined(e: Expr, v: String, at: Expr): Boolean {
+        fun signAt(u: Expr): Int? {
+            val value = Simplifier.simplify(u.substitute(v, at))
+            return (value as? Expr.Num)?.value?.signum
+                ?: Evaluator.evalOrNull(value, emptyMap(), MC_HIGH)?.let { if (it.abs() < NEAR_ZERO) 0 else it.signum() }
+        }
+        if (!e.contains(v)) return false
+        return when (e) {
+            is Expr.Pow -> {
+                val ex = (e.exp as? Expr.Num)?.value
+                val evenRoot = ex != null && !ex.isInteger && !ex.den.testBit(0)
+                val sign = if (ex != null && (ex.signum < 0 || evenRoot)) signAt(e.base) else null
+                (sign != null && (ex!!.signum < 0 && sign == 0 || evenRoot && sign < 0)) ||
+                    exactlyUndefined(e.base, v, at) ||
+                    exactlyUndefined(e.exp, v, at)
+            }
+            is Expr.Fn -> (e.fn == Func.LN || e.fn == Func.LOG) &&
+                (signAt(e.args[0])?.let { it <= 0 } == true) ||
+                e.args.any { exactlyUndefined(it, v, at) }
+            is Expr.Add -> e.terms.any { exactlyUndefined(it, v, at) }
+            is Expr.Mul -> e.factors.any { exactlyUndefined(it, v, at) }
+            else -> false
+        }
     }
 
     private fun differenceAt(r: Relation, v: String, at: Expr, mc: MathContext): BigDecimal? {
