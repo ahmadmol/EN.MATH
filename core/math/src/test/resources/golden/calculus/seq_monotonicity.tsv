@@ -1,0 +1,15 @@
+# u(n)	first index	monotonicity
+2*n+3	0	increasing
+5-3*n	0	decreasing
+n^2	0	increasing
+1/n	1	decreasing
+(n+1)/(n+2)	0	increasing
+(2*n+1)/(n+1)	0	increasing
+n/(n+1)	1	increasing
+3*2^n	0	increasing
+(1/2)^n	0	decreasing
+n/2^n	1	UNSUPPORTED	calc.unsupported.sequence_monotonicity
+4	0	constant
+n^2-4*n	2	increasing
+1/(n^2+1)	0	decreasing
+n/2^n	2	UNSUPPORTED	calc.unsupported.sequence_monotonicity

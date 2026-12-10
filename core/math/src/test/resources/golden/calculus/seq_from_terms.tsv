@@ -1,0 +1,13 @@
+# terms separated by ;	index of the first term	kind	difference or ratio	general term
+3;7;11;15	0	arithmetic	4	4*n + 3
+3;7;11;15	1	arithmetic	4	4*n - 1
+10;7;4;1	0	arithmetic	-3	-3*n + 10
+1/2;1;3/2;2	1	arithmetic	(1/2)	(n)/2
+2;6;18;54	0	geometric	3	2*3**n
+2;6;18;54	1	geometric	3	2*3**(n - 1)
+16;8;4;2;1	0	geometric	(1/2)	16*((1/2))**n
+3;-6;12	0	geometric	-2	3*(-2)**n
+1;4;9;16	1	neither	-	-
+5;5;5	0	arithmetic	0	5
+1;1/3;1/9	0	geometric	(1/3)	((1/3))**n
+2;5;9	0	neither	-	-
