@@ -173,35 +173,120 @@ object Latex {
  * wrapped in LRI U+2066 … PDI U+2069 so `x ∈ [0, +∞[` keeps its left-to-right order inside a right-to-left line.
  */
 object Bidi {
-    const val LRI = '⁦'
-    const val PDI = '⁩'
-
-    private val ARABIC = Regex("[\\u0600-\\u06FF]")
-    private val MATH_RUN = Regex("[A-Za-z0-9²³ⁿ⁻¹₀₁₂ₙˣ′ℝℤℕπ∞√∫∑∈∉≤≥≠→×÷+−=<>^*/%_.,:;(){}\\[\\]| \\t∪∩±≈∅-]+")
-    private val MATH_SIGNAL = Regex("[A-Za-zℝℤℕπ∞√∫∑∈∉≤≥≠→×÷=<>^∪∩±≈]")
+    const val LRI = '\u2066'
+    const val RLI = '\u2067'
+    const val FSI = '\u2068'
+    const val PDI = '\u2069'
 
     /** Wraps one maths string. */
     fun isolate(math: String): String = "$LRI$math$PDI"
 
+    /** Wraps an Arabic phrase (RLI … PDI), so it keeps its right-to-left order even inside a maths isolate. */
+    fun isolateArabic(text: String): String = "$RLI$text$PDI"
+
     /**
-     * Wraps every maths run of an Arabic sentence; text without Arabic letters is returned unchanged.
-     * Based on `MathRender.isolateMathInArabic` in `:app`, plus `∪ ∩ ± ≈ ∅`, which the `:app` version misses
-     * (`]−∞, 2[ ∪ ]3, +∞[` came out reversed; the `:app` fix waits for the owner, it is production code).
+     * Wraps every maths run of an Arabic sentence; text without Arabic letters is returned unchanged, and text
+     * already inside an isolate (LRI, RLI or FSI … PDI) is kept as it is, so the function is idempotent.
+     *
+     * A maths run is everything between Arabic text, «», line breaks and bidi controls: Latin and Greek letters,
+     * digits, `−` (so `−2` keeps its sign on the left), operators and symbols such as `Δ · ⇔ ⇒ ∘ ′ ₁ ₂ | ‖`.
+     * A run is cut, and the cut character left in the Arabic sentence, at
+     * - a bracket `(` `)` `{` `}` whose partner is outside the run: in `x = 3 (جذر مضاعف)` the brackets belong to
+     *   the Arabic text, and the isolate is `x = 3`;
+     * - sentence punctuation followed by a space (`.` `:` `;` `!` `?`), so two formulas of one sentence
+     *   (`c = 6: Δ = 1`) are read one after the other from right to left. A comma stays in the run: `x = 3, y = 5`
+     *   and `]1, 3]` are one formula.
+     * Leading and trailing spaces and punctuation stay outside the isolate.
+     *
+     * Based on `MathRender.isolateMathInArabic` in `:app`, which misses `−`, `Δ`, `·`, `⇔` and the bracket rule
+     * (MJ-01 of review round 2); the `:app` copy waits for the owner, it is production code.
      */
     fun isolateMathInArabic(value: String): String {
-        if (!ARABIC.containsMatchIn(value)) return value
-        return MATH_RUN.replace(value) { match ->
-            val text = match.value
-            if (!MATH_SIGNAL.containsMatchIn(text)) {
-                text
-            } else {
-                val start = text.indexOfFirst { !it.isWhitespace() }
-                val end = text.indexOfLast { !it.isWhitespace() }
-                text.substring(0, start) + LRI + text.substring(start, end + 1) + PDI + text.substring(end + 1)
+        if (value.none { isArabicLetter(it) }) return value
+        val out = StringBuilder(value.length + 16)
+        val run = StringBuilder()
+        var depth = 0
+        for (c in value) {
+            when {
+                depth > 0 -> {
+                    out.append(c)
+                    if (c == LRI || c == RLI || c == FSI) depth++ else if (c == PDI) depth--
+                }
+                c == LRI || c == RLI || c == FSI -> {
+                    wrapRun(run, out)
+                    out.append(c)
+                    depth = 1
+                }
+                breaksRun(c) -> {
+                    wrapRun(run, out)
+                    out.append(c)
+                }
+                else -> run.append(c)
+            }
+        }
+        wrapRun(run, out)
+        return out.toString()
+    }
+
+    /** The text without isolation marks (for comparisons and logs). */
+    fun strip(value: String): String = value.filterNot { it == LRI || it == RLI || it == FSI || it == PDI }
+
+    /** An Arabic letter (not punctuation or digits): the text is an Arabic sentence. */
+    fun isArabicLetter(c: Char): Boolean = c in '\u0620'..'\u064A' ||
+        c in '\u066E'..'\u06D3' ||
+        c in '\u06FA'..'\u06FC' ||
+        c in '\u0750'..'\u077F' ||
+        c in '\u08A0'..'\u08FF' ||
+        c in '\uFB50'..'\uFDFF' ||
+        c in '\uFE70'..'\uFEFC'
+
+    private fun isArabicScript(c: Char): Boolean = c in '\u0600'..'\u06FF' || isArabicLetter(c)
+
+    /** LRM, RLM, ALM, the embeddings and overrides, and the isolates. */
+    private const val CONTROLS = "\u200E\u200F\u061C\u202A\u202B\u202C\u202D\u202E\u2066\u2067\u2068\u2069"
+
+    private fun breaksRun(c: Char): Boolean = isArabicScript(c) || c == '«' || c == '»' || c == '\n' || c == '\r' || c in CONTROLS
+
+    private const val EDGE = ".,:;!?"
+    private const val NOT_SIGNAL = ".,:;!?()[]{}\"'"
+
+    private fun isSignal(c: Char): Boolean = !c.isWhitespace() && c !in NOT_SIGNAL
+
+    private fun wrapRun(run: StringBuilder, out: StringBuilder) {
+        if (run.isEmpty()) return
+        val s = run.toString()
+        run.setLength(0)
+        val cuts = HashSet<Int>()
+        val open = ArrayDeque<Int>()
+        for (i in s.indices) {
+            val c = s[i]
+            when (c) {
+                '(', '{' -> open.addLast(i)
+                ')', '}' -> if (open.isNotEmpty() && s[open.last()] == (if (c == ')') '(' else '{')) open.removeLast() else cuts += i
+            }
+            val next = s.getOrNull(i + 1)
+            if (c in ".:;!?" && (next == null || next.isWhitespace())) cuts += i
+        }
+        cuts += open
+        var start = 0
+        for (i in 0..s.length) {
+            if (i == s.length || i in cuts) {
+                wrapPiece(s.substring(start, i), out)
+                if (i < s.length) out.append(s[i])
+                start = i + 1
             }
         }
     }
 
-    /** The text without isolation marks (for comparisons and logs). */
-    fun strip(value: String): String = value.filterNot { it == LRI || it == PDI }
+    private fun wrapPiece(piece: String, out: StringBuilder) {
+        var a = 0
+        var b = piece.length
+        while (a < b && (piece[a].isWhitespace() || piece[a] in EDGE)) a++
+        while (b > a && (piece[b - 1].isWhitespace() || piece[b - 1] in EDGE)) b--
+        if ((a until b).none { isSignal(piece[it]) }) {
+            out.append(piece)
+            return
+        }
+        out.append(piece, 0, a).append(LRI).append(piece, a, b).append(PDI).append(piece, b, piece.length)
+    }
 }

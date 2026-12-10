@@ -1,13 +1,20 @@
 package com.ahmadmol.enmath.core.math.i18n
 
+import com.ahmadmol.enmath.core.math.render.Bidi
 import java.io.InputStreamReader
 import java.util.Properties
 
 enum class Lang(val code: String) { AR("ar"), EN("en") }
 
-/** A message key with named arguments, rendered later in the student's language. */
+/**
+ * A message key with named arguments, rendered later in the student's language. In Arabic, an argument that holds
+ * Arabic words (a list `−1 و 4`, a word such as «مستحيلة») is isolated right-to-left, with its maths isolated
+ * left-to-right, so it reads correctly even where the template puts it inside a formula (MJ-01).
+ */
 data class Message(val key: String, val args: Map<String, String> = emptyMap()) {
-    fun text(lang: Lang): String = MathText.format(key, lang, args)
+    fun text(lang: Lang): String = MathText.format(key, lang, if (lang == Lang.AR) args.mapValues { (_, v) -> arabicArg(v) } else args)
+
+    private fun arabicArg(v: String): String = if (v.any { Bidi.isArabicLetter(it) }) Bidi.isolateArabic(Bidi.isolateMathInArabic(v)) else v
 }
 
 /**
