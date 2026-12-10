@@ -29,9 +29,11 @@ object DerivativeSteps {
             val b = Builder(v)
             val e = Normal.of(f, v)
             val raw = b.top(e)
-            val final = BookForm.derivative(raw, v, b.topRule)
+            val book = BookForm.derivative(raw, v, b.topRule)
+            // 2cos(2x)cos(x) − sin(2x)sin(x) is already simplified: the canonical form would only reorder it.
+            val final = if (onlyReordered(raw, book)) raw else book
             if (ExprPrinter.unicode(final) != ExprPrinter.unicode(raw)) {
-                b.steps += CalcText.step("derivative.simplify", raw, final, msg(simplifyKey(b.topRule), "d" to final))
+                b.steps += CalcText.step("derivative.simplify", raw, final, msg(simplifyKey(b.topRule, raw, final, v), "d" to final))
             }
             StepVerifier.guard(Outcome.Solved(final, b.steps, "derivative.rules"))
         } catch (u: CalcUnsupported) {
@@ -43,10 +45,62 @@ object DerivativeSteps {
         }
     }
 
-    private fun simplifyKey(rule: String) = when (rule) {
-        Builder.QUOTIENT, Builder.RECIPROCAL -> "derivative.simplify_fraction"
-        Builder.PRODUCT -> "derivative.simplify_factor"
+    /**
+     * The explanation says what the last step really does: one fraction (with the numerator factored or not), a
+     * common factor taken out (only when the result is a product), or a plain simplification.
+     */
+    private fun simplifyKey(rule: String, raw: Expr, final: Expr, v: String): String = when {
+        rule == Builder.QUOTIENT || rule == Builder.RECIPROCAL ->
+            if (numeratorFactors(final, v) >= 2) "derivative.simplify_fraction_factor" else "derivative.simplify_fraction"
+        rule == Builder.PRODUCT && raw is Expr.Add && final is Expr.Mul && final.factors.any { it.contains(v) && it is Expr.Add } ->
+            "derivative.simplify_factor"
         else -> "derivative.simplify"
+    }
+
+    /** Number of polynomial factors (x, x − 2, …) of the numerator of a product form. */
+    private fun numeratorFactors(e: Expr, v: String): Int {
+        val fs = if (e is Expr.Mul) e.factors else listOf(e)
+        return fs.count { f ->
+            val k = ((f as? Expr.Pow)?.exp as? Expr.Num)?.value
+            val base = if (f is Expr.Pow && k != null) f.base else f
+            (k == null || k.signum > 0) && base.contains(v) && UPoly.from(base, v)?.let { it.degree >= 1 } == true
+        }
+    }
+
+    /**
+     * True when [book] has the same terms as [raw], each made of the same factors (numbers folded): the book form
+     * would then only change the order, so the rule's result is kept as written.
+     */
+    private fun onlyReordered(raw: Expr, book: Expr): Boolean {
+        val rt = if (raw is Expr.Add) raw.terms else listOf(raw)
+        val bt = if (book is Expr.Add) book.terms else listOf(book)
+        if (rt.size != bt.size || rt.size < 2) return false
+        val remaining = bt.map(::factorsOf).toMutableList()
+        for (t in rt) {
+            val f = factorsOf(t)
+            val i = remaining.indexOfFirst {
+                it.first == f.first &&
+                    it.second.size == f.second.size &&
+                    it.second.toMutableList().let { l -> f.second.all(l::remove) }
+            }
+            if (i < 0) return false
+            remaining.removeAt(i)
+        }
+        return true
+    }
+
+    private fun factorsOf(e: Expr): Pair<Rational, List<Expr>> {
+        var c = Rational.ONE
+        val out = ArrayList<Expr>()
+        fun take(f: Expr) {
+            when (f) {
+                is Expr.Mul -> f.factors.forEach(::take)
+                is Expr.Num -> c *= f.value
+                else -> out += Simplifier.simplify(f)
+            }
+        }
+        take(e)
+        return c to out
     }
 
     /** Application of one rule: id, raw result and explanation; children's steps are already emitted. */
@@ -69,10 +123,14 @@ object DerivativeSteps {
             steps += CalcText.step("derivative.${a.rule}", e, a.after, a.explanation, Transform.Recompute("derivative"))
         }
 
-        /** Canonical derivative of [e]; emits the steps of [e] unless its derivative is read from the table. */
+        /**
+         * Canonical derivative of [e]; emits the steps of [e] unless its derivative is read from the table or [e] is
+         * a polynomial: the rule that needs u′ = 2x states it («حيث u = x² + 1، ومنه u′ = 2x»).
+         */
         fun d(e: Expr): Expr {
             if (!e.contains(v)) return Expr.ZERO
             if (isBasic(e)) return Derivative.of(e, v)
+            UPoly.from(e, v)?.let { return it.derivative().toExpr(v) }
             val a = apply(e)
             emit(e, a)
             return Simplifier.simplify(a.after)
@@ -138,7 +196,7 @@ object DerivativeSteps {
                 val w = Shown.mul(bottom)
                 val du = d(u)
                 val dw = d(w)
-                val after = Shown.div(Shown.sub(Shown.mul(du, w), Shown.mul(u, dw)), Shown.pow(w, 2))
+                val after = Shown.div(Shown.add(Shown.times(du, w), Shown.minus(Shown.times(u, dw))), Shown.pow(w, 2))
                 return Applied(QUOTIENT, after, msg("derivative.quotient", "u" to u, "w" to w, "du" to du, "dw" to dw))
             }
             if (bottom.isNotEmpty()) {
@@ -158,7 +216,7 @@ object DerivativeSteps {
             val w = Shown.mul(top.drop(1))
             val du = d(u)
             val dw = d(w)
-            val after = Shown.add(Shown.mul(du, w), Shown.mul(u, dw))
+            val after = Shown.add(Shown.times(du, w), Shown.times(u, dw))
             return Applied(PRODUCT, after, msg("derivative.product", "u" to u, "w" to w, "du" to du, "dw" to dw))
         }
 
