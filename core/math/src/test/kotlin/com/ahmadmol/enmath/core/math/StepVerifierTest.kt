@@ -57,3 +57,21 @@ class StepVerifierTest {
         assertNull(StepVerifier.compareDerivative(Expr.Pow(Expr.E, e("2x")), e("2e^(2x)")))
     }
 }
+
+class DerivativeTest {
+    private fun d(t: String) = com.ahmadmol.enmath.core.math.expr.ExprPrinter.unicode(
+        com.ahmadmol.enmath.core.math.calculus.Derivative.of(MathEngine.expression(t), "x")
+    )
+
+    @Test fun textbookDerivatives() {
+        org.junit.Assert.assertEquals("3x² − 3", d("x^3 - 3x"))
+        org.junit.Assert.assertEquals("2e^(2x)", d("e^(2x)"))
+        org.junit.Assert.assertEquals("1/x", d("ln x"))
+        org.junit.Assert.assertEquals("cos(x)", d("sin x"))
+        org.junit.Assert.assertEquals("tan(x)² + 1", d("tan x"))
+        listOf("x^3 - 3x", "e^(2x)", "ln(x^2+1)", "sin(x)cos(x)", "(x+1)/(x-1)", "√(x^2+1)", "x e^x", "tan x").forEach { f ->
+            val fe = MathEngine.expression(f)
+            assertNull(f, StepVerifier.compareDerivative(fe, com.ahmadmol.enmath.core.math.calculus.Derivative.of(fe, "x")))
+        }
+    }
+}

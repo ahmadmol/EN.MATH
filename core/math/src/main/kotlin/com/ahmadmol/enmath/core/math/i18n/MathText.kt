@@ -16,15 +16,21 @@ data class Message(val key: String, val args: Map<String, String> = emptyMap()) 
  * Placeholders are `{name}`. A missing key falls back to English, then to the key itself.
  */
 object MathText {
+    /**
+     * One file per engine area so areas can be edited independently:
+     * `{bundle}_{lang}.properties` for each bundle below. Later bundles may not redefine earlier keys.
+     */
+    val BUNDLES = listOf("messages", "solve", "algebra", "calculus", "graph", "calculator", "grade", "speak")
+
     private val tables: Map<Lang, Properties> by lazy {
-        Lang.entries.associateWith { lang -> load("messages_${lang.code}.properties") }
+        Lang.entries.associateWith { lang ->
+            Properties().also { all -> BUNDLES.forEach { b -> load("${b}_${lang.code}.properties", all) } }
+        }
     }
 
-    private fun load(name: String): Properties {
-        val props = Properties()
-        val stream = MathText::class.java.getResourceAsStream("/com/ahmadmol/enmath/core/math/i18n/$name") ?: return props
-        stream.use { props.load(InputStreamReader(it, Charsets.UTF_8)) }
-        return props
+    private fun load(name: String, into: Properties) {
+        val stream = MathText::class.java.getResourceAsStream("/com/ahmadmol/enmath/core/math/i18n/$name") ?: return
+        stream.use { into.load(InputStreamReader(it, Charsets.UTF_8)) }
     }
 
     fun has(key: String, lang: Lang): Boolean = tables.getValue(lang).containsKey(key)
