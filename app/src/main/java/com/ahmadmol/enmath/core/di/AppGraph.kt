@@ -9,6 +9,7 @@ import com.ahmadmol.enmath.core.data.LocalDemoRepository
 import com.ahmadmol.enmath.core.data.LocalProfiles
 import com.ahmadmol.enmath.core.data.StudentStores
 import com.ahmadmol.enmath.core.data.legacy.ImportReport
+import com.ahmadmol.enmath.core.data.legacy.LegacyProfileFiles
 import com.ahmadmol.enmath.core.data.store.LegacyProfileEraser
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -51,17 +52,22 @@ class AppGraph internal constructor(
             return names.size
         }
 
+        /**
+         * Removes the legacy copy of a profile the student deleted twice-confirmed (ProfileDataPorter): its registry
+         * entry and its own files, by exact name ([LegacyProfileFiles]). Never by prefix or substring: an earlier version
+         * matched `id in fileName`, which would also erase any other file whose name contains the id.
+         */
+        internal fun legacyEraser(app: Context, profiles: LocalProfiles) = LegacyProfileEraser { id ->
+            profiles.forgetLocalProfile(id)
+            val dir = File(app.applicationInfo.dataDir, "shared_prefs")
+            LegacyProfileFiles.names(id).filter { File(dir, "$it.xml").exists() }.forEach { app.deleteSharedPreferences(it) }
+        }
+
         fun create(context: Context): AppGraph {
             val app = context.applicationContext
             warmLegacyPreferences(app)
             val local = LocalDemoRepository(app)
-            // Removes the legacy copy of a profile the student deleted twice-confirmed (ProfileDataPorter).
-            val eraser = LegacyProfileEraser { id ->
-                local.forgetLocalProfile(id)
-                File(app.applicationInfo.dataDir, "shared_prefs").list().orEmpty()
-                    .filter { it.endsWith(".xml") && id in it }
-                    .forEach { app.deleteSharedPreferences(it.removeSuffix(".xml")) }
-            }
+            val eraser = legacyEraser(app, local)
             val data = when (val opened = runCatching { DataGraph.open(app, eraser) }.getOrElse { Log.e(TAG, "Room unavailable", it); null }) {
                 is DataOpenResult.Ready -> opened.graph
                 is DataOpenResult.NewerReadOnly -> {
