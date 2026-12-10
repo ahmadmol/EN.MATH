@@ -143,7 +143,8 @@ internal object ExpLog {
         val k = X.s(r.rhs)
         if (X.sign(k) <= 0) {
             val set = if (r.op == RelOp.GT || r.op == RelOp.GE || r.op == RelOp.NE) RealSet.All else RealSet.Empty
-            w.finish(if (set == RealSet.All) "exp.positive_all" else "exp.positive", set, v, listOf(r), "k" to Fmt.t(k), "x" to v)
+            val key = if (set == RealSet.All) "exp.positive_all" else "exp.positive"
+            w.finish(key, set, v, listOf(r), "k" to Fmt.t(k), "x" to v, "rel" to Fmt.rel(r))
             return set
         }
         val next = Relation(atom.exp, r.op, lnOf(k))

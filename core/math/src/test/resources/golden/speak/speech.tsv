@@ -18,8 +18,8 @@ sin x	جيب x	sine of x
 cos(2x)	جيب تمام اثنان x	cosine of two x
 tan x	ظل x	tangent of x
 sin²x	مربع جيب x	sine of x, squared
-ln x	اللوغاريتم النيبيري لـ x	natural log of x
-ln(x + 1)	اللوغاريتم النيبيري لـ x زائد واحد	natural log of x plus one
+ln x	اللوغاريتم النيبري لـ x	natural log of x
+ln(x + 1)	اللوغاريتم النيبري لـ x زائد واحد	natural log of x plus one
 log x	اللوغاريتم العشري لـ x	log of x
 |x − 3|	القيمة المطلقة لـ x ناقص ثلاثة	the absolute value of x minus three
 5!	خمسة عاملي	five factorial

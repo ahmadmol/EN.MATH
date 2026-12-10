@@ -52,7 +52,9 @@ internal object AbsValue {
         if (sc < 0 || (sc == 0 && (op == RelOp.LT || op == RelOp.GE))) {
             val all = op == RelOp.GT || op == RelOp.GE || op == RelOp.NE
             val set = if (all) RealSet.All else RealSet.Empty
-            w.finish(if (sc < 0) "abs.negative" else "abs.zero", set, v, listOf(r), "c" to Fmt.t(c))
+            // The conclusion is said in words (mn-06): no number satisfies it, or every real number does.
+            val key = (if (sc < 0) "abs.negative" else "abs.zero") + if (all) "_all" else ""
+            w.finish(key, set, v, listOf(r), "c" to Fmt.t(c), "x" to v, "rel" to Fmt.rel(r))
             return set
         }
         val mc = X.s(Simplifier.neg(c))

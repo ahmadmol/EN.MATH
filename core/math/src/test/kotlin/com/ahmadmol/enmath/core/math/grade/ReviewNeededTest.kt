@@ -13,7 +13,7 @@ class ReviewNeededTest {
 
     /** Raw `key=value` text of the Arabic bundles, as written (escapes kept). */
     private val rawArabic: Map<String, String> by lazy {
-        listOf("grade_ar.properties", "messages_ar.properties").flatMap { f ->
+        MathText.BUNDLES.map { "${it}_ar.properties" }.flatMap { f ->
             File(i18n, f).readLines(Charsets.UTF_8).filter { '=' in it && !it.startsWith("#") }
                 .map { it.substringBefore('=') to it.substringAfter('=') }
         }.toMap()
