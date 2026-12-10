@@ -384,9 +384,21 @@ internal object SolveChecks {
                 if (row.cells[2 * i] != want) return "row ${row.label}: sign on interval ${i + 1} should be $want"
             }
             for (j in 0 until n) {
-                val y = at(row.label, pts[j])
+                // Exact at the point: a rounded 1/3 would put a huge finite value on a pole.
+                val point = t.points[j]
+                val exact = if (StepVerifier.exactlyUndefined(
+                        row.label,
+                        v,
+                        point
+                    )
+                ) {
+                    null
+                } else {
+                    Simplifier.simplify(row.label.substitute(v, point))
+                }
+                val y = exact?.let { (it as? Expr.Num)?.value?.toBigDecimal(MC) ?: Evaluator.evalOrNull(it, emptyMap(), MC) }
                 val want = when {
-                    y == null -> "‖"
+                    exact == null || y == null -> "‖"
                     y.abs() < TOL -> "0"
                     else -> ""
                 }

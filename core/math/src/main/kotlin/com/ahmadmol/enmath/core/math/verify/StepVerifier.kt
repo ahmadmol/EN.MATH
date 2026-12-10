@@ -376,7 +376,7 @@ object StepVerifier {
     }
 
     /** A denominator is 0, an even root's radicand is negative, or a logarithm's argument is ≤ 0, exactly at [at]. */
-    private fun exactlyUndefined(e: Expr, v: String, at: Expr): Boolean {
+    internal fun exactlyUndefined(e: Expr, v: String, at: Expr): Boolean {
         fun signAt(u: Expr): Int? {
             val value = Simplifier.simplify(u.substitute(v, at))
             return (value as? Expr.Num)?.value?.signum
