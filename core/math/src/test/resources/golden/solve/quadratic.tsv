@@ -48,6 +48,7 @@ x^2 - 2x - 1 = 0	canonical_form	{1 − √2, 1 + √2}
 x^2 - 2x - 1 = 0	factoring	UNSUPPORTED solve.unsupported.not_factorable
 x^2 + x + 1 = 0	canonical_form	∅
 x^2 - 4x + 4 = 0	discriminant	{2}
+x^2 - 6x + 9 = 0	discriminant	{3}
 x^2 - 4x + 4 = 0	canonical_form	{2}
 3x^2 - 6x = 0	discriminant	{0, 2}
 4x^2 - 9 = 0	discriminant	{−3/2, 3/2}

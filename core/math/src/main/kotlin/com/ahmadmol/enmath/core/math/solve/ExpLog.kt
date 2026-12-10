@@ -4,30 +4,33 @@ import com.ahmadmol.enmath.core.math.ast.Func
 import com.ahmadmol.enmath.core.math.ast.RelOp
 import com.ahmadmol.enmath.core.math.expr.Expr
 import com.ahmadmol.enmath.core.math.expr.Simplifier
+import com.ahmadmol.enmath.core.math.sets.Bound
 import com.ahmadmol.enmath.core.math.sets.RealSet
+import com.ahmadmol.enmath.core.math.steps.SetRole
 import com.ahmadmol.enmath.core.math.steps.Statement
 import com.ahmadmol.enmath.core.math.steps.Statement.Relation
 import com.ahmadmol.enmath.core.math.steps.Transform
 
-/** A polynomial relation of any degree in one variable: equation, first-degree or sign-table inequality. */
+/** A polynomial relation of any degree in one variable, solved as a sub-problem (no `S` row of its own). */
 internal object PolyRelation {
     fun solve(rel: Relation, v: String, w: Work, method: Method? = null): RealSet {
         val p = X.poly(rel, v)
         if (rel.op == RelOp.EQ) {
-            if (p == null && Linear.isLinear(rel, v)) return Linear.solve(rel, v, w)
-            return Polynomial.solve(rel, v, method, w)
+            if (p == null && Linear.isLinear(rel, v)) return Linear.solve(rel, v, w, conclude = false)
+            return Polynomial.solve(rel, v, method, w, conclude = false)
         }
         if (p == null) {
-            if (Linear.isLinear(rel, v)) return Linear.solve(rel, v, w)
+            if (Linear.isLinear(rel, v)) return Linear.solve(rel, v, w, conclude = false)
             unsupported("form")
         }
-        return if (p.degree <= 1) Linear.solve(rel, v, w) else Inequalities.solve(rel, v, w).first
+        return if (p.degree <= 1) Linear.solve(rel, v, w, conclude = false) else Inequalities.solve(rel, v, w, conclude = false).first
     }
 }
 
 /**
  * Exponential and logarithmic equations and inequalities (Bac): `e^u = e^v`, `e^u = c`, `ln u = ln v`, `ln u = k`,
  * and second-degree equations in `e^x` or `ln x` through `t = e^x` (t > 0) or `t = ln x`, with the domain shown.
+ * Inequalities use the monotonicity of exp and ln, not the equality rules.
  */
 internal object ExpLog {
     fun applies(rel: Relation, v: String): Boolean =
@@ -78,6 +81,18 @@ internal object ExpLog {
         if (p.degree > 2) unsupported("degree")
     }
 
+    /** `e^k` as the book writes it: `e²`, `e⁻¹ = 1/e`, `e⁰ = 1`. */
+    private fun ePow(k: Expr): String {
+        val r = (k as? Expr.Num)?.value
+        val power = if (r != null && r.isInteger) {
+            "e" + r.num.toString().map { c -> if (c == '-') '⁻' else "⁰¹²³⁴⁵⁶⁷⁸⁹"[c - '0'] }.joinToString("")
+        } else {
+            "e^(" + Fmt.t(k) + ")"
+        }
+        val value = Fmt.t(X.s(Simplifier.pow(Expr.E, k)))
+        return if (value == power || power == "e¹") value else "$power = $value"
+    }
+
     // ---- exponential ----
 
     private fun exp(rel: Relation, v: String, w: Work): RealSet {
@@ -85,68 +100,71 @@ internal object ExpLog {
         val r = X.s(rel.rhs)
         val atoms = expAtoms(l, v) + expAtoms(r, v)
         atoms.forEach { polyArg((it as Expr.Pow).exp, v) }
+        val eq = rel.op == RelOp.EQ
         // e^u op e^w
         if (l is Expr.Pow && l.base == Expr.E && r is Expr.Pow && r.base == Expr.E) {
             val next = Relation(l.exp, rel.op, r.exp)
-            w.add("exp.equal", rel, next, Transform.ApplyBoth("ln"))
+            w.add(if (eq) "exp.equal" else "exp.compare", rel, next, Transform.ApplyBoth("ln"))
             val set = PolyRelation.solve(next, v, w)
-            w.conclude("exp.solution", rel, set, v)
+            w.finish("exp.solution", set, v, listOf(next, rel))
             return set
         }
         if (atoms.size == 1) {
             val atom = atoms.first() as Expr.Pow
             val end = Linear.isolateAtom(rel, atom, v, w, "exp")
             if (end != null) {
-                val set = when (end) {
+                return when (end) {
                     is Linear.End.Constant -> {
                         val s = if (end.holds) RealSet.All else RealSet.Empty
-                        w.conclude("exp.solution", rel, s, v)
+                        w.finish("exp.solution", s, v, listOf(end.relation, rel))
                         s
                     }
-                    is Linear.End.Isolated -> isolatedExp(end.relation, atom, v, w)
+                    is Linear.End.Isolated -> {
+                        val s = isolatedExp(end.relation, atom, v, w)
+                        w.finish("exp.solution", s, v, listOf(end.relation, rel))
+                        s
+                    }
                 }
-                w.conclude("exp.solution", rel, set, v)
-                return set
             }
         }
-        if (rel.op == RelOp.EQ) {
+        if (eq) {
             val ap = Atoms.exp(X.s(rel.difference), v)
             if (ap != null && ap.poly.degree == 2) {
-                val set = substitution(rel, ap, v, w, "exp") { ti, eq -> backExp(eq, ti, ap.atom, v, w) }
-                w.conclude("exp.solution", rel, set, v)
+                val set = substitution(rel, ap, v, w, "exp") { ti, item -> backExp(item, ti, ap.atom, v, w) }
+                w.finish("exp.solution", set, v, listOf(rel))
                 return set
             }
         }
         unsupported("form")
     }
 
-    /** `e^u op k`: positive k → u op ln k; otherwise e^u > 0 decides. */
+    /** `e^u op k`: positive k → u op ln k (ln is strictly increasing); otherwise e^u > 0 decides. */
     private fun isolatedExp(r: Relation, atom: Expr.Pow, v: String, w: Work): RealSet {
         val k = X.s(r.rhs)
         if (X.sign(k) <= 0) {
             val set = if (r.op == RelOp.GT || r.op == RelOp.GE || r.op == RelOp.NE) RealSet.All else RealSet.Empty
-            w.conclude("exp.positive", r, set, v, "k" to Fmt.t(k))
+            w.finish(if (set == RealSet.All) "exp.positive_all" else "exp.positive", set, v, listOf(r), "k" to Fmt.t(k), "x" to v)
             return set
         }
         val next = Relation(atom.exp, r.op, lnOf(k))
-        w.add("exp.take_ln", r, next, Transform.ApplyBoth("ln"), "k" to Fmt.t(k))
+        w.add(if (r.op == RelOp.EQ) "exp.take_ln" else "exp.take_ln_compare", r, next, Transform.ApplyBoth("ln"), "k" to Fmt.t(k))
         return PolyRelation.solve(next, v, w)
     }
 
-    private fun backExp(eq: Relation, ti: Expr, atom: Expr, v: String, w: Work): RealSet {
+    private fun backExp(item: Relation, ti: Expr, atom: Expr, v: String, w: Work): RealSet {
         if (X.sign(ti) <= 0) {
-            w.conclude("exp.positive", eq, RealSet.Empty, v, "k" to Fmt.t(ti))
+            w.within(SetRole.BRANCH) { w.conclude("exp.reject_t", item, RealSet.Empty, v, "k" to Fmt.t(ti), "t" to "t") }
             return RealSet.Empty
         }
         val u = (atom as Expr.Pow).exp
         val next = Relation(u, RelOp.EQ, lnOf(ti))
-        w.add("exp.take_ln", eq, next, Transform.ApplyBoth("ln"), "k" to Fmt.t(ti))
-        return if (u == Expr.Var(v)) RealSet.Finite(listOf(next.rhs)) else Linear.solve(next, v, w)
+        w.add("exp.take_ln", item, next, Transform.ApplyBoth("ln"), "k" to Fmt.t(ti))
+        return if (u == Expr.Var(v)) RealSet.Finite(listOf(next.rhs)) else Linear.solve(next, v, w, conclude = false)
     }
 
     /**
-     * `P(T) = 0` with T = e^(gx) or ln u of degree 2: `t = T`, solve in t, then back to x for each root.
-     * [back] solves `T = tᵢ`.
+     * `P(T) = 0` with T = e^(gx) or ln u of degree 2: `t = T`, solve in t (no `S` row: the roots of t are not the
+     * answer), then back to x for each root. [back] solves `T = tᵢ`.
      */
     private fun substitution(
         rel: Relation,
@@ -160,23 +178,33 @@ internal object ExpLog {
         val shownPoly = X.s(ap.poly.toExpr(t).substitute(t, ap.atom))
         var cur = rel
         val std = Relation(shownPoly, RelOp.EQ, Expr.ZERO)
-        if (std.text() != rel.text()) {
+        // Already `P(T) = 0` (only the order of the terms differs): no row.
+        val already = (rel.rhs as? Expr.Num)?.value?.isZero == true &&
+            (X.s(Simplifier.sub(rel.lhs, shownPoly)) as? Expr.Num)?.value?.isZero == true
+        if (!already && std.text() != rel.text()) {
             w.add("$kind.standard_form", rel, std)
             cur = std
         }
         val tRel = Relation(ap.poly.toExpr(t), RelOp.EQ, Expr.ZERO)
         w.add("$kind.substitute", cur, tRel, Transform.Substitute(t, ap.atom), "t" to t, "atom" to Fmt.t(ap.atom))
-        val tSet = Polynomial.solve(tRel, t, null, w)
+        val tSet = Polynomial.solve(tRel, t, null, w, conclude = false)
         val ts = (tSet as? RealSet.Finite)?.values ?: emptyList()
         if (ts.isEmpty()) {
-            w.conclude("$kind.no_t", cur, RealSet.Empty, v, "t" to t)
+            w.finish("$kind.no_t", RealSet.Empty, v, listOf(cur), "t" to t)
             return RealSet.Empty
         }
         val items = ts.map { Relation(ap.atom, RelOp.EQ, it) }
+        val accepted = if (kind == "exp") ts.filter { X.sign(it) > 0 } else ts
+        val rule = when {
+            kind != "exp" -> "$kind.back"
+            accepted.size == ts.size -> "$kind.back"
+            else -> "$kind.back_reject"
+        }
+        val args = arrayOf("t" to t, "atom" to Fmt.t(ap.atom), *Fmt.listArgs("ts", accepted.map { Fmt.t(it) }))
         if (items.size == 2) {
-            w.add("$kind.back", cur, Statement.AnyOf(items), Transform.ZeroProduct, "t" to t, "atom" to Fmt.t(ap.atom))
+            w.add(rule, cur, Statement.AnyOf(items), Transform.ZeroProduct, *args)
         } else {
-            w.add("$kind.back", cur, items[0], Transform.Recompute(SolveChecks.SAME_ROOTS), "t" to t, "atom" to Fmt.t(ap.atom))
+            w.add(rule, cur, items[0], Transform.Recompute(SolveChecks.SAME_ROOTS), *args)
         }
         return Sets.union(items.map { back(it.rhs, it) })
     }
@@ -197,14 +225,21 @@ internal object ExpLog {
         args.forEach { polyArg(it, v) }
         val conds = args.map { X.s(it) }.distinct().map { Relation(it, RelOp.GT, Expr.ZERO) }
         val condStatement: Statement = if (conds.size == 1) conds[0] else Statement.AllOf(conds)
-        w.add("log.domain", rel, condStatement, Transform.Recompute(SolveChecks.DOMAIN), "conds" to conds.joinToString(" ، ") { it.text() })
+        w.add(
+            "log.domain",
+            rel,
+            condStatement,
+            Transform.Recompute(SolveChecks.DOMAIN),
+            *Fmt.listArgs("conds", conds.map { it.text() })
+        )
         val domain = conds.fold(RealSet.All as RealSet) { acc, c -> Sets.intersect(acc, positiveSet(c.lhs, v)) }
-        w.conclude("log.domain_set", Statement.AllOf(conds), domain, v)
+        w.within(SetRole.DOMAIN) { w.conclude("log.domain_set", condStatement, domain, v) }
         val l = X.s(rel.lhs)
         val r = X.s(rel.rhs)
+        val eq = rel.op == RelOp.EQ
         if (l is Expr.Fn && l.fn == Func.LN && r is Expr.Fn && r.fn == Func.LN) {
             val next = Relation(l.arg, rel.op, r.arg)
-            w.add("log.equal", rel, next, Transform.ApplyBoth("exp"))
+            w.add(if (eq) "log.equal" else "log.compare", rel, next, Transform.ApplyBoth("exp"))
             return finish(rel, next, PolyRelation.solve(next, v, w), conds, domain, v, w) to domain
         }
         val atoms = lnAtoms(l, v) + lnAtoms(r, v)
@@ -212,34 +247,50 @@ internal object ExpLog {
             val atom = atoms.first() as Expr.Fn
             val end = Linear.isolateAtom(rel, atom, v, w, "log")
             if (end is Linear.End.Isolated) {
-                val k = X.s(end.relation.rhs)
+                val iso = end.relation
+                val k = X.s(iso.rhs)
                 val ek = X.s(Simplifier.pow(Expr.E, k))
-                val next = Relation(atom.arg, end.relation.op, ek)
-                w.add("log.take_exp", end.relation, next, Transform.ApplyBoth("exp"), "k" to Fmt.t(k))
+                val next = Relation(atom.arg, iso.op, ek)
+                if (iso.op == RelOp.EQ) {
+                    w.add("log.take_exp", iso, next, Transform.ApplyBoth("exp"), "k" to Fmt.t(k), "ek" to ePow(k))
+                } else {
+                    // k = ln(e^k), then ln is strictly increasing on ]0, +∞[.
+                    val lnForm = Relation(iso.lhs, iso.op, Expr.Fn(Func.LN, listOf(ek)))
+                    w.add("log.write_ln", iso, lnForm, Transform.Rewrite, "k" to Fmt.t(k), "ln" to Fmt.t(lnForm.rhs))
+                    w.add("log.compare_ln", lnForm, next, Transform.ApplyBoth("exp"))
+                }
                 return finish(rel, next, PolyRelation.solve(next, v, w), conds, domain, v, w) to domain
             }
         }
-        if (rel.op == RelOp.EQ) {
+        if (eq) {
             val ap = Atoms.ln(X.s(rel.difference), v)
             if (ap != null && ap.poly.degree == 2) {
                 val u = (ap.atom as Expr.Fn).arg
-                val set = substitution(rel, ap, v, w, "log") { ti, eq ->
+                val set = substitution(rel, ap, v, w, "log") { ti, item ->
                     val next = Relation(u, RelOp.EQ, X.s(Simplifier.pow(Expr.E, ti)))
-                    w.add("log.take_exp", eq, next, Transform.ApplyBoth("exp"), "k" to Fmt.t(ti))
+                    w.add("log.take_exp", item, next, Transform.ApplyBoth("exp"), "k" to Fmt.t(ti), "ek" to ePow(ti))
                     if (u == Expr.Var(v)) RealSet.Finite(listOf(next.rhs)) else PolyRelation.solve(next, v, w)
                 }
-                val final = Sets.intersect(set, domain)
-                w.conclude("log.solution", rel, final, v)
-                return final to domain
+                return finish(rel, null, set, conds, domain, v, w) to domain
             }
         }
         unsupported("form")
     }
 
-    /** Keeps the candidates that lie in the domain, then concludes on the problem. */
+    /** The domain as the student writes it: `x > 1/2`, `1 < x < 3`; null when it is not one interval. */
+    private fun domainRelations(domain: RealSet, v: String): List<Relation>? {
+        val iv = (domain as? RealSet.Union)?.takeIf { it.intervals.size == 1 && it.points.isEmpty() }?.intervals?.single() ?: return null
+        val x = Expr.Var(v)
+        val out = ArrayList<Relation>()
+        (iv.low as? Bound.Finite)?.let { out += Relation(x, if (it.closed) RelOp.GE else RelOp.GT, it.value) }
+        (iv.high as? Bound.Finite)?.let { out += Relation(x, if (it.closed) RelOp.LE else RelOp.LT, it.value) }
+        return out.takeIf { it.isNotEmpty() }
+    }
+
+    /** Keeps the candidates that lie in the domain: the one `S` row of a logarithmic problem. */
     private fun finish(
         rel: Relation,
-        reduced: Relation,
+        reduced: Relation?,
         set: RealSet,
         conds: List<Relation>,
         domain: RealSet,
@@ -247,8 +298,29 @@ internal object ExpLog {
         w: Work
     ): RealSet {
         val final = Sets.intersect(set, domain)
-        w.conclude("log.check_domain", Statement.AllOf(listOf(reduced) + conds), final, v)
-        w.conclude("log.solution", rel, final, v)
+        val values = (set as? RealSet.Finite)?.values
+        val rejected = values?.filter { c -> (final as? RealSet.Finite)?.values?.none { X.same(it, c) } ?: true } ?: emptyList()
+        val kept = (final as? RealSet.Finite)?.values ?: emptyList()
+        val last = (w.steps.lastOrNull()?.after as? Relation)?.takeIf { (it.lhs.variables() + it.rhs.variables()) == setOf(v) }
+        val dRels = domainRelations(domain, v)
+        val candidates = listOfNotNull(
+            if (last != null && dRels != null) Statement.AllOf(listOf(last) + dRels) else null,
+            reduced?.let { Statement.AllOf(listOf(it) + conds) },
+            Statement.AllOf(listOf(rel) + conds),
+            rel
+        )
+        val args = arrayOf(
+            *Fmt.listArgs("kept", kept.map { Fmt.t(it) }),
+            *Fmt.listArgs("rejected", rejected.map { Fmt.t(it) }),
+            "domain" to domain.text()
+        )
+        when {
+            set == RealSet.Empty -> w.finish("log.solution", final, v, candidates, *args)
+            values == null -> w.finish("log.check_domain", final, v, candidates, *args, lastFirst = false)
+            rejected.isNotEmpty() -> w.finish("log.check_domain_reject", final, v, candidates, *args, lastFirst = false)
+            kept.isEmpty() -> w.finish("log.solution", final, v, candidates, *args)
+            else -> w.finish(if (kept.size == 1) "log.check_domain_one" else "log.check_domain_all", final, v, candidates, *args)
+        }
         return final
     }
 

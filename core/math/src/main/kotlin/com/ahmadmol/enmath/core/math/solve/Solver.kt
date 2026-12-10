@@ -65,7 +65,12 @@ object Solver {
             val w = Work()
             val (answer, fam) = run(statement, variable, method, family, w)
             val methodId = fam.id + (method?.let { "." + it.id } ?: "")
-            SolveChecks.guard(Outcome.Solved(answer, w.steps, methodId))
+            // The answer on the original problem is verified too (hidden: the last row already shows S).
+            w.check(flatten(statement), answer.answer)
+            when (val g = SolveChecks.guard(Outcome.Solved(answer, w.steps + w.hidden, methodId))) {
+                is Outcome.Solved -> Outcome.Solved(answer, w.steps, methodId)
+                is Outcome.Unsupported -> g
+            }
         } catch (e: SolveException) {
             Outcome.Unsupported(Message(e.key, e.args), e.log)
         } catch (e: ArithmeticException) {
@@ -131,12 +136,14 @@ object Solver {
         }
     }
 
+    private fun flatten(st0: Statement): Statement = when (st0) {
+        is Relation -> X.flat(st0)
+        is Statement.AllOf -> Statement.AllOf(st0.relations.map(X::flat))
+        else -> st0
+    }
+
     private fun run(st0: Statement, variable: String?, method: Method?, expected: Family?, w: Work): Pair<Solution, Family> {
-        val st = when (st0) {
-            is Relation -> X.flat(st0)
-            is Statement.AllOf -> Statement.AllOf(st0.relations.map(X::flat))
-            else -> st0
-        }
+        val st = flatten(st0)
         val fam = classify(st, variable)
         if (expected != null && expected != fam) unsupported("family", "family" to fam.id)
         if (fam == Family.SYSTEM) {

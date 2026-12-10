@@ -14,6 +14,7 @@ import com.ahmadmol.enmath.core.math.poly.UPoly
 import com.ahmadmol.enmath.core.math.sets.Bound
 import com.ahmadmol.enmath.core.math.sets.Interval
 import com.ahmadmol.enmath.core.math.sets.RealSet
+import com.ahmadmol.enmath.core.math.steps.SetRole
 import com.ahmadmol.enmath.core.math.steps.Statement
 import com.ahmadmol.enmath.core.math.steps.Statement.Relation
 import com.ahmadmol.enmath.core.math.steps.Step
@@ -29,20 +30,109 @@ internal class SolveException(val key: String, val args: Map<String, String> = e
 internal fun unsupported(key: String, vararg args: Pair<String, String>): Nothing =
     throw SolveException("solve.unsupported.$key", args.toMap())
 
-/** Steps of one solution. Rule ids are `area.rule`; their explanation key is `solve.area.rule`. */
+/**
+ * Steps of one solution. Rule ids are `area.rule`; their explanation key is `solve.area.rule`.
+ *
+ * Only the last row of a solution is written `S = …` ([finish]); a step inside a solution that concludes on a set
+ * (a branch of a split, the roots of an auxiliary unknown) uses the current [role]. [hidden] steps are verified with
+ * the others but not shown: the conclusion on the original problem, which checks the whole chain at once.
+ */
 internal class Work {
     val steps = ArrayList<Step>()
+    val hidden = ArrayList<Step>()
+
+    /** Role of the sets concluded by [conclude] (a sub-problem concludes on a branch, not on `S`). */
+    var role: SetRole = SetRole.SOLUTIONS
 
     fun add(rule: String, before: Statement, after: Statement, t: Transform = Transform.Rewrite, vararg args: Pair<String, String>) {
         steps += Step(rule, before, after, Message("solve.$rule", args.toMap()), t)
     }
 
-    /** Final answer: skipped when the last step already concluded the same thing. */
+    /** A conclusion inside the solution, with the current [role]. */
     fun conclude(rule: String, before: Statement, set: RealSet, variable: String, vararg args: Pair<String, String>) {
-        val after = Statement.Solutions(variable, set)
+        val after = Statement.Solutions(variable, set, role)
         val last = steps.lastOrNull()
         if (last != null && last.transform == Transform.Conclude && last.before == before && last.after == after) return
         add(rule, before, after, Transform.Conclude, *args)
+    }
+
+    /** Runs [block] with conclusions in [r] (branches, auxiliary unknowns). */
+    fun <T> within(r: SetRole, block: () -> T): T {
+        val saved = role
+        role = r
+        try {
+            return block()
+        } finally {
+            role = saved
+        }
+    }
+
+    /** True when the last row already gives the answer [set] as `S = …`. */
+    fun finished(set: RealSet): Boolean {
+        val a = steps.lastOrNull()?.after as? Statement.Solutions ?: return false
+        return a.role == SetRole.SOLUTIONS && a.set == set && steps.last().transform == Transform.Conclude
+    }
+
+    /**
+     * The one `S = …` row at the end. Its before is the first statement of [candidates], after the last row's own
+     * result, from which the answer follows (verified here, so the row reads as the next line of the working); a
+     * sub-problem (role other than [SetRole.SOLUTIONS]) concludes on its role instead. Nothing is added when the last
+     * row already concluded on [set].
+     */
+    fun finish(
+        rule: String,
+        set: RealSet,
+        variable: String,
+        candidates: List<Statement>,
+        vararg args: Pair<String, String>,
+        lastFirst: Boolean = true
+    ) {
+        if (role != SetRole.SOLUTIONS) {
+            val before =
+                (listOfNotNull(steps.lastOrNull()?.after) + candidates).firstOrNull { it !is Statement.Solutions && it !is Statement.Table }
+                    ?: candidates.last()
+            conclude(rule, before, set, variable, *args)
+            return
+        }
+        if (finished(set)) return
+        val after = Statement.Solutions(variable, set)
+        val last = listOfNotNull(steps.lastOrNull()?.after).filter { (variablesOf(it) - variable).isEmpty() }
+        val options = if (lastFirst) last + finiteForm(set, variable) + candidates else candidates + last + finiteForm(set, variable)
+        val before =
+            options.firstOrNull { b -> b !is Statement.Solutions && b !is Statement.Table && b !is Statement.Points && verifies(b, after) }
+                ?: candidates.last()
+        add(rule, before, after, Transform.Conclude, *args)
+    }
+
+    private fun variablesOf(s: Statement): Set<String> = when (s) {
+        is Relation -> s.lhs.variables() + s.rhs.variables()
+        is Statement.AnyOf -> s.relations.flatMap { it.lhs.variables() + it.rhs.variables() }.toSet()
+        is Statement.AllOf -> s.relations.flatMap { it.lhs.variables() + it.rhs.variables() }.toSet()
+        is Statement.Expression -> s.expr.variables()
+        else -> emptySet()
+    }
+
+    private fun verifies(before: Statement, after: Statement): Boolean {
+        val step = Step("solve.finish", before, after, Message("solve.finish"), Transform.Conclude)
+        return try {
+            com.ahmadmol.enmath.core.math.verify.StepVerifier.verify(step) == null && SolveChecks.concludeExtra(step) == null
+        } catch (_: ArithmeticException) {
+            false
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+    }
+
+    private fun finiteForm(set: RealSet, v: String): List<Statement> {
+        val values = (set as? RealSet.Finite)?.values ?: return emptyList()
+        if (values.isEmpty()) return emptyList()
+        val rels = values.map { Relation(Expr.Var(v), RelOp.EQ, it) }
+        return listOf(if (rels.size == 1) rels[0] else Statement.AnyOf(rels))
+    }
+
+    /** A verified but hidden conclusion (the original problem and its answer). */
+    fun check(before: Statement, after: Statement) {
+        hidden += Step("solve.check", before, after, Message("solve.check"), Transform.Conclude)
     }
 }
 
@@ -61,6 +151,18 @@ internal object Fmt {
     }
 
     fun list(values: List<Expr>): String = values.joinToString(" ، ") { t(it) }
+
+    /**
+     * A list argument in both languages: `name` for Arabic (`0 و 2`, `a ، b و c`) and `name_en` for English
+     * (`0 and 2`); the English template uses `{name_en}`, so no Arabic joiner reaches the English text.
+     */
+    fun listArgs(name: String, items: List<String>): Array<Pair<String, String>> = arrayOf(
+        name to join(items, " ، ", " و "),
+        "${name}_en" to join(items, ", ", " and ")
+    )
+
+    private fun join(items: List<String>, sep: String, last: String): String =
+        if (items.size <= 1) items.joinToString("") else items.dropLast(1).joinToString(sep) + last + items.last()
     fun rel(r: Relation): String = r.text()
 }
 
