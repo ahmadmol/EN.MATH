@@ -6,7 +6,7 @@ x^3	2	1	x⁴/4 − 3	(x**4)/4 - 3
 1/x	e	0	ln(|x|) − 1	log(Abs(x)) - 1
 e^x	0	3	e^x + 2	E**x + 2
 e^(2*x)	0	1	e^(2x)/2 + 1/2	(E**(2*x))/2 + (1/2)
-sin(x)	0	0	−cos(x) + 1	-cos(x) + 1
+sin(x)	0	0	1 − cos(x)	1 - cos(x)
 cos(x)	pi/2	1	sin(x)	sin(x)
 2*x/(x^2+1)	0	1	ln(x² + 1) + 1	log(x**2 + 1) + 1
 1/(2*x+1)	0	0	ln(|2x + 1|)/2	(log(Abs(2*x + 1)))/2

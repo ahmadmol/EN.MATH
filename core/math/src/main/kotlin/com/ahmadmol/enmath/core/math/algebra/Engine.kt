@@ -28,6 +28,7 @@ internal enum class Rule(val id: String, val key: String, val group: String) {
     ROOT_QUOTIENT("algebra.root.quotient", "algebra.radical.quotient", "root_quotient"),
     ABS("algebra.abs", "algebra.arith.abs", "compute"),
     POWER_ZERO("algebra.power.zero", "algebra.power.zero", "compute"),
+    POWER_SAME_BASE("algebra.power.same_base", "algebra.power.product", "power_same_base"),
     POWER_NEGATIVE("algebra.power.negative", "algebra.power.negative", "power_negative"),
     POWER("algebra.power.compute", "algebra.arith.power", "compute"),
     ROOT_POWER("algebra.root.power", "algebra.radical.square", "compute"),
@@ -127,7 +128,8 @@ internal class Engine(
     private fun pre(e: Expr, parent: Expr?): Hit? {
         Lit.parts(e)?.let { (_, d) -> if (d.signum() == 0) throw UndefinedException("division by zero") }
         if (Lit.isLiteral(e)) return if (Lit.isReduced(e)) null else reduce(e)
-        if (e is Add && e.terms.size >= 2 && e.terms.all(Lit::isLiteral)) return addLiterals(e)
+        if (e is Add && e.terms.size >= 2 && e.terms.all(Lit::isLiteral)) return addLiterals(e, inBrackets(e, parent))
+        if (e is Mul) sameBase(e)?.let { return it }
         if (e is Mul && e.factors.size >= 2 && e.factors.all { Lit.isLiteral(it) || isIntegerDenominator(it) }) return multiplyLiterals(e)
         if (e is Pow && e.exp == Lit.HALF_EXP && e.base is Mul) {
             val fs = (e.base as Mul).factors
@@ -140,6 +142,45 @@ internal class Engine(
         }
         if (e is Mul && e.factors.size == 2 && e.factors[0] == Expr.ONE && e.factors[1] is Add) return Hit(Rule.PLUS_BRACKET, e.factors[1])
         return null
+    }
+
+    /** A sum written between brackets: a factor of a product (not a numerator) or the base of a power. */
+    private fun inBrackets(e: Expr, parent: Expr?): Boolean {
+        if (parent is Mul) return parent.factors.none(::isDenominator)
+        if (parent !is Pow || parent.base !== e) return false
+        return (parent.exp as? Num)?.value?.let { it.signum > 0 } == true
+    }
+
+    /**
+     * `2³ × 2⁻⁵ → 2⁻²`, `3⁶ ÷ 3⁴ → 3²`: powers of the same number are merged with the laws aᵐ × aⁿ = aᵐ⁺ⁿ and
+     * aᵐ/aⁿ = aᵐ⁻ⁿ before they are computed.
+     */
+    private fun sameBase(e: Mul): Hit? {
+        fun split(f: Expr): Pair<BigInteger, Rational>? {
+            val b = (f as? Pow)?.base
+            val k = (f as? Pow)?.exp as? Num
+            if (b is Num && b.value.isInteger && !b.value.isZero && k != null && k.value.isInteger) return b.value.num to k.value
+            if (f is Pow && f.exp == Expr.MINUS_ONE && b is Pow) return split(b)?.let { (base, n) -> base to -n }
+            return null
+        }
+        val parts = e.factors.map(::split)
+        val byBase = parts.indices.filter { parts[it] != null }.groupBy { parts[it]!!.first }
+        val idx = byBase.values.firstOrNull { it.size >= 2 } ?: return null
+        val total = idx.fold(Rational.ZERO) { acc, i -> acc + parts[i]!!.second }
+        val merged = Pow(Lit.int(parts[idx[0]]!!.first), Num(total))
+        val out = e.factors.indices.mapNotNull { i ->
+            when {
+                i == idx[0] -> merged
+                i in idx -> null
+                else -> e.factors[i]
+            }
+        }
+        val quotient = idx.any { isDenominator(e.factors[it]) }
+        return Hit(
+            Rule.POWER_SAME_BASE,
+            out.singleOrNull() ?: Mul(out),
+            Message(if (quotient) "algebra.power.quotient" else "algebra.power.product")
+        )
     }
 
     private fun isIntegerDenominator(f: Expr): Boolean =
@@ -165,14 +206,18 @@ internal class Engine(
         return Hit(Rule.REDUCE, reduced, message)
     }
 
-    private fun addLiterals(e: Add): Hit {
+    private fun addLiterals(e: Add, bracketed: Boolean = false): Hit {
         val parts = e.terms.map { Lit.parts(it)!! }
         val dens = parts.map { it.second.abs() }.distinct()
         val sameDen = dens.size == 1 && parts.all { it.second.signum() > 0 }
         if (sameDen) {
             val sum = parts.fold(BigInteger.ZERO) { a, p -> a + p.first }
             val d = dens[0]
-            val key = if (d == BigInteger.ONE) "algebra.arith.sum" else "algebra.arith.add_numerators"
+            val key = when {
+                d != BigInteger.ONE -> "algebra.arith.add_numerators"
+                bracketed -> "algebra.arith.brackets"
+                else -> "algebra.arith.sum"
+            }
             return Hit(Rule.SUM, Lit.fraction(sum, d), Message(key))
         }
         val unreduced = e.terms.withIndex().filter { !Lit.isReduced(it.value) }

@@ -34,6 +34,17 @@ class FunctionStudyTest {
         assertTrue(ar.any { it.contains("مقارب مائل") })
     }
 
+    /** LXD review M6: f′ as the book writes it, and where its sign comes from. */
+    @Test fun derivativeIsShownInBookFormWithItsSign() {
+        fun lines(f: String) = study(f).explanation().map { it.text(Lang.EN) }
+        val cubic = lines("x^3 - 3*x + 2")
+        assertTrue(cubic.toString(), cubic.contains("The derivative: f′(x) = 3(x + 1)(x − 1)"))
+        assertTrue(cubic.toString(), cubic.contains("The sign of f′(x) is the sign of (x + 1)(x − 1), because 3 > 0 on D."))
+        val rational = lines("(x^2 - 1)/(x - 2)")
+        assertTrue(rational.toString(), rational.contains("The derivative: f′(x) = (x² − 4x + 1)/(x − 2)²"))
+        assertTrue(rational.toString(), rational.any { it.startsWith("The sign of f′(x) is the sign of x² − 4x + 1") })
+    }
+
     @Test fun approximateValuesAreLabelled() {
         val s = study("x^3 - 3x + 1")
         assertTrue(s.approximate)

@@ -1,6 +1,8 @@
 package com.ahmadmol.enmath.core.math.render
 
 import com.ahmadmol.enmath.core.math.MathEngine
+import com.ahmadmol.enmath.core.math.equivalence.Equivalence
+import com.ahmadmol.enmath.core.math.expr.ExprPrinter
 import com.ahmadmol.enmath.core.math.render.MathNode.Abs
 import com.ahmadmol.enmath.core.math.render.MathNode.Fenced
 import com.ahmadmol.enmath.core.math.render.MathNode.Fraction
@@ -51,7 +53,10 @@ class RenderTest {
     }
 
     @Test fun negativeExponentAndPowerOfASum() {
-        assertEquals(Superscript(x, Row(listOf(Operator("−", OperatorRole.PREFIX), Number("1")))), expr("x^(-1)"))
+        // a negative power of a letter is drawn as a fraction; a number keeps its exponent (the rule a⁻ⁿ = 1/aⁿ is a step)
+        assertEquals(Fraction(Number("1"), x), expr("x^(-1)"))
+        assertEquals(Fraction(Number("1"), Superscript(x, Number("2"))), expr("x^(-2)"))
+        assertEquals(Superscript(Number("2"), Row(listOf(Operator("−", OperatorRole.PREFIX), Number("5")))), expr("2^(-5)"))
         assertEquals(Superscript(Fenced("(", ")", Row(listOf(x, Operator("+"), Number("1")))), Number("2")), expr("(x + 1)²"))
     }
 
@@ -92,6 +97,53 @@ class RenderTest {
         )
         assertEquals("2 × 3 + 4", LinearText.of(raw))
         assertEquals("2 \\times 3 + 4", Latex.of(raw))
+    }
+
+    /** LXD review M3/M4: raw step trees read as a student reads them; the value and the tree are unchanged. */
+    @Test fun stepTreesReadAsInTheBook() {
+        val x = com.ahmadmol.enmath.core.math.expr.Expr.Var("x")
+        val e = com.ahmadmol.enmath.core.math.expr.Expr.E
+        fun n(k: Long) = com.ahmadmol.enmath.core.math.expr.Expr.num(k.toInt())
+        fun add(vararg t: com.ahmadmol.enmath.core.math.expr.Expr) = com.ahmadmol.enmath.core.math.expr.Expr.Add(t.toList())
+        fun mul(vararg t: com.ahmadmol.enmath.core.math.expr.Expr) = com.ahmadmol.enmath.core.math.expr.Expr.Mul(t.toList())
+        fun pow(b: com.ahmadmol.enmath.core.math.expr.Expr, k: Long) = com.ahmadmol.enmath.core.math.expr.Expr.Pow(b, n(k))
+        fun fn(f: com.ahmadmol.enmath.core.math.ast.Func, a: com.ahmadmol.enmath.core.math.expr.Expr) =
+            com.ahmadmol.enmath.core.math.expr.Expr.Fn(f, listOf(a))
+        val ln = com.ahmadmol.enmath.core.math.ast.Func.LN
+        val sin = com.ahmadmol.enmath.core.math.ast.Func.SIN
+        val half = com.ahmadmol.enmath.core.math.expr.Expr.num(-1, 2)
+        val cases = listOf(
+            // canonical (CAS) order → textbook order; a step's own order is kept
+            add(n(2), pow(x, 3), mul(n(-3), pow(x, 2))) to "x³ − 3x² + 2",
+            mul(add(n(1), x), pow(add(n(-1), x), -1)) to "(x + 1)/(x − 1)",
+            add(n(-1), e) to "e − 1",
+            add(n(3), mul(n(-1), x)) to "3 − x",
+            add(pow(x, 2), mul(n(-2), x), mul(n(3), x), n(-6)) to "x² − 2x + 3x − 6",
+            // products that would run together
+            add(mul(x, x), mul(n(-1), x, n(2))) to "x × x − x × 2",
+            mul(x, fn(ln, x)) to "x ln(x)",
+            mul(n(3), fn(sin, mul(n(3), x)), x) to "3 sin(3x) × x",
+            mul(n(0), x, add(x, n(-2))) to "0 × x(x − 2)",
+            mul(n(2), x, n(4)) to "2 × x × 4",
+            mul(add(n(3), mul(n(-1), x)), add(n(3), x)) to "(3 − x)(3 + x)",
+            // powers
+            pow(fn(ln, x), 2) to "(ln x)²",
+            pow(x, -1) to "1/x",
+            mul(n(-2), pow(add(n(-1), x), -2)) to "−2/(x − 1)²",
+            com.ahmadmol.enmath.core.math.expr.Expr.Pow(add(n(1), mul(n(2), x)), half) to "1/√(2x + 1)",
+            mul(x, com.ahmadmol.enmath.core.math.expr.Expr.Pow(e, x)) to "xe^x"
+        )
+        for ((tree, text) in cases) {
+            assertEquals(text, LinearText.of(tree))
+            assertTrue(text, Equivalence.check(tree, MathEngine.expression(text)).isEquivalent)
+        }
+        // the one-line printer of messages and relations follows the same reading
+        assertEquals("0·x(x − 2)", ExprPrinter.unicode(mul(n(0), x, add(x, n(-2)))))
+        assertEquals("x·x", ExprPrinter.unicode(mul(x, x)))
+        assertEquals("(ln x)² − ln(x)", ExprPrinter.unicode(add(pow(fn(ln, x), 2), mul(n(-1), fn(ln, x)))))
+        assertEquals("x ln(x)", ExprPrinter.unicode(mul(x, fn(ln, x))))
+        assertEquals("5 − y", ExprPrinter.unicode(add(mul(n(-1), com.ahmadmol.enmath.core.math.expr.Expr.Var("y")), n(5))))
+        assertEquals("log(x)**2", ExprPrinter.sympy(pow(fn(ln, x), 2)))
     }
 
     @Test fun bidiIsolatesMathInArabicProseLikeTheApp() {

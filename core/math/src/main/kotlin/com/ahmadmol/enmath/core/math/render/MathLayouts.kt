@@ -25,6 +25,9 @@ import com.ahmadmol.enmath.core.math.ast.SystemNode
 import com.ahmadmol.enmath.core.math.ast.TupleNode
 import com.ahmadmol.enmath.core.math.ast.VarNode
 import com.ahmadmol.enmath.core.math.expr.Expr
+import com.ahmadmol.enmath.core.math.expr.ExprOrder
+import com.ahmadmol.enmath.core.math.expr.ExprPrinter
+import com.ahmadmol.enmath.core.math.expr.Simplifier
 import com.ahmadmol.enmath.core.math.number.Rational
 import com.ahmadmol.enmath.core.math.render.MathNode.Fenced
 import com.ahmadmol.enmath.core.math.render.MathNode.Fraction
@@ -37,9 +40,15 @@ import com.ahmadmol.enmath.core.math.render.MathNode.Superscript
  * Builds [MathNode] layout trees.
  * - [fromNode]: what the student typed, faithfully (literal numbers such as `0.50`, the brackets they used,
  *   `sin x` without brackets, `÷` drawn as a fraction bar).
- * - [fromExpr]: an expression as it stands, without reordering or folding: a step `2 × 3 + 4` stays `2 × 3 + 4`.
- *   A product with factors `b^(−1)` is drawn as a fraction; a leading rational coefficient goes to the
- *   denominator (`x/2`), as in [com.ahmadmol.enmath.core.math.expr.ExprPrinter].
+ * - [fromExpr]: an expression as it stands, without folding: a step `2 × 3 + 4` stays `2 × 3 + 4`, and
+ *   `x × x` stays a product (never `x²`). A sum in the engine's canonical order (`2 + x³ − 3x²`, `−1 + x`, from a
+ *   CAS result) is shown in the textbook order (`x³ − 3x² + 2`, `x − 1`); a sum written in another order (by a
+ *   step or by the student) keeps it. Negative powers of a non-numeric base are drawn as fractions (`1/x`,
+ *   `−2/(x − 1)²`, `1/√(2x + 1)`); a numeric base keeps its exponent (`2⁻⁵`, the rule a⁻ⁿ = 1/aⁿ is a step).
+ *   A leading rational coefficient goes to the denominator (`x/2`), as in
+ *   [com.ahmadmol.enmath.core.math.expr.ExprPrinter]. Factors that would run together get a visible `×`
+ *   (`x × x`, `0 × x`, `sin(3x) × x`), and a product of numbers and terms such as `2ab` keeps every factor
+ *   (`2 × x × 4`).
  */
 object MathLayouts {
     fun fromExpr(e: Expr): MathNode = ExprLayout.expr(e)
@@ -87,11 +96,37 @@ private object ExprLayout {
         return if (neg) row(Operator(MINUS, OperatorRole.PREFIX), term(body)) else term(body)
     }
 
-    private fun flatTerms(e: Expr.Add): List<Expr> = e.terms.flatMap { if (it is Expr.Add) flatTerms(it) else listOf(it) }
+    /** Terms in the order they are shown; nested sums are ordered on their own, then flattened. */
+    private fun flatTerms(e: Expr.Add): List<Expr> = textbookOrder(e.terms).flatMap { if (it is Expr.Add) flatTerms(it) else listOf(it) }
 
-    fun sum(e: Expr.Add): MathNode {
+    /**
+     * The textbook order for a sum in canonical order, without like terms or bracketed sums (a CAS result);
+     * any other sum keeps the order its step gave it.
+     */
+    private fun textbookOrder(terms: List<Expr>): List<Expr> {
+        if (terms.size < 2) return terms
+        if (terms.zipWithNext().any { (a, b) -> ExprOrder.compare(a, b) > 0 }) return terms
+        if (terms.any { it is Expr.Add || it is Expr.Mul && it.factors.any { f -> f is Expr.Add } }) return terms
+        if (terms.map { Simplifier.splitCoefficient(it).second }.distinct().size < terms.size) return terms
+        if (terms.any(::isArithmetic)) return terms
+        return ExprPrinter.displayOrder(terms)
+    }
+
+    /** Arithmetic still to be done (`2²`, `0²`, `3 × 2`): the sum is a step of a computation. */
+    private fun isArithmetic(t: Expr): Boolean = t is Expr.Pow &&
+        t.base is Expr.Num &&
+        (t.exp as? Expr.Num)?.value?.isInteger == true ||
+        t is Expr.Mul &&
+        t.factors.count { it is Expr.Num } >= 2 ||
+        t is Expr.Mul &&
+        t.factors.any(::isArithmetic)
+
+    fun sum(e: Expr.Add): MathNode = terms(flatTerms(e))
+
+    /** Terms shown in the given order. */
+    private fun terms(ts: List<Expr>): MathNode {
         val out = ArrayList<MathNode>()
-        flatTerms(e).forEachIndexed { i, t ->
+        ts.forEachIndexed { i, t ->
             val (neg, body) = splitSign(t)
             if (i == 0) {
                 if (neg) out += Operator(MINUS, OperatorRole.PREFIX)
@@ -156,13 +191,25 @@ private object ExprLayout {
         return out
     }
 
+    /** A factor drawn below the fraction bar: `b⁻¹`, or `b⁻ⁿ` for a base that is not a number. */
+    private fun isBelow(f: Expr): Boolean = isDenominator(f) ||
+        f is Expr.Pow &&
+        f.base !is Expr.Num &&
+        (f.exp as? Expr.Num)?.value?.let { it.signum < 0 } == true
+
+    private fun below(f: Expr.Pow): Expr {
+        val q = (f.exp as Expr.Num).value
+        return if (q == Rational.MINUS_ONE) f.base else Expr.Pow(f.base, Expr.Num(-q))
+    }
+
     fun product(m: Expr.Mul): MathNode {
+        explicitProduct(m)?.let { return it }
         val numer = ArrayList<Expr>()
         val denom = ArrayList<Expr>()
         pairFractions(displayFactors(m)).forEachIndexed { i, f ->
             when {
-                isDenominator(f) -> {
-                    val b = (f as Expr.Pow).base
+                isBelow(f) -> {
+                    val b = below(f as Expr.Pow)
                     if (b is Expr.Mul &&
                         b.factors.none { isDenominator(it) || it is Expr.Num && (it.value.signum < 0 || !it.value.isInteger) }
                     ) {
@@ -180,8 +227,43 @@ private object ExprLayout {
         }
         if (numer.size > 1 && numer[0] == Expr.ONE) numer.removeAt(0)
         if (denom.isEmpty()) return factorRow(numer)
-        return Fraction(if (numer.isEmpty()) MathNode.Number("1") else factorRow(numer), factorRow(denom))
+        return Fraction(if (numer.isEmpty()) MathNode.Number("1") else fractionPart(numer), fractionPart(denom))
     }
+
+    /** Numerator or denominator: a single sum needs no brackets under or over the bar. */
+    private fun fractionPart(fs: List<Expr>): MathNode = if (fs.size == 1 && fs[0] is Expr.Add) sum(fs[0] as Expr.Add) else factorRow(fs)
+
+    /**
+     * `2 × x × 4`, `2 × 2x × 3`, `2 × √5 × 1`: a product where a number comes after another factor (the `2ab` of an
+     * identity, `x × 2` of a distribution) shows every factor, each term kept whole.
+     */
+    private fun explicitProduct(m: Expr.Mul): MathNode? {
+        val fs = m.factors
+        val late = fs.withIndex().any { (i, f) -> i > 0 && f is Expr.Num && fs.subList(0, i).any { it !is Expr.Num } }
+        if (!late || fs.any { hasBelow(it) }) return null
+        // Groups: the leading factor alone, then each number with the letters after it (2 × 2x × 1 from a flattened tree).
+        val groups = ArrayList<MutableList<Expr>>()
+        for (f in fs) {
+            val last = groups.lastOrNull()
+            when {
+                f is Expr.Mul && !splitSign(f).first -> groups += displayFactors(f).toMutableList()
+                last == null || f is Expr.Num || groups.size == 1 || last[0] !is Expr.Num -> groups += arrayListOf(f)
+                else -> last += f
+            }
+        }
+        val nodes = ArrayList<MathNode>()
+        groups.forEachIndexed { i, g ->
+            if (i > 0) nodes += Operator("×")
+            nodes += if (g.size == 1) factor(g[0]) else factorRow(g)
+        }
+        return row(nodes)
+    }
+
+    private fun hasBelow(f: Expr): Boolean = isBelow(f) ||
+        f is Expr.Mul &&
+        f.factors.any(::hasBelow) ||
+        f is Expr.Num &&
+        !f.value.isInteger
 
     private fun startsWithDigit(f: Expr): Boolean = when (f) {
         is Expr.Num -> true
@@ -197,14 +279,61 @@ private object ExprLayout {
 
     fun factorRow(factors: List<Expr>): MathNode {
         val nodes = ArrayList<MathNode>()
+        val conjugates = conjugateOrders(factors)
         var prev: Expr? = null
-        for (f in factors) {
+        factors.forEachIndexed { i, f ->
             val roots = prev is Expr.Pow && isRoot(prev) && f is Expr.Pow && isRoot(f)
-            if (prev != null && (roots || startsWithDigit(f) || isFractionLike(prev) || isFractionLike(f))) nodes += Operator("×")
-            nodes += factor(f)
+            if (prev != null && (roots || startsWithDigit(f) || isFractionLike(prev!!) || isFractionLike(f) || runsTogether(prev!!, f))) {
+                nodes += Operator("×")
+            }
+            nodes += conjugates[i]?.let { Fenced("(", ")", terms(it)) } ?: factor(f)
             prev = f
         }
         return row(nodes)
+    }
+
+    /**
+     * Brackets `(a − b)` and `(a + b)` in one product are shown with their common term first, as in the identity:
+     * `(3 − x)(3 + x)`, `(x − 2)(x + 2)`. Index of the bracket → its terms in that order.
+     */
+    private fun conjugateOrders(factors: List<Expr>): Map<Int, List<Expr>> {
+        val out = HashMap<Int, List<Expr>>()
+        for (i in factors.indices) {
+            for (j in i + 1 until factors.size) {
+                val a = factors[i] as? Expr.Add ?: continue
+                val b = factors[j] as? Expr.Add ?: continue
+                if (a.terms.size != 2 || b.terms.size != 2) continue
+                val common = a.terms.firstOrNull { it in b.terms } ?: continue
+                if (splitSign(common).first) continue
+                val ra = a.terms.firstOrNull { it != common } ?: continue
+                val rb = b.terms.firstOrNull { it != common } ?: continue
+                val (na, ba) = splitSign(ra)
+                val (nb, bb) = splitSign(rb)
+                if (na == nb || ba != bb) continue
+                out[i] = listOf(common, ra)
+                out[j] = listOf(common, rb)
+            }
+        }
+        return out
+    }
+
+    /**
+     * Factors that juxtaposition would misread: `0x` (read as a number), `xx` (read as one name; `x²` only when the
+     * tree is a power), `sin(3x)x`, `e^x x`.
+     */
+    private fun runsTogether(prev: Expr, f: Expr): Boolean {
+        val edge = ExprPrinter.endVariable(prev)
+        return prev is Expr.Num &&
+            prev.value.isZero ||
+            edge != null &&
+            edge == ExprPrinter.startVariable(f) ||
+            ExprPrinter.isCall(prev) &&
+            !ExprPrinter.isCall(f) &&
+            !ExprPrinter.isPowerOfE(f) ||
+            prev is Expr.Pow &&
+            prev.exp !is Expr.Num ||
+            prev is Expr.Fn &&
+            prev.fn == Func.EXP
     }
 
     fun factor(f: Expr): MathNode = when {
@@ -229,6 +358,11 @@ private object ExprLayout {
         val ex = p.exp
         if (ex is Expr.Num) {
             val q = ex.value
+            if (q.signum < 0 && p.base !is Expr.Num) return Fraction(MathNode.Number("1"), fractionPart(listOf(below(p))))
+            if (q.isInteger && q.signum > 0 && ExprPrinter.isCall(p.base)) {
+                // (ln x)², not ln(x)², which reads as ln(x²)
+                return Superscript(Fenced("(", ")", callWithoutBrackets(p.base as Expr.Fn)), MathNode.Number(q.num.toString()))
+            }
             if (isRoot(p) && q.den <= java.math.BigInteger.valueOf(10)) {
                 return MathNode.Root(expr(p.base), if (q.den.toInt() == 2) null else MathNode.Number(q.den.toString()))
             }
@@ -238,6 +372,13 @@ private object ExprLayout {
         }
         if (p.base == Expr.E) return Superscript(Identifier("e"), expr(ex))
         return Superscript(base(p.base), expr(ex))
+    }
+
+    /** `ln x`, `sin x` for a one-letter or whole-number argument, as the books write it; otherwise `ln(x + 1)`. */
+    private fun callWithoutBrackets(f: Expr.Fn): MathNode {
+        val a = f.args.singleOrNull()
+        val plain = a is Expr.Var || a is Expr.Const || a is Expr.Num && a.value.isInteger && a.value.signum >= 0
+        return if (plain && f.fn != Func.NCR && f.fn != Func.NPR) row(FunctionName(f.fn.id), term(a!!)) else function(f)
     }
 
     private fun call(name: String, vararg args: Expr): MathNode {
