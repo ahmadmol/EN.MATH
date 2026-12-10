@@ -27,7 +27,7 @@ expand	(2a + 5b)²		4a² + 20ab + 25b²		algebra.identity.square_sum,algebra.com
 expand	(x − 1/2)²		x² − x + 1/4		algebra.identity.square_difference,algebra.compute
 expand	(x + 7)(x − 7)		x² − 49		algebra.identity.difference_of_squares,algebra.power.compute
 expand	(2x − 3)(2x + 3)		4x² − 9		algebra.identity.difference_of_squares,algebra.compute
-expand	(5 − x)(5 + x)		−x² + 25		algebra.identity.difference_of_squares,algebra.power.compute,algebra.order
+expand	(5 − x)(5 + x)		25 − x²		algebra.identity.difference_of_squares,algebra.power.compute
 expand	(a − 2b)(a + 2b)		a² − 4b²		algebra.identity.difference_of_squares,algebra.power.of_product
 expand	(x + 1)(x² − x + 1)		x³ + 1		algebra.distribute.double,algebra.monomial,algebra.collect
 expand	(x − 2)(x² + 2x + 4)		x³ − 8		algebra.distribute.double,algebra.compute,algebra.collect
@@ -58,7 +58,7 @@ expand	−(2x + 1)²		−4x² − 4x − 1		algebra.identity.square_sum,algebra.
 expand	(x + y + 1)²		x² + 2xy + y² + 2x + 2y + 1		algebra.power.as_product,algebra.distribute.double,algebra.monomial,algebra.collect
 expand	(2x − y)(x + 3y)		2x² + 5xy − 3y²		algebra.distribute.double,algebra.monomial,algebra.collect
 expand	(x² − 2)²		x⁴ − 4x² + 4		algebra.identity.square_difference,algebra.compute
-expand	(1 − x)(1 + x)(1 + x²)		−x⁴ + 1		algebra.identity.difference_of_squares,algebra.power.compute,algebra.identity.difference_of_squares,algebra.compute,algebra.order
+expand	(1 − x)(1 + x)(1 + x²)		1 − x⁴		algebra.identity.difference_of_squares,algebra.power.compute,algebra.identity.difference_of_squares,algebra.compute
 expand	(x − (−3))(x − (2))		x² + x − 6		algebra.bracket.minus,algebra.distribute.double,algebra.compute,algebra.collect
 expand	(x − (0))(x − (1))		x² − x		algebra.bracket.minus,algebra.distribute.double,algebra.monomial,algebra.collect
 expand	(x − (0))(x − (0))		x²		algebra.bracket.minus,algebra.expand.as_square,algebra.identity.square_sum,algebra.compute,algebra.collect

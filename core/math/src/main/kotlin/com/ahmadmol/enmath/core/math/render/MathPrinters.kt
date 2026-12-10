@@ -42,7 +42,9 @@ object LinearText {
                     OperatorRole.PREFIX, OperatorRole.POSTFIX -> sb.append(c.symbol)
                 }
             } else {
+                // sin x; and 3 sin(3x), x ln(x) rather than 3sin(3x), xln(x)
                 if (prev != null && isFunctionHead(prev) && c !is Fenced) sb.append(' ')
+                if (prev != null && prev !is Operator && isFunctionHead(c)) sb.append(' ')
                 sb.append(of(c))
             }
             prev = c

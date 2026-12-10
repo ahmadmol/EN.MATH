@@ -58,17 +58,51 @@ object ExprPrinter {
     /**
      * Terms by decreasing degree, the number last (`x² − 3x + 2`). In a sum of constants a positive number, or a
      * number next to radicals, comes first, as textbooks write roots: `3 − √5`, `−1 − √5`, `1 + ln(2)`, `e² − 3`.
+     * A positive number and the opposite of one term are written number first (`3 − x`, `25 − x²`, `5 − y`, not
+     * `−x + 3`), whatever their order in the tree.
      */
     fun displayOrder(terms: List<Expr>): List<Expr> {
         val number = terms.firstOrNull { it is Num } as Num?
         val numberFirst = number != null &&
             terms.all { it.isConstant() } &&
             (number.value.signum > 0 || terms.all { it is Num || isRadical(it) })
-        return terms.withIndex().sortedWith(
+        val sorted = terms.withIndex().sortedWith(
             compareByDescending<IndexedValue<Expr>> { displayDegree(it.value) }
                 .thenBy { if ((it.value is Num) != numberFirst) 1 else 0 }
                 .thenBy { it.index }
         ).map { it.value }
+        if (terms.size == 2) {
+            val n = terms.indexOfFirst { it is Num && it.value.signum > 0 }
+            val other = terms.getOrNull(1 - n)
+            if (n >= 0 && other is Mul && other.factors.size == 2 && other.factors[0] == Expr.MINUS_ONE && !other.isConstant()) {
+                return listOf(terms[n], other)
+            }
+        }
+        return sorted
+    }
+
+    /** Functions written with a name and brackets: `ln(x)`, `sin(2x)` (not `|x|`, `n!`, `e^x`). */
+    internal fun isCall(e: Expr): Boolean = e is Fn && e.fn != Func.ABS && e.fn != Func.FACT && e.fn != Func.EXP && e.fn != Func.LOG_BASE
+
+    /** `e^u`, which starts clearly after a bracket: `cos(x)e^(sin(x))`. */
+    internal fun isPowerOfE(e: Expr): Boolean = e is Pow && e.base == Expr.E || e is Fn && e.fn == Func.EXP
+
+    /** The variable a written factor ends with (`x`, `x²`, `2x`), to keep `x·x` from running together as `xx`. */
+    internal fun endVariable(e: Expr): String? = when (e) {
+        is Mul -> e.factors.lastOrNull()?.let(::endVariable)
+        else -> plainVariable(e)
+    }
+
+    /** The variable a written factor starts with (`x`, `x²`, `x ln(x)`). */
+    internal fun startVariable(e: Expr): String? = when (e) {
+        is Mul -> e.factors.firstOrNull()?.let(::startVariable)
+        else -> plainVariable(e)
+    }
+
+    private fun plainVariable(e: Expr): String? = when (e) {
+        is Var -> e.name
+        is Pow -> if (e.base is Var && (e.exp as? Num)?.value?.let { it.isInteger && it.signum > 0 } == true) (e.base as Var).name else null
+        else -> null
     }
 
     private class P(val s: Style) {
@@ -143,14 +177,28 @@ object ExprPrinter {
             val sign = if (coef.signum < 0) minus else ""
             coef = coef.abs()
             val numParts = ArrayList<String>()
-            if (!coef.num.isOne() || top.isEmpty()) numParts += coef.num.toString()
-            top.forEach { numParts += factor(it, top.size + numParts.size > 1) }
-            val numerator = joinFactors(numParts, top)
+            val numFactors = ArrayList<Expr>()
+            if (!coef.num.isOne() || top.isEmpty()) {
+                numParts += coef.num.toString()
+                numFactors += Num(Rational.of(coef.num))
+            }
+            top.forEach {
+                numParts += factor(it, top.size + numParts.size > 1)
+                numFactors += it
+            }
+            val numerator = joinFactors(numParts, numFactors)
             val denParts = ArrayList<String>()
-            if (!coef.den.isOne()) denParts += coef.den.toString()
-            bottom.forEach { denParts += factor(it, true) }
+            val denFactors = ArrayList<Expr>()
+            if (!coef.den.isOne()) {
+                denParts += coef.den.toString()
+                denFactors += Num(Rational.of(coef.den))
+            }
+            bottom.forEach {
+                denParts += factor(it, true)
+                denFactors += it
+            }
             if (denParts.isEmpty()) return sign + numerator
-            val denominator = joinFactors(denParts, bottom)
+            val denominator = joinFactors(denParts, denFactors)
             // A single denominator that is itself a product (x/(x(a + 1)), from an unsimplified tree) needs brackets too.
             val needsParens = denParts.size > 1 || bottom.any { it is Mul }
             val numText = if (s == Style.SYMPY || numParts.size > 1 && s != Style.UNICODE) "($numerator)" else numerator
@@ -159,21 +207,37 @@ object ExprPrinter {
 
         private fun java.math.BigInteger.isOne() = this == java.math.BigInteger.ONE
 
+        /**
+         * Factors as a student reads them: `3x`, `2x(x + 1)`, `x ln(x)`, `3 sin(3x)`, with a visible `·` where
+         * juxtaposition would mislead: `0·x`, `x·x`, `sin(3x)·x`, `e^x·x`.
+         */
         fun joinFactors(parts: List<String>, factors: List<Expr>): String {
             if (s != Style.UNICODE) return parts.joinToString(times)
             val sb = StringBuilder()
             parts.forEachIndexed { i, p ->
-                if (i > 0) {
-                    val prev = parts[i - 1]
-                    val implicit = p.first().let { it.isLetter() || it == '√' || it == '∛' || it == '(' || it == 'π' || it == '|' } &&
-                        !(prev.last().isLetter() && p.first().isLetter() && p.length > 1 && p.first() != 'π' && !p.startsWith("e^")) &&
-                        !p.first().isDigit()
-                    if (!implicit) sb.append(times)
-                }
+                if (i > 0) sb.append(separator(parts[i - 1], factors[i - 1], p, factors[i]))
                 sb.append(p)
             }
             return sb.toString()
         }
+
+        private fun separator(prev: String, pf: Expr, p: String, f: Expr): String {
+            val edge = endVariable(pf)
+            return when {
+                pf is Num && pf.value.isZero -> times
+                edge != null && edge == startVariable(f) -> times
+                pf is Pow && prev.contains('^') -> times
+                isCall(pf) && !isCall(f) && !isPowerOfE(f) -> times
+                isCall(f) -> " "
+                implicit(prev, p) -> ""
+                else -> times
+            }
+        }
+
+        private fun implicit(prev: String, p: String): Boolean =
+            p.first().let { it.isLetter() || it == '√' || it == '∛' || it == '(' || it == 'π' || it == '|' } &&
+                !(prev.last().isLetter() && p.first().isLetter() && p.length > 1 && p.first() != 'π' && !p.startsWith("e^")) &&
+                !p.first().isDigit()
 
         /** A factor inside a product: sums get brackets. */
         fun factor(f: Expr, inProduct: Boolean): String = when (f) {
@@ -210,6 +274,10 @@ object ExprPrinter {
                     }
                 }
             }
+            if (s == Style.UNICODE && isCall(e.base) && ex is Num && ex.value.isInteger && ex.value.signum > 0) {
+                // (ln x)², not ln(x)² (which reads as ln(x²))
+                return "(" + callWithoutBrackets(e.base as Fn) + ")" + superscript(ex.value.num.toString())
+            }
             val base = if (atomic(e.base)) term(e.base) else "(" + expr(e.base) + ")"
             val op = if (s == Style.SYMPY) "**" else "^"
             if (ex is Num &&
@@ -230,6 +298,13 @@ object ExprPrinter {
                 "(" + expr(ex) + ")"
             }
             return base + op + exText
+        }
+
+        /** `ln x`, `sin x` for a one-letter or whole-number argument, as the books write it; otherwise `ln(x + 1)`. */
+        fun callWithoutBrackets(f: Fn): String {
+            val a = f.args.singleOrNull()
+            val plain = a is Var || a is Const || a is Num && a.value.isInteger && a.value.signum >= 0
+            return if (plain && f.fn != Func.NCR && f.fn != Func.NPR) f.fn.id + " " + term(a!!) else function(f)
         }
 
         fun superscript(digits: String) = digits.map { SUPERSCRIPTS[it - '0'] }.joinToString("")
