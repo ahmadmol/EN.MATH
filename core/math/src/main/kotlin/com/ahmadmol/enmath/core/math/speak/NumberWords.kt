@@ -3,15 +3,49 @@ package com.ahmadmol.enmath.core.math.speak
 import com.ahmadmol.enmath.core.math.i18n.Lang
 import java.math.BigInteger
 
+/** Grammatical case of an Arabic number: after «على»، «لـ»، «من»، «إلى» genitive; after «يساوي» accusative. */
+enum class NumberCase { NOMINATIVE, GENITIVE, ACCUSATIVE }
+
 /**
  * Cardinal numbers in words for speech. Arabic uses the counting (masculine) form read in class: «ثلاثة»،
- * «واحد وعشرون»، «ثلاثة آلاف». Numbers of 13 digits or more are read digit by digit.
+ * «واحد وعشرون»، «ثلاثة آلاف», declined by [NumberCase] («على اثنين»، «يساوي صفرًا»، «يساوي واحدًا وعشرين»).
+ * Numbers of 13 digits or more are read digit by digit.
  */
 object NumberWords {
     private val LIMIT = BigInteger.TEN.pow(12)
 
+    /** Words for a literal written with digits 0–9 and an optional `.`, in the case [case] (Arabic only). */
+    fun of(text: String, lang: Lang, case: NumberCase = NumberCase.NOMINATIVE): String {
+        val words = nominative(text, lang)
+        if (lang != Lang.AR || case == NumberCase.NOMINATIVE || text.length > 12 && '.' !in text) return words
+        return arabicCase(words, case)
+    }
+
+    /** Duals and tens take «ين» in the genitive and accusative; a component starting with صفر، واحد، ألف، مليون or
+     *  مليار takes «ًا» in the accusative. The decimal part after «فاصلة» is read as digits and is not declined. */
+    private fun arabicCase(words: String, case: NumberCase): String {
+        val point = words.indexOf(" فاصلة ")
+        val whole = if (point < 0) words else words.substring(0, point)
+        val tanween = case == NumberCase.ACCUSATIVE && point < 0
+        val out = whole.split(" ").mapIndexed { i, token ->
+            val conj = token.length > 1 && token.startsWith("و") && token != "واحد"
+            val core = if (conj) token.substring(1) else token
+            val declined = AR_OBLIQUE[core]
+                ?: if (tanween && (i == 0 || conj) && core in AR_TANWEEN) core + "ًا" else core
+            (if (conj) "و" else "") + declined
+        }
+        return out.joinToString(" ") + if (point < 0) "" else words.substring(point)
+    }
+
+    private val AR_OBLIQUE = mapOf(
+        "اثنان" to "اثنين", "اثنا" to "اثني", "مئتان" to "مئتين", "ألفان" to "ألفين", "مليونان" to "مليونين",
+        "ملياران" to "مليارين", "عشرون" to "عشرين", "ثلاثون" to "ثلاثين", "أربعون" to "أربعين", "خمسون" to "خمسين",
+        "ستون" to "ستين", "سبعون" to "سبعين", "ثمانون" to "ثمانين", "تسعون" to "تسعين"
+    )
+    private val AR_TANWEEN = setOf("صفر", "واحد", "ألف", "مليون", "مليار")
+
     /** Words for a literal written with digits 0–9 and an optional `.`. */
-    fun of(text: String, lang: Lang): String {
+    private fun nominative(text: String, lang: Lang): String {
         val dot = text.indexOf('.')
         if (dot < 0) return integer(BigInteger(text), lang)
         val whole = text.substring(0, dot).ifEmpty { "0" }

@@ -1,39 +1,39 @@
 # input	ar	en
 x² + 3x − 1	x تربيع زائد ثلاثة x ناقص واحد	x squared plus three x minus one
-x³ − 2x + 5	x تكعيب ناقص اثنان x زائد خمسة	x cubed minus two x plus five
+x³ − 2x + 5	x تكعيب ناقص اثنين x زائد خمسة	x cubed minus two x plus five
 −x²	سالب x تربيع	negative x squared
 (x + 1)²	نفتح قوسًا x زائد واحد نغلق القوس تربيع	open bracket x plus one close bracket squared
 x^n	x أس n	x to the power n
-2^(x+1)	اثنان أس x زائد واحد	two to the power x plus one
+2^(x+1)	اثنان أس x زائد واحد، انتهى الأس	two to the power x plus one, end exponent
 e^x	e أس x	e to the power x
-(x + 1)/(x − 1)	الكسر x زائد واحد على x ناقص واحد	the fraction x plus one over x minus one
-1/2	الكسر واحد على اثنان	the fraction one over two
+(x + 1)/(x − 1)	الكسر x زائد واحد على x ناقص واحد، انتهى الكسر	the fraction x plus one over x minus one, end fraction
+1/2	الكسر واحد على اثنين	the fraction one over two
 3/4 x	الكسر ثلاثة على أربعة، x	the fraction three over four, x
 √x	الجذر التربيعي لـ x	the square root of x
-√(x + 1)	الجذر التربيعي لـ x زائد واحد	the square root of x plus one
+√(x + 1)	الجذر التربيعي لـ x زائد واحد، انتهى الجذر	the square root of x plus one, end root
 ∛8	الجذر التكعيبي لـ ثمانية	the cube root of eight
-√2/2	الكسر الجذر التربيعي لـ اثنان على اثنان	the fraction the square root of two over two
+√2/2	الكسر الجذر التربيعي لـ اثنين على اثنين	the fraction the square root of two over two
 2√3	اثنان ضرب الجذر التربيعي لـ ثلاثة	two times the square root of three
 sin x	جيب x	sine of x
-cos(2x)	جيب تمام اثنان x	cosine of two x
+cos(2x)	جيب تمام اثنين x، انتهى جيب التمام	cosine of two x, end cosine
 tan x	ظل x	tangent of x
 sin²x	مربع جيب x	sine of x, squared
 ln x	اللوغاريتم النيبري لـ x	natural log of x
-ln(x + 1)	اللوغاريتم النيبري لـ x زائد واحد	natural log of x plus one
+ln(x + 1)	اللوغاريتم النيبري لـ x زائد واحد، انتهى اللوغاريتم	natural log of x plus one, end log
 log x	اللوغاريتم العشري لـ x	log of x
-|x − 3|	القيمة المطلقة لـ x ناقص ثلاثة	the absolute value of x minus three
+|x − 3|	القيمة المطلقة لـ x ناقص ثلاثة، انتهت القيمة المطلقة	the absolute value of x minus three, end absolute value
 5!	خمسة عاملي	five factorial
-x = 2	x يساوي اثنان	x equals two
-x ≠ 0	x لا يساوي صفر	x is not equal to zero
+x = 2	x يساوي اثنين	x equals two
+x ≠ 0	x لا يساوي صفرًا	x is not equal to zero
 x < 3	x أصغر من ثلاثة	x is less than three
 x ≤ −1	x أصغر من أو يساوي سالب واحد	x is less than or equal to negative one
-2x + 1 ≥ 0	اثنان x زائد واحد أكبر من أو يساوي صفر	two x plus one is greater than or equal to zero
+2x + 1 ≥ 0	اثنان x زائد واحد أكبر من أو يساوي صفرًا	two x plus one is greater than or equal to zero
 x ∈ ]0, 1[	x ينتمي إلى المجال المفتوح من صفر إلى واحد	x belongs to the open interval from zero to one
 [0, 1]	المجال المغلق من صفر إلى واحد	the closed interval from zero to one
-[2, +∞[	المجال من اثنان إلى موجب ما لا نهاية، مغلق عند اثنان ومفتوح عند موجب ما لا نهاية	the interval from two to positive infinity, closed at two and open at positive infinity
+[2, +∞[	المجال من اثنين إلى موجب ما لا نهاية، مغلق عند اثنين ومفتوح عند موجب ما لا نهاية	the interval from two to positive infinity, closed at two and open at positive infinity
 ]−∞, 3]	المجال من سالب ما لا نهاية إلى ثلاثة، مفتوح عند سالب ما لا نهاية ومغلق عند ثلاثة	the interval from negative infinity to three, open at negative infinity and closed at three
 ]1, 5]	المجال من واحد إلى خمسة، مفتوح عند واحد ومغلق عند خمسة	the interval from one to five, open at one and closed at five
-{1, 2, 3}	المجموعة المؤلفة من واحد، اثنان، ثلاثة	the set of one, two, three
+{1, 2, 3}	المجموعة المؤلفة من واحد واثنين وثلاثة	the set of one, two, three
 (2, −3)	النقطة اثنان، سالب ثلاثة	the point two, negative three
 1500	ألف وخمسمئة	one thousand five hundred
 2026	ألفان وستة وعشرون	two thousand twenty-six
@@ -41,3 +41,30 @@ x ∈ ]0, 1[	x ينتمي إلى المجال المفتوح من صفر إلى 
 3.5	ثلاثة فاصلة خمسة	three point five
 −7	سالب سبعة	negative seven
 π r²	باي r تربيع	pi r squared
+# MJ-12: an expression and its look-alike sound different
+|x| − 1	القيمة المطلقة لـ x، ناقص واحد	the absolute value of x, minus one
+e^(x + 1)	e أس x زائد واحد، انتهى الأس	e to the power x plus one, end exponent
+e^x + 1	e أس x زائد واحد	e to the power x plus one
+ln x + 1	اللوغاريتم النيبري لـ x زائد واحد	natural log of x plus one
+√x + 1	الجذر التربيعي لـ x، زائد واحد	the square root of x, plus one
+(x + 1)/(x − 1) + 2	الكسر x زائد واحد على x ناقص واحد، انتهى الكسر، زائد اثنين	the fraction x plus one over x minus one, end fraction, plus two
+1/(2x)	الكسر واحد على اثنين x، انتهى الكسر	the fraction one over two x, end fraction
+sin(2x + π)	جيب اثنين x زائد باي، انتهى الجيب	sine of two x plus pi, end sine
+f(x + 1)	f عند x زائد واحد، انتهى التابع	f of x plus one, end function
+f(x) + 1	f عند x زائد واحد	f of x plus one
+# mn-20: Arabic case after على، يساوي، من، إلى، and lists
+x = 0	x يساوي صفرًا	x equals zero
+x = 1	x يساوي واحدًا	x equals one
+x = 21	x يساوي واحدًا وعشرين	x equals twenty-one
+{2, 3}	المجموعة المؤلفة من اثنين وثلاثة	the set of two, three
+y = 2x − 3	y يساوي اثنين x ناقص ثلاثة	y equals two x minus three
+# mn-20: derivative, subscript, limit, integral
+f′(x) = 2x	مشتق f عند x يساوي اثنين x	f prime of x equals two x
+f″(x)	المشتق الثاني لـ f عند x	f double prime of x
+x₁ + x₂	x دليله واحد زائد x دليله اثنان	x sub one plus x sub two
+uₙ₊₁ = 2uₙ	u دليله n زائد واحد، انتهى الدليل، يساوي اثنين u دليله n	u sub n plus one, end subscript, equals two u sub n
+lim_(x→0) sin x / x = 1	النهاية عندما يسعى x إلى صفر لـ الكسر جيب x على x، انتهت النهاية، يساوي واحدًا	the limit as x tends to zero of the fraction sine of x over x, end limit, equals one
+lim_(x→0⁺) ln x	النهاية عندما يسعى x إلى صفر من اليمين لـ اللوغاريتم النيبري لـ x، انتهت النهاية	the limit as x tends to zero from the right of natural log of x, end limit
+lim_(x→+∞) (1 + 1/x)	النهاية عندما يسعى x إلى موجب ما لا نهاية لـ نفتح قوسًا واحد زائد الكسر واحد على x نغلق القوس	the limit as x tends to positive infinity of open bracket one plus the fraction one over x close bracket
+∫₀² (2x + 1) dx	التكامل من صفر إلى اثنين لـ نفتح قوسًا اثنان x زائد واحد نغلق القوس d x	the integral from zero to two of open bracket two x plus one close bracket d x
+∫ x² dx	التكامل لـ x تربيع d x	the integral of x squared d x
