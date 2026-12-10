@@ -16,6 +16,7 @@ plugins {
 roborazzi { outputDir.set(file("src/test/screenshots")) }
 
 val g9Render = providers.gradleProperty("g9Render").orNull == "true"
+val qaDataBuildTypes = setOf("debug", "w1Qa")
 // Keep verification usable on a full workspace drive without deleting existing artifacts.
 providers.gradleProperty("qaBuildDir").orNull?.let { layout.buildDirectory.set(file(it)) }
 
@@ -54,6 +55,9 @@ android {
     sourceSets.getByName("debug").java.srcDir("src/uiFixtures/kotlin")
     // S00: QA-only jank probe (exported receiver) never compiled into release; release has a no-op stub.
     listOf("debug", "w1Qa", "benchmark").forEach { sourceSets.getByName(it).java.srcDir("src/qaProbe/java") }
+    // E02 (DECISIONS 2026-12-09, decision 3): QA-only profile data screen (export, import, delete). debug and w1Qa
+    // only, never release or benchmark. Its manifest joins the same build types in `onVariants` below.
+    qaDataBuildTypes.forEach { sourceSets.getByName(it).java.srcDir("src/qaData/kotlin") }
     sourceSets.getByName("androidTest").java.srcDir("src/uiFixtures/kotlin")
     // E01 (B-01): the Robolectric host journeys are part of the normal `test` task; no flag needed.
     testOptions.unitTests.isIncludeAndroidResources = true
@@ -85,6 +89,11 @@ androidComponents.onVariants(androidComponents.selector().withBuildType("w1Qa"))
     variant.outputs.forEach { output ->
         output.versionCode.set(providers.gradleProperty("w1QaVersionCode").map(String::toInt).orElse(2))
     }
+}
+
+// E02: the QA data screen's manifest (one exported activity) joins only the build types that compile its code.
+androidComponents.onVariants { variant ->
+    if (variant.buildType in qaDataBuildTypes) variant.sources.manifests.addStaticManifestFile("src/qaData/AndroidManifest.xml")
 }
 
 dependencies {
