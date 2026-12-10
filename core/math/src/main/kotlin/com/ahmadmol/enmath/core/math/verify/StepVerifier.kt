@@ -30,6 +30,10 @@ import java.math.RoundingMode
 object StepVerifier {
     private val MC = MathContext(60, RoundingMode.HALF_EVEN)
     private val ZERO_TOL = BigDecimal("1e-35")
+    private val EXTRA_POINTS = listOf(
+        "0.12", "-0.37", "0.71", "-0.62", "0.43", "-0.91",
+        "6.3", "7.45", "8.6", "9.75", "11.2", "13.7", "17.3", "-5.3", "-6.85", "-8.4", "-10.6", "-13.9", "-17.6", "-21.9"
+    )
 
     /** Extra checkers for [Transform.Recompute] operations, keyed by operation name. Return null when fine. */
     private val checkers = linkedMapOf<String, (Step) -> String?>(
@@ -37,6 +41,11 @@ object StepVerifier {
         "antiderivative" to { s -> antiderivativeCheck(s) }
     )
 
+    /**
+     * Registers the checker of a [Transform.Recompute] operation. An operation may carry parameters after a `;`
+     * (`limit;x;2;right`): the checker registered under the part before the first `;` receives the step and reads
+     * them from the operation itself.
+     */
     fun registerChecker(operation: String, check: (Step) -> String?) {
         synchronized(checkers) { checkers[operation] = check }
     }
@@ -96,7 +105,8 @@ object StepVerifier {
             }
             Transform.Conclude -> conclude(b, a, domain)
             is Transform.Recompute -> {
-                val checker = synchronized(checkers) { checkers[t.operation] } ?: return "no checker for ${t.operation}"
+                val checker = synchronized(checkers) { checkers[t.operation] ?: checkers[t.operation.substringBefore(';')] }
+                    ?: return "no checker for ${t.operation}"
                 checker(step)
             }
         }
@@ -346,7 +356,10 @@ object StepVerifier {
         return compareDerivative(big, f)
     }
 
-    /** True when d is the derivative of f: central differences at 80 digits, 12 points. */
+    /**
+     * True when d is the derivative of f: central differences at 80 digits, 12 points. The points after the first 14
+     * are only reached for functions defined on a short interval or a half-line far from 0 (√(1 − x²), ln(x − 4)).
+     */
     fun compareDerivative(f: Expr, d: Expr): String? {
         val vars = (f.variables() + d.variables())
         if (vars.size > 1) return "more than one variable"
@@ -354,7 +367,8 @@ object StepVerifier {
         val mc = MathContext(80, RoundingMode.HALF_EVEN)
         val h = BigDecimal("1e-25")
         var checked = 0
-        for (x in listOf("0.3", "1.7", "-0.8", "2.4", "-2.9", "0.55", "3.3", "-1.45", "4.1", "0.9", "-3.7", "1.15", "5.2", "-0.15")) {
+        for (x in listOf("0.3", "1.7", "-0.8", "2.4", "-2.9", "0.55", "3.3", "-1.45", "4.1", "0.9", "-3.7", "1.15", "5.2", "-0.15") +
+            EXTRA_POINTS) {
             val x0 = BigDecimal(x)
             val fp = Evaluator.evalOrNull(f, mapOf(v to x0.add(h)), mc) ?: continue
             val fm = Evaluator.evalOrNull(f, mapOf(v to x0.subtract(h)), mc) ?: continue
