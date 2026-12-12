@@ -1,6 +1,7 @@
 package com.ahmadmol.enmath.core.math.grade.exam
 
 import com.ahmadmol.enmath.core.math.grade.AnswerSpec
+import com.ahmadmol.enmath.core.math.grade.FormPolicy
 import com.ahmadmol.enmath.core.math.grade.GradeResult
 import com.ahmadmol.enmath.core.math.grade.GradeVerdict
 import com.ahmadmol.enmath.core.math.grade.Grader
@@ -289,8 +290,15 @@ object ExamGrader {
             return report(part.marks, PartReason.FOLLOW_THROUGH, Message("grade.exam.follow_through"), own, own = true) to false
         }
 
-        // UNSOLVED-ZERO: step marks in the working are kept whatever the final answer is.
-        val lines = (sub.working + sub.answer).filter { it.isNotBlank() }
+        // UNSOLVED-ZERO: step marks in the working are kept whatever the final answer is. FORM-NOT-RESTATEMENT (approved
+        // by the owner on 2026-12-12): a line that copies the question back is not a step, even when it is equivalent to
+        // one (`2x + 3 = 7` for the step `2x = 4`); the copied answer earns 0 and the correct steps keep their marks.
+        fun restates(line: String): Boolean = if (line == sub.answer) {
+            result?.unmetForm == FormPolicy.NotRestatement
+        } else {
+            safeCheck({ part.spec.build(refDeps) }, line, state.stage)?.unmetForm == FormPolicy.NotRestatement
+        }
+        val lines = (sub.working + sub.answer).filter { it.isNotBlank() && (part.steps.isEmpty() || !restates(it)) }
         val awarded = part.steps.filter { step ->
             lines.any { Grader.check(step.spec.build(refDeps), it).verdict.accepted } ||
                 canFollow &&

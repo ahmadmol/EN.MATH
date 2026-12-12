@@ -51,8 +51,9 @@ import java.math.RoundingMode
  *   gets [GradeVerdict.CLARIFY], whatever its literal reading is worth: it is never marked right or wrong. Unusual but
  *   unambiguous input (`x++1`, Arabic digits, `×`, `÷`, extra spaces, `ℝ − {1}`, `x ≠ 1`, `Δ = 25`) is graded
  *   normally; input that does not parse is [GradeVerdict.UNREADABLE], not CLARIFY.
- * - **FORM-NOT-RESTATEMENT** (an interpretation the owner may overrule): the question copied back (terms in another
- *   order, sides swapped) earns nothing, with [FormPolicy.NotRestatement] as the reason.
+ * - **FORM-NOT-RESTATEMENT** (approved by the owner on 2026-12-12): the question copied back (terms in another order,
+ *   sides swapped) earns nothing, with [FormPolicy.NotRestatement] as the reason; in an exam the correct steps keep
+ *   their marks ([com.ahmadmol.enmath.core.math.grade.exam.ExamGrader]).
  * - **FORM-EXPLICIT**: [GradeVerdict.CORRECT_BUT_FORM] only arises from a form the spec lists ([AnswerSpec] `forms`)
  *   or from a [Tolerance.DecimalPlaces] the spec declares. Without a listed form any equivalent answer is CORRECT.
  * - **UNSOLVED-ZERO**: a relation that is equivalent to the answer but not solved for the unknown (`2x > 4` for

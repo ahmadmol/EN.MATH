@@ -89,6 +89,46 @@ class ExamGraderTest {
         assertEquals(PartReason.BLANK, r.part("a").reason)
     }
 
+    // ---- FORM-NOT-RESTATEMENT in an exam (approved by the owner on 2026-12-12) ----
+
+    /** Solve 2x + 3 = 7 (2 marks), one mark for the step 2x = 4. */
+    private val copyScheme = MarkScheme(
+        listOf(
+            Part(
+                "e",
+                2.0,
+                PartSpec.fixed(AnswerSpec.SolutionSet("{2}", problem = "2x + 3 = 7")),
+                steps = listOf(StepMark("2x = 4", 1.0, PartSpec.fixed(AnswerSpec.EquivalentRelation("2x = 4"))))
+            )
+        )
+    )
+
+    @Test fun aCopiedAnswerEarnsNothingButACorrectStepKeepsItsMark() {
+        for (copy in listOf("2x + 3 = 7", "7 = 3 + 2x")) {
+            val r = ExamGrader.grade(copyScheme, mapOf("e" to Submission(copy, working = listOf("2x + 3 = 7", "2x = 4"))))
+            val e = r.part("e")
+            assertEquals(copy, FormPolicy.NotRestatement, e.result?.unmetForm)
+            assertEquals(copy, PartReason.STEPS, e.reason)
+            assertEquals(copy, 1.0, e.earned, 0.0)
+            assertEquals(copy, listOf("2x = 4"), e.stepsAwarded)
+        }
+    }
+
+    @Test fun aCopiedAnswerWithNoCorrectStepEarnsZero() {
+        for (sub in listOf(
+            Submission("2x + 3 = 7"),
+            Submission("7 = 3 + 2x", working = listOf("2x + 3 = 7")),
+            Submission("2x + 3 = 7", working = listOf("2x = 10"))
+        )) {
+            val e = ExamGrader.grade(copyScheme, mapOf("e" to sub)).part("e")
+            assertEquals(sub.toString(), PartReason.INCORRECT, e.reason)
+            assertEquals(sub.toString(), 0.0, e.earned, 0.0)
+            assertEquals(sub.toString(), emptyList<String>(), e.stepsAwarded)
+            assertEquals(sub.toString(), FormPolicy.NotRestatement, e.result?.unmetForm)
+            assertEquals(sub.toString(), "grade.form.not_restatement_relation", e.feedback.key)
+        }
+    }
+
     @Test fun unreadableAndAmbiguousAnswersEarnNoMarksButSayWhy() {
         val r = grade("a" to Submission("4+"), "c" to Submission("(x-1)(x-3"))
         assertEquals(PartReason.UNREADABLE, r.part("a").reason)
