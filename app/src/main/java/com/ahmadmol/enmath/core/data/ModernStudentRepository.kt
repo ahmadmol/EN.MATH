@@ -69,12 +69,22 @@ data class QaDraft(val id: String, val lessonId: String, val position: Int = 0,
     val submissions: List<QaSubmission> = emptyList(), val startedAt: Long,
     val finishedAt: Long? = null) {
     fun last(id: String) = submissions.lastOrNull { it.questionId == id }
-    val independentCorrect get() = submissions.groupBy { it.questionId }.count { (id, rows) -> rows.size == 1 && rows.single().grade == DraftGrade.CORRECT && id !in hints }
+    /** Right on the first try, without a hint. */
+    val independentCorrectIds: Set<String> get() = submissions.groupBy { it.questionId }
+        .filter { (id, rows) -> rows.size == 1 && rows.single().grade == DraftGrade.CORRECT && id !in hints }.keys
+    val independentCorrect get() = independentCorrectIds.size
+    /** Questions the engine marks on its own (teacher-review answers are never an automatic mark). */
+    val autoChecked: Set<String> get() = submissions.map { it.questionId }.distinct()
+        .filter { id -> last(id)?.grade != DraftGrade.NEEDS_TEACHER_REVIEW }.toSet()
 }
+/** A finished game: the generated round ids and the ones right on the first try without a hint. */
+data class GameResult(val id: String, val game: String, val rounds: List<String>, val firstTry: Set<String>,
+    val startedAt: Long, val finishedAt: Long, val timed: Boolean = false)
 data class ModernStudentData(val selectedAvatarId: String? = null, val zone: String = TimeZone.getDefault().id,
     val events: List<LearningDayEvent> = emptyList(), val clockHighWater: Long = 0,
     val resumeLesson: String? = null, val reducedMotion: Boolean = false,
-    val drafts: List<QaDraft> = emptyList(), val results: List<QaDraft> = emptyList())
+    val drafts: List<QaDraft> = emptyList(), val results: List<QaDraft> = emptyList(),
+    val games: List<GameResult> = emptyList())
 sealed interface ModernRead {
     data class Ready(val data: ModernStudentData) : ModernRead
     data object OwnerChanged : ModernRead
@@ -140,8 +150,20 @@ class ModernStudentRepository internal constructor(private val preferences: (Str
         require((drafts + results).map { it.id }.distinct().size == drafts.size + results.size)
         val resume = o.optString("resume").takeIf(String::isNotBlank)
         require(resume == null || SourceCurricula.forStage(scope.stage).research(resume) != null)
-        return ModernStudentData(avatar, zone, events, o.getLong("clock"), resume, o.getBoolean("reducedMotion"), drafts, results)
+        // Added later; older documents simply have no games.
+        val games = o.optJSONArray("games")?.let { a -> (0 until a.length()).map { parseGame(a.getJSONObject(it)) } }.orEmpty()
+        require(games.map { it.id }.distinct().size == games.size)
+        return ModernStudentData(avatar, zone, events, o.getLong("clock"), resume, o.getBoolean("reducedMotion"), drafts, results, games)
     }
+    private fun parseGame(o: JSONObject) = GameResult(o.getString("id"), o.getString("game"), strings(o.getJSONArray("rounds")),
+        strings(o.getJSONArray("firstTry")).toSet(), o.getLong("started"), o.getLong("finished"), o.optBoolean("timed")).also { g -> validGame(g) }
+    private fun validGame(g: GameResult) {
+        UUID.fromString(g.id)
+        require(MathGame.of(g.game) != null && g.rounds.size in 1..20 && g.rounds.distinct().size == g.rounds.size &&
+            g.rounds.all { it.length in 1..64 } && g.rounds.containsAll(g.firstTry) && g.startedAt >= 0 && g.finishedAt >= g.startedAt)
+    }
+    private fun gameJson(g: GameResult) = JSONObject().put("id", g.id).put("game", g.game).put("rounds", JSONArray(g.rounds))
+        .put("firstTry", JSONArray(g.firstTry.toList())).put("started", g.startedAt).put("finished", g.finishedAt).put("timed", g.timed)
     private fun draftJson(d: QaDraft) = JSONObject().put("id", d.id).put("lesson", d.lessonId).put("position", d.position)
         .put("answers", JSONObject(d.answers)).put("hints", JSONArray(d.hints.toList())).put("started", d.startedAt)
         .put("submissions", JSONArray().apply { d.submissions.forEach { put(JSONObject().put("question", it.questionId).put("response", it.response).put("grade", it.grade.name).put("at", it.at)) } })
@@ -154,6 +176,7 @@ class ModernStudentRepository internal constructor(private val preferences: (Str
             .put("events", JSONArray().apply { data.events.forEach { put(JSONObject().put("id", it.id).put("at", it.at).put("day", it.day)) } })
             .put("drafts", JSONArray().apply { data.drafts.forEach { put(draftJson(it)) } })
             .put("results", JSONArray().apply { data.results.forEach { put(draftJson(it)) } })
+            .apply { if (data.games.isNotEmpty()) put("games", JSONArray().apply { data.games.forEach { put(gameJson(it)) } }) }
         val committed = session.commit(scope) { preferences(key(scope)).edit().putString("document", o.toString()) }
             ?: return ModernWrite.OWNER_CHANGED
         if (!committed) poisoned += key(scope)
@@ -187,12 +210,20 @@ class ModernStudentRepository internal constructor(private val preferences: (Str
             if (now < 0 || now < old.clockHighWater - 300_000) return ModernWrite.CLOCK_REVIEW
             val recorded = old.events.associateBy { it.id }
             val finished = old.results.filter { r -> r.answers.values.any(String::isNotBlank) }
-                .associate { "qa:${it.id}" to requireNotNull(it.finishedAt) }
+                .associate { "qa:${it.id}" to requireNotNull(it.finishedAt) } +
+                // Games: one learning-day event per calendar day, however many games were played.
+                old.games.groupBy { LearningStreak.day(it.finishedAt, old.zone) }.map { (day, games) -> "game:$day" to games.minOf { it.finishedAt } }
             val incoming = (evidence() + finished).filter { (id, at) -> id !in recorded && at in 0..(now + 300_000) }
                 .map { (id, at) -> LearningDayEvent(id, at, LearningStreak.day(at, old.zone)) }
             if (incoming.isEmpty()) ModernWrite.ALREADY_SAVED
             else store(scope, old.copy(events = (old.events + incoming).sortedBy { it.at }, clockHighWater = maxOf(now, old.clockHighWater)))
         } catch (_: Exception) { ModernWrite.STORAGE_ERROR }
+    }
+    /** Saves a finished game once: finishing the same session id again changes nothing. */
+    @Synchronized fun finishGame(scope: StudentScope, result: GameResult) = mutate(scope) { data ->
+        require(MathGames.available(current()))
+        validGame(result)
+        if (data.games.any { it.id == result.id }) data else data.copy(games = data.games + result)
     }
     @Synchronized fun startQa(scope: StudentScope, lesson: String, bank: OriginalDraftBank, now: Long = System.currentTimeMillis()) = mutate(scope) {
         require(StudentContentManifest.allowsInternal(current(), com.ahmadmol.enmath.core.model.StudyStage.G9) &&

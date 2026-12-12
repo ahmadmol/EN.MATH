@@ -4,12 +4,7 @@ import com.ahmadmol.enmath.core.data.*
 import com.ahmadmol.enmath.core.model.ContentStatus
 import com.ahmadmol.enmath.core.model.ReviewStatus
 import com.ahmadmol.enmath.core.model.StudyStage
-import com.ahmadmol.enmath.features.student.algebraChoiceAccepted
-import com.ahmadmol.enmath.features.student.defaultAlgebraRaceStages
-import com.ahmadmol.enmath.features.student.defaultFractionShipBridges
-import com.ahmadmol.enmath.features.student.fractionShipOptionAccepted
 import com.ahmadmol.enmath.features.student.g9SavedFractionAttemptId
-import com.ahmadmol.enmath.features.student.isEquivalentReducedFraction
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
@@ -41,8 +36,8 @@ class Grade9NumberClassesAndAnswerPolicyTest {
         assertFalse(G9AnswerPolicy.simplifiesTo("2/4", 1, 2))
         assertTrue(G9AnswerPolicy.simplifiesTo("1/2", 1, 2))
         assertTrue(G9AnswerPolicy.simplifiesTo("١/٢", 2, 4))
-        assertFalse(isEquivalentReducedFraction("2 / 4", 2, 4))
-        assertTrue(isEquivalentReducedFraction("1 / 2", 2, 4))
+        assertFalse(G9AnswerPolicy.simplifiesTo("2 / 4", 2, 4))
+        assertTrue(G9AnswerPolicy.simplifiesTo("1 / 2", 2, 4))
 
         val equivalent = draft("اكتب كسرًا مكافئًا لـ 1/2", "1/2")
         assertEquals(DraftGrade.CORRECT, OriginalDraftGrader.grade(equivalent, "2/4"))
@@ -87,19 +82,9 @@ class Grade9NumberClassesAndAnswerPolicyTest {
     @Test fun prototypeGamesAdvanceOnlyOnTheMathematicalAnswer() {
         assertFalse(G9AnswerPolicy.prototypeRoundMayAdvance(false))
         assertTrue(G9AnswerPolicy.prototypeRoundMayAdvance(true))
-        defaultAlgebraRaceStages.forEach { stage ->
-            val accepted = stage.options.filter { algebraChoiceAccepted(stage, it) }
-            assertEquals(stage.equation, listOf(stage.options[stage.correctIndex]), accepted)
-        }
-        assertFalse(algebraChoiceAccepted(defaultAlgebraRaceStages[2], "x = 4"))
-        assertTrue(algebraChoiceAccepted(defaultAlgebraRaceStages[2], "x = 14"))
-        defaultFractionShipBridges.forEach { bridge ->
-            assertTrue(fractionShipOptionAccepted(bridge, bridge.options[bridge.correctIndex]))
-            bridge.options.filterIndexed { index, _ -> index != bridge.correctIndex }.forEach { option ->
-                assertFalse(bridge.sourceFraction, fractionShipOptionAccepted(bridge, option))
-            }
-        }
-        assertFalse(fractionShipOptionAccepted(defaultFractionShipBridges[1], "4 / 6"))
+        // Games now generate their rounds and grade them with the engine (MathGamesAndRewardsTest).
+        val round = MathGames.rounds(MathGame.FRACTION_SHIP, 7).first()
+        assertTrue(MathGames.check(round, round.answer).correct)
     }
 
     @Test fun approvalMatrixAndRuntimeCatalogDoNotPublishUnreviewedStations() {
