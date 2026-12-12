@@ -58,6 +58,7 @@ import kotlin.math.abs
     gems: LocalGemsUiState, repository: com.ahmadmol.enmath.core.data.StudentStores?) {
     val catalog = SourceCurricula.forState(state) ?: return
     val g9Home = catalog.stage == StudyStage.G9
+    val gamesAvailable = MathGames.available(state)
     val pathHeaders = if (g9Home) 3 else JourneyLayout.headerCount
     val scope = StudentCatalog.scope(state)
     val stationIndices = remember(catalog) {
@@ -232,8 +233,15 @@ import kotlin.math.abs
                 item("unit:${unit.id}") {
                     Surface(Modifier.fillMaxWidth().testTag("home-unit-${unit.id}"), shape = StudentExperienceTokens.compact,
                         color = MaterialTheme.colorScheme.primaryContainer) {
-                        Text("${unit.order}. ${unit.title}", Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                            style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("${unit.order}. ${unit.title}", Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 10.dp),
+                                style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            // A small "play" link next to the units the two games practise (fractions, equations).
+                            val gameRoute = if (g9Home && gamesAvailable) homeGameRoute(unit.id) else null
+                            if (gameRoute != null) TextButton({ open(gameRoute) }, Modifier.heightIn(min = 48.dp).testTag("home-play-${unit.id}")) {
+                                Text(tr("Play", "العب"), color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            }
+                        }
                     }
                 }
                 unit.researches.forEach { research ->
@@ -469,4 +477,11 @@ import kotlin.math.abs
             }
         }
     }
+}
+
+/** The game that practises a G9 unit: fractions (algebra unit 1) and equations (algebra unit 3). */
+internal fun homeGameRoute(unitId: String): String? = when (unitId) {
+    "G9-ALG-U01" -> Routes.FractionShip
+    "G9-ALG-U03" -> Routes.AlgebraRace
+    else -> null
 }

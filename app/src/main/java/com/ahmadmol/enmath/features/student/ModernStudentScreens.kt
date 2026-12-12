@@ -61,6 +61,13 @@ import java.util.TimeZone
                 StudyAction(tr("Library", "المكتبة"), tr("References and notes", "المراجع والملاحظات"), Icons.Rounded.LocalLibrary, "tools-library") { open("library") }
             }
         }
+        if (MathGames.available(state)) item("games") {
+            Column(Modifier.testTag("tools-games"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(tr("Games", "الألعاب"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                StudyAction(tr("Algebra race", "سباق الجبر"), tr("10 equations · type x or pick a gate", "10 معادلات · اكتب x أو اختر بوابة"), Icons.Rounded.SportsScore, "tools-game-algebra") { open(Routes.AlgebraRace) }
+                StudyAction(tr("Fraction ship", "سفينة الكسور"), tr("Reduce, build and compare fractions", "اختزل الكسور وكوّنها وقارن بينها"), Icons.Rounded.Sailing, "tools-game-fractions") { open(Routes.FractionShip) }
+            }
+        }
     }
 }
 
@@ -444,7 +451,8 @@ fun ProfileSuccessScreen(
     }
 }
 
-@Composable fun ModernProgressScreen(state: LearningState, repository: com.ahmadmol.enmath.core.data.StudentStores?, open: (String) -> Unit, activity: Boolean = false) {
+@Composable fun ModernProgressScreen(state: LearningState, repository: com.ahmadmol.enmath.core.data.StudentStores?, open: (String) -> Unit, activity: Boolean = false,
+    gems: LocalGemsUiState? = null) {
     val reading = rememberModernStudent(state, repository?.studentExperience)
     val data = (reading as? ModernRead.Ready)?.data
     val g9 = rememberG9Study(state, repository?.grade9Study)
@@ -456,6 +464,7 @@ fun ProfileSuccessScreen(
             Text(if (activity) tr("Achievements and activity", "إنجازاتي ونشاطي") else tr("My learning progress", "تقدمي في التعلم"),
                 style = MaterialTheme.typography.titleLarge)
         }
+        if (data != null) item("rewards") { RewardsSection(state, data, g9Data, repository?.naturePractice, gems) }
         item { StudyAction(tr("Learning days", "أيام التعلم"), "", Icons.Rounded.LocalFireDepartment, "progress-streak") { open(Routes.Streak) } }
         item {
             com.ahmadmol.enmath.features.focus.FocusProgressSummaryCard(state, repository?.focusSessions, open)
@@ -527,5 +536,51 @@ fun ProfileSuccessScreen(
             }
         }
         OutlinedButton({ open(Routes.Tools) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(tr("My study tools", "أدوات دراستي")) }
+    }
+}
+
+/** XP, gems, streak and achievements: all real numbers derived from this profile's saved sessions. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable private fun RewardsSection(state: LearningState, data: ModernStudentData, g9: G9StudyData?, nature: NaturePracticeRepository?, gems: LocalGemsUiState?) {
+    val scope = StudentCatalog.scope(state)
+    val natureData = remember(scope, nature?.changes?.collectAsState()?.value) {
+        scope?.let { (nature?.read(it) as? NatureRead.Ready)?.data }
+    }
+    val summary = remember(state, data, g9, natureData) {
+        LearningRewards.summary(LearningRewards.sessions(state, data, g9, natureData), data.events, System.currentTimeMillis(), data.zone)
+    }
+    val owner = LocalGemsPolicy.owner(state.user)
+    val balance = gems?.account?.takeIf { owner != null && it.owner == owner && gems.owner == owner }?.balance
+    Column(Modifier.fillMaxWidth().testTag("progress-rewards"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            RewardStat(tr("XP", "نقاط الخبرة"), "${summary.xp}", Icons.Rounded.Bolt, "progress-xp")
+            RewardStat(tr("Gems", "الجواهر"), balance?.toString() ?: "—", Icons.Rounded.Diamond, "progress-gem-balance")
+            RewardStat(tr("Streak", "أيام متتالية"), "${summary.streak}", Icons.Rounded.LocalFireDepartment, "progress-streak-count")
+            RewardStat(tr("Achievements", "الإنجازات"), "${summary.earned}/${summary.achievements.size}", Icons.Rounded.EmojiEvents, "progress-achievement-count")
+        }
+        Text(tr("Achievements", "الإنجازات"), style = MaterialTheme.typography.titleSmall)
+        summary.achievements.forEach { a ->
+            Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).testTag("achievement-${a.id.name.lowercase()}"),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(if (a.earned) Icons.Rounded.EmojiEvents else Icons.Rounded.Lock, null, Modifier.size(20.dp),
+                    tint = if (a.earned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(a.id.title.text(), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                    color = if (a.earned) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (a.earned) tr("Earned", "مُنجز") else "${minOf(a.progress, a.id.target)}/${a.id.target}",
+                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable private fun RewardStat(label: String, value: String, icon: ImageVector, tag: String) {
+    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.testTag(tag)) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+            Column {
+                Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
