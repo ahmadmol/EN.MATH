@@ -25,14 +25,14 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.ahmadmol.enmath.core.design.*
-import com.ahmadmol.enmath.features.explore.DemoGraphEngine
+import com.ahmadmol.enmath.features.explore.MathGraphEngine
 import com.ahmadmol.enmath.features.explore.GraphEngine
 import java.util.Locale
 import kotlin.math.roundToInt
 
 /** The puncture belongs to this lesson; evaluation uses the existing graph engine. */
 internal object LimitExploration {
-    private val engine: GraphEngine = DemoGraphEngine()
+    private val engine: GraphEngine = MathGraphEngine()
     const val expression = "x + 2"
     fun curve(x: Double): Double = requireNotNull(engine.evaluate(expression, x))
     fun value(x: Double): Double? = if (x == 3.0) null else curve(x)

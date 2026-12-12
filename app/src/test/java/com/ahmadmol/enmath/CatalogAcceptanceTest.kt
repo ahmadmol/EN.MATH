@@ -62,11 +62,11 @@ class CatalogAcceptanceTest {
         assertTrue(LocalLearningGems.lessonVerified(s,lesson.id,"٥"))
     }
     @Test fun graphGrammarIsBoundedAndDoesNotInventUnsupportedCurves() {
-        val engine=DemoGraphEngine()
+        val engine=MathGraphEngine()
         assertTrue(graphSupported("x^2-4"));assertEquals(5.0,engine.evaluate("x^2-4",3.0)!!,1e-9)
         assertEquals(1.0,engine.evaluate("sin(x)",PI/2)!!,1e-9)
         assertNull(engine.evaluate("sqrt(x)",-1.0));assertNull(engine.evaluate("tan(x)",PI/2))
-        assertFalse(graphSupported("ln(x)"));assertFalse(graphSupported("eval('x')"))
+        assertTrue(graphSupported("ln(x)"));assertNull(engine.evaluate("ln(x)",-1.0));assertFalse(graphSupported("eval('x')"))
     }
     @Test fun saveGraphIsAtomicIdempotentScopedAndSurvivesRestart() {
         val files=mutableMapOf<String,FixturePreferences>()
