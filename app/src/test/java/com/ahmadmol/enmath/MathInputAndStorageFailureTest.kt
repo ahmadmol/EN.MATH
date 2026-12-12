@@ -34,12 +34,15 @@ class MathInputAndStorageFailureTest {
     }
 
     @Test fun graphSupportsArabicPersianDigitsDecimalsAndMultiplication() {
-        val graph = DemoGraphEngine()
+        val graph = MathGraphEngine()
         for (input in listOf("٢×x+١", "۲*x+۱", "f(x) = ٢x + ١", "2\t*x+1"))
             assertEquals(input, 5.0, graph.evaluate(input, 2.0)!!, .00001)
         assertEquals(0.0, graph.evaluate("٠٫٥x²−٢", 2.0)!!, .00001)
-        for (input in listOf("١/٠", "√-١", "x*x", "sin(x)+1", "NaN", "Infinity"))
+        for (input in listOf("١/٠", "√-١", "NaN", "Infinity", "x*", "2+*x"))
             assertNull(input, graph.evaluate(input, 1.0))
+        // The engine reads every supported function, not only a fixed list (E03 graph).
+        assertEquals(1.0, graph.evaluate("x*x", 1.0)!!, .00001)
+        assertEquals(1.0 + kotlin.math.sin(1.0), graph.evaluate("sin(x)+1", 1.0)!!, .00001)
     }
 
     @Test fun curatedSolverAcceptsEquivalentDigitScriptsWithoutGuessing() {
@@ -59,7 +62,7 @@ class MathInputAndStorageFailureTest {
     }
 
     @Test fun graphDescriptionRejectsUnsupportedGrammar() {
-        assertTrue(getFunctionDescription("x*x", false).contains("unsupported", ignoreCase = true))
+        assertTrue(getFunctionDescription("x*", false).contains("unsupported", ignoreCase = true))
         assertEquals(getFunctionDescription("0.5x^2-2", false), getFunctionDescription("٠٫٥x²−٢", false))
     }
 
@@ -133,7 +136,7 @@ class MathInputAndStorageFailureTest {
     }
 
     @Test fun preparedGraphPreservesDomainAndFiniteValueContracts() {
-        val graph = DemoGraphEngine()
+        val graph = MathGraphEngine()
         val polynomial = graph.prepare("٢×x²−٤")!!
         for (x in -100..100) assertEquals(2.0 * x * x - 4, polynomial.evaluate(x.toDouble())!!, .00001)
         assertNull(polynomial.evaluate(Double.POSITIVE_INFINITY))
@@ -143,7 +146,7 @@ class MathInputAndStorageFailureTest {
     }
 
     @Test fun preparedCurveSamplingBenchmarkRecordsComparableChecksums() {
-        val graph = DemoGraphEngine(); val input = "2*x^2-4*x+3"; val prepared = graph.prepare(input)!!
+        val graph = MathGraphEngine(); val input = "2*x^2-4*x+3"; val prepared = graph.prepare(input)!!
         var direct = 0.0; var compiled = 0.0
         repeat(500) { prepared.evaluate(it / 100.0); graph.evaluate(input, it / 100.0) }
         val t0 = System.nanoTime()

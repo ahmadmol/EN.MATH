@@ -2,7 +2,7 @@ package com.ahmadmol.enmath
 
 import com.ahmadmol.enmath.core.data.*
 import com.ahmadmol.enmath.core.model.*
-import com.ahmadmol.enmath.features.explore.DemoGraphEngine
+import com.ahmadmol.enmath.features.explore.MathGraphEngine
 import com.ahmadmol.enmath.features.solver.DemoSolverEngine
 import org.junit.Assert.*
 import org.junit.Test
@@ -83,14 +83,15 @@ class ProductRulesTest {
 
     @Test
     fun graphSupportsCuratedFunctionsAndBoundedPolynomials() {
-        val g = DemoGraphEngine()
+        val g = MathGraphEngine()
         assertEquals(4.0, g.evaluate("y=x²", 2.0)!!, 1e-6)
         assertEquals(0.0, g.evaluate("sin(x)", 0.0)!!, 1e-6)
         assertEquals(5.0, g.evaluate("2x+1", 2.0)!!, 1e-6)
         assertEquals(9.0, g.evaluate("3*x^2-2x+1", 2.0)!!, 1e-6)
-        assertNull(g.evaluate("x^99", 2.0))
+        assertNull(g.evaluate("x^", 2.0))
         assertNull(g.evaluate("system('rm')", 0.0))
-        assertNull(g.evaluate("ln(x)", 1.0))
+        assertNull(g.evaluate("ln(x)", -1.0))
+        assertEquals(0.0, g.evaluate("ln(x)", 1.0)!!, 1e-6)
     }
 
     @Test

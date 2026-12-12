@@ -1,7 +1,7 @@
 package com.ahmadmol.enmath
 
 import com.ahmadmol.enmath.core.data.*
-import com.ahmadmol.enmath.features.explore.DemoGraphEngine
+import com.ahmadmol.enmath.features.explore.MathGraphEngine
 import com.ahmadmol.enmath.features.solver.DemoSolverEngine
 import org.junit.Assert.*
 import org.junit.Test
@@ -43,8 +43,8 @@ class StudentCampaignRegressionTest {
     }
 
     @Test fun graphRejectsMissingMultiplicationOperandAndNonFiniteCoordinates() {
-        val graph = DemoGraphEngine()
-        for (bad in listOf("*x", "+*x", "-*x", "2+*x", "x^9", "1/x", "sin(x)+1"))
+        val graph = MathGraphEngine()
+        for (bad in listOf("*x", "+*x", "-*x", "2+*x", "x^", "1/(x-2)", "x+y"))
             assertNull(bad, graph.evaluate(bad, 2.0))
         for (x in listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY))
             for (s in listOf("sin(x)", "cos(x)", "abs(x)", "sqrt(x)", "x^2")) assertNull(graph.evaluate(s, x))

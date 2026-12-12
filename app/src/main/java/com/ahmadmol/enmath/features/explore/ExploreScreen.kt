@@ -110,7 +110,7 @@ fun getFunctionDescription(expression: String, arabic: Boolean = true): String {
                         else text("y-intercept: "+number(b)+", root ≈ "+number(root), "التقاطع الرأسي: "+number(b)+"، الجذر ≈ "+number(root))
                     }
                 }
-            } else text("Supported graph; detailed analysis is unavailable.", "الرسم مدعوم؛ التحليل التفصيلي غير متاح.")
+            } else text("Open the function study for its domain, limits and variations.", "افتح دراسة الدالة لترى مجموعة تعريفها ونهاياتها وتغيراتها.")
         }
     }
 }
@@ -122,7 +122,7 @@ private enum class GraphInputIssue { Unsupported, AlreadyVisible, LimitReached }
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ExploreScreen(initialExpression: String = "", onRoute: ((String) -> Unit)? = null, onSave: ((String) -> Boolean)? = null) {
-    val engine = remember { DemoGraphEngine() }
+    val engine = remember { MathGraphEngine() }
     val initialSupported = remember(engine, initialExpression) {
         initialExpression.isNotBlank() && engine.prepare(initialExpression) != null
     }
@@ -146,6 +146,7 @@ fun ExploreScreen(initialExpression: String = "", onRoute: ((String) -> Unit)? =
     var grid by rememberSaveable { mutableStateOf(true) }
     var axes by rememberSaveable { mutableStateOf(true) }
     var valuesExpanded by rememberSaveable { mutableStateOf(false) }
+    var studied by rememberSaveable { mutableStateOf<String?>(null) }
 
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val graphControls: @Composable () -> Unit = {
@@ -214,8 +215,8 @@ fun ExploreScreen(initialExpression: String = "", onRoute: ((String) -> Unit)? =
         inputIssue?.let { issue ->
             val message = when (issue) {
                 GraphInputIssue.Unsupported -> tr(
-                    "This function is not supported. Try x^2, sin(x), or 2x+1.",
-                    "هذه الدالة غير مدعومة. جرّب x^2 أو sin(x) أو 2x+1."
+                    "This function is not supported. Try x^2, 1/x, ln(x), e^x, sqrt(x) or sin(x).",
+                    "هذه الدالة غير مدعومة. جرّب x^2 أو 1/x أو ln(x) أو e^x أو sqrt(x) أو sin(x)."
                 )
                 GraphInputIssue.AlreadyVisible -> tr("This function is already plotted.", "هذه الدالة مرسومة بالفعل.")
                 GraphInputIssue.LimitReached -> tr(
@@ -283,12 +284,20 @@ fun ExploreScreen(initialExpression: String = "", onRoute: ((String) -> Unit)? =
                         inputIssue = null
                     },
                     onDelete = {
+                        if (studied == expr) studied = null
                         functions = functions - expr
                         hidden = hidden - expr
                         inputIssue = null
                     },
                     isDark = isDark
                 )
+                OutlinedButton(
+                    { studied = if (studied == expr) null else expr },
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("graph-study-$index")
+                ) {
+                    Text(if (studied == expr) tr("Hide function study", "إخفاء دراسة الدالة") else tr("Function study", "دراسة الدالة"))
+                }
+                if (studied == expr) FunctionStudyPanel(expr, engine)
                 onSave?.let { save ->
                     OutlinedButton({ savedMessage = save(expr) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(tr("Save function to my library", "حفظ الدالة في مكتبتي"))
@@ -816,10 +825,27 @@ fun InteractiveGraphCanvas(
                 if (expr !in hidden) {
                     val curveColor = colors[index % colors.size]
                     val path = Path()
+                    val curve = prepared[index] as? EngineCurve
+                    if (curve != null) {
+                        val plot = curve.plot(
+                            com.ahmadmol.enmath.core.math.graph.Viewport(
+                                viewport.mathX(0f).toDouble(), viewport.mathX(width).toDouble(),
+                                viewport.mathY(height).toDouble(), viewport.mathY(0f).toDouble(),
+                                width.toInt().coerceAtLeast(1), height.toInt().coerceAtLeast(1)
+                            )
+                        )
+                        for (segment in plot.segments) {
+                            for (k in 0 until segment.size) {
+                                val sx = viewport.screenX(segment.xs[k].toFloat())
+                                val sy = viewport.screenY(segment.ys[k].toFloat())
+                                if (k == 0) path.moveTo(sx, sy) else path.lineTo(sx, sy)
+                            }
+                        }
+                    }
                     var startNewSegment = true
                     var lastSy = Float.NaN
 
-                    for (px in 0..width.toInt() step 2) {
+                    if (curve == null) for (px in 0..width.toInt() step 2) {
                         val mathX = viewport.mathX(px.toFloat())
                         val evalY = prepared[index]?.evaluate(mathX.toDouble())
                         val sy = if (evalY == null) Float.NaN else viewport.screenY(evalY.toFloat())

@@ -615,8 +615,8 @@ fun SupportedExamplesInfoCard(
             ) {
                 Text(
                     text = tr(
-                        "Curated trial solver • Seven supported examples, no general engine",
-                        "حل تجريبي منتقى • سبعة أمثلة مدعومة، دون محرك عام"
+                        "Maths engine • equations, expressions, derivatives, limits and integrals, step by step",
+                        "محرك الرياضيات • معادلات وتعابير واشتقاق ونهايات وتكامل، خطوة بخطوة"
                     ),
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontSize = 12.sp,
@@ -843,7 +843,7 @@ fun MathKeyboard(group: Int, onGroup: (Int) -> Unit, onKey: (String) -> Unit) {
                 )
                 1 -> listOf( // "حساب"
                     listOf("+", "−", "×", "÷"),
-                    listOf("a/b", "abs(", "%", "^"),
+                    listOf("a/b", "abs(", "√", "^"),
                     listOf("(", ")", "=", "."),
                     listOf("7", "8", "9", "0"),
                     listOf("4", "5", "6", "1"),
@@ -860,7 +860,7 @@ fun MathKeyboard(group: Int, onGroup: (Int) -> Unit, onKey: (String) -> Unit) {
                 )
                 3 -> listOf( // "تحليل"
                     listOf("lim", "x→", "d/dx", "∫"),
-                    listOf("dx", "∞", "∑", "f(x)"),
+                    listOf("dx", "∞", "ln", "e^"),
                     listOf("(", ")", "^", "="),
                     listOf("7", "8", "9", "4"),
                     listOf("5", "6", "1", "2"),
@@ -868,7 +868,7 @@ fun MathKeyboard(group: Int, onGroup: (Int) -> Unit, onKey: (String) -> Unit) {
                 )
                 4 -> listOf( // "مثلثات"
                     listOf("sin", "cos", "tan", "π"),
-                    listOf("θ", "asin", "acos", "atan"),
+                    listOf("°", "asin", "acos", "atan"),
                     listOf("(", ")", "^", "/"),
                     listOf("7", "8", "9", "4"),
                     listOf("5", "6", "1", "2"),
@@ -912,6 +912,8 @@ fun MathKeyboard(group: Int, onGroup: (Int) -> Unit, onKey: (String) -> Unit) {
                                         "atan" -> "atan("
                                         "lim" -> "lim x→"
                                         "d/dx" -> "d/dx("
+                                        "ln" -> "ln("
+                                        "e^" -> "e^("
                                         "√" -> "√("
                                         "a/b" -> "/"
                                         else -> keyLabel
@@ -1123,6 +1125,11 @@ fun SolverWorkspace(
                 modifier = Modifier.weight(1f)
             )
         }
+        SecondaryButton(
+            label = tr("Check my solution", "تحقق من حلّي"),
+            onClick = { onRoute("solver/check") },
+            modifier = Modifier.testTag("solver-check-solution")
+        )
     }
 
     // Info Dialog
@@ -1133,8 +1140,8 @@ fun SolverWorkspace(
             text = {
                 Text(
                     tr(
-                        "The current engine supports selected worked examples in Limits, Derivatives, Integrals, Equations, Matrices, and Probability with full curriculum explanations.",
-                        "يدعم محرك الحل الحالي أمثلة منتقاة ومحسوبة بدقة في مواضيع النهايات والاشتقاق والتكامل والمعادلات والمصفوفات والاحتمالات مع خطوات تعليمية مفصلة."
+                        "The maths engine solves equations, inequalities and systems, simplifies expressions, and computes derivatives (d/dx(…)), limits (lim x→a …) and integrals (∫ … dx, ∫_a^b … dx) with checked steps. Matrices and probability are still curated examples.",
+                        "يحل محرك الرياضيات المعادلات والمتراجحات والجمل، ويبسّط التعابير، ويحسب المشتقات (d/dx(…)) والنهايات (lim x→a …) والتكاملات (∫ … dx و∫_a^b … dx) بخطوات مُتحقَّق منها. ما زالت المصفوفات والاحتمالات أمثلة منتقاة."
                     )
                 )
             },

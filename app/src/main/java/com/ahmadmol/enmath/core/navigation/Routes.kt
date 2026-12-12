@@ -19,6 +19,8 @@ object Routes {
     const val Profile = "profile"
     const val Tools = "tools"
     const val Focus = "focus"
+    const val Calculator = "tools/calculator"
+    const val CheckSolution = "solver/check"
     const val FocusLesson = "focus/lesson/{id}"
     const val Avatar = "profile/avatar"
     const val Streak = "progress/streak"

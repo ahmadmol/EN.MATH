@@ -33,7 +33,7 @@ class GraphPreparationHostTest {
     @get:Rule val ui = createAndroidComposeRule<ComponentActivity>()
     @Test fun changingViewportAndVisibilityDoesNotParseCurvesAgain() {
         var parses = 0
-        val delegate = DemoGraphEngine()
+        val delegate = MathGraphEngine()
         val engine = object : GraphEngine {
             override fun evaluate(expression: String, x: Double) = error("Sampling must use the prepared function")
             override fun prepare(expression: String): GraphFunction? { parses++; return delegate.prepare(expression) }

@@ -116,7 +116,7 @@ class StudentVideoRegressionTest {
     }
 
     @Test fun actualGraphExamplesKeepCorrectSamplesAndCanvasCoordinates() {
-        val engine = DemoGraphEngine()
+        val engine = MathGraphEngine()
         val v = GraphViewport(400f, 400f, 1f)
         listOf(Triple("x²", 2.0, 4.0), Triple("sin(x)", PI / 2, 1.0),
             Triple("2x+1", -2.0, -3.0)).forEach { (expression, x, expected) ->
@@ -181,7 +181,7 @@ class StudentVideoRegressionTest {
         assertEquals("2x+4=1", vm.expression.value)
         vm.undo(); assertEquals("2x+4=10", vm.expression.value)
         vm.key("Clear"); assertEquals("", vm.expression.value)
-        vm.undo(); assertTrue(vm.solve()); assertEquals("x = 3", vm.solution.answer)
+        vm.undo(); assertTrue(vm.solve()); assertEquals("S = {3}", vm.solution.answer)
     }
 
     @Test fun blankAndInvisibleSearchInputCannotWriteHistory() {
