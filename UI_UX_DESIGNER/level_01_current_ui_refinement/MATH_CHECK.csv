@@ -1,0 +1,64 @@
+﻿screen,claim,method,result
+SCR-HOME-01,12/18 reduces (mission card),sympy exact,PASS
+SCR-PLY-04/05,reduced form of 12/18 is 2/3 (option A correct),sympy exact,PASS
+SCR-PLY-05,6/9 equals 12/18 but is not reduced (gcd 3),sympy exact,PASS
+SCR-PLY-05,4/6 equals 12/18 but is not reduced,sympy exact,PASS
+SCR-PLY-05,"3/2 is the flipped fraction, > 1, not equal to 12/18",sympy exact,PASS
+SCR-PLY-05,"12/18 = (12÷6)/(18÷6) = 2/3 and 6 = gcd(12,18)",sympy exact,PASS
+SCR-PLY-06,largest number dividing 12 and 18 is 6,sympy exact,PASS
+SCR-PLY-04,24/36 reduces to 2/3 (target of math-input),sympy exact,PASS
+SCR-PLY-04,2/3 sits at 4/6 on a line with step 1/6,sympy exact,PASS
+SCR-PLY-04,fraction bar: 2 of 3 equal parts shaded = 2/3,sympy exact,PASS
+SCR-PLY-03,30 = 2×3×5,sympy exact,PASS
+SCR-PLY-03,45 = 3×3×5,sympy exact,PASS
+SCR-PLY-03,"shared factors 3×5 = 15 = gcd(30,45)",sympy exact,PASS
+SCR-PLY-03,30/45 = 2/3 (numerator 30÷15 = 2),sympy exact,PASS
+SCR-HOME-02,lim x→+∞ (2x+1)/(x−3) exists (= 2),sympy exact,PASS
+SCR-TOL-02,sin(π/3) = √3/2 ≈ 0.8660254038,sympy exact,PASS
+SCR-TOL-02,cos(π) = −1,sympy exact,PASS
+SCR-TOL-02,√12 = 2√3 ≈ 3.464101615,sympy exact,PASS
+SCR-TOL-02,1/3 + 1/6 = 1/2 (steps 2/6 + 1/6 = 3/6),sympy exact,PASS
+SCR-TOL-02,2/3 × 9/4 = 3/2,sympy exact,PASS
+SCR-TOL-02,sin(30°) = 0.5,sympy exact,PASS
+SCR-TOL-02,5 ÷ (3−3) is undefined,sympy exact,PASS
+SCR-TOL-05,"2x²−5x+3=0: a=2,b=−5,c=3, Δ=25−24=1, x∈{1, 3/2}",sympy exact,PASS
+SCR-TOL-05,check 2(1)²−5(1)+3 = 0,sympy exact,PASS
+SCR-TOL-06,3(x−2)=2x+5 → 3x−6=2x+5 → x=11; 3(9)=27=2(11)+5,sympy exact,PASS
+SCR-TOL-06,first wrong line 3x−2x=5−6 (should be 5+6); x=−1 fails,sympy exact,PASS
+SCR-TOL-07,"x⁵−x−1: f(1)=−1<0, f(2)=29>0, root ≈ 1.167 in [1,2]",sympy exact,PASS
+SCR-TOL-08,"x²−4x+3: roots 1,3; vertex (2,−1); y-int 3",sympy exact,PASS
+SCR-TOL-08,"trace x=3.5: f=1.25, f′=3",sympy exact,PASS
+SCR-TOL-10,√18+√8 = 5√2,sympy exact,PASS
+SCR-TOL-10,"x²−9=0 → {−3,3}",sympy exact,PASS
+SCR-ASM-02,2/3 + 1/4 = 11/12 (8/12 + 3/12); 3/7 is the add-across error,sympy exact,PASS
+SCR-ASM-07,f(x)=x−1+4/(x+1): f′=(x−1)(x+3)/(x+1)²,sympy exact,PASS
+SCR-ASM-07,"f(0)=3, f′(0)=−3, tangent y=−3x+3",sympy exact,PASS
+SCR-ASM-08,"table on ]−1,+∞[: f′<0 then 0 at 1 then >0; f(1)=2; limits +∞ at −1⁺ and +∞",sympy exact,PASS
+SCR-ASM-07,paper: 4×40 + 4×60 + 2×100 = 600,sympy exact,PASS
+SCR-ASM-08,summary 20+14+20+12+13 = 79; part 8+4+0 = 12,sympy exact,PASS
+SCR-ASM-04,per-skill 3+2+1 = 6 of 8; needs-work 2+1+0 = 3 of 8,sympy exact,PASS
+SCR-GAM-G1,"√2≈1.41, √3≈1.73, 5/3≈1.67 = 1+2/3",sympy exact,PASS
+SCR-GAM-G1,result: placements within 0.05 except 5/3 at 1.50 → 7 of 8,sympy exact,PASS
+SCR-GAM-G2,"2x+2=10, 3x+2=x+10, 2x+3=11 → 4; x+5=12 → 7; 3x=15, 5x−3=2x+12 → 5",sympy exact,PASS
+SCR-GAM-G2,removing 2 from one side only breaks balance: 2x ≠ 10 when 2x+2 = 10,sympy exact,PASS
+SCR-CUR-04,60/45 = (4×15)/(3×15) = 4/3,sympy exact,PASS
+SCR-CUR-04,lim x→+∞ (2x+1)/(x−3) = lim 2x/x = 2,sympy exact,PASS
+SCR-CUR-07,(a±b)² = a² ± 2ab + b²,sympy exact,PASS
+SCR-REV-01,lim x→+∞ (x²+1)/(2x²−x) = 1/2 (not +∞),sympy exact,PASS
+SCR-REV-01,lim x→0⁺ 1/x = +∞ (not 0),sympy exact,PASS
+SCR-REV-01,"lim x→2 (x²−4)/(x−2) = 4 (0/0 form, exists)",sympy exact,PASS
+SCR-REV-01,"gcd(24,36) = 12 (not 6); 6/9 not lowest terms of 24/36",sympy exact,PASS
+SCR-REV-02,15/25 = 3/5,sympy exact,PASS
+SCR-PLY-02,"f=(2x+1)/(x−3): f(10)=3, f(100)≈2.072, f(1000)≈2.007, limit 2",sympy exact,PASS
+SCR-PLY-07,15/20 = 3/4,sympy exact,PASS
+SCR-ENT-03,12/18 = 2/3,sympy exact,PASS
+SCR-PRG-07,"gems: lesson 10, 4× practice 5 = 20 → 30/day under cap 40",sympy exact,PASS
+SCR-PRG-04,26+34+18 = 78 minutes; 39/52 = 75%,sympy exact,PASS
+SCR-PLN-02,23 weeks × 5 sessions = 115,sympy exact,PASS
+SCR-PLN-06,session gems lesson 10 + practice 5 = 15,sympy exact,PASS
+SCR-ASM-04,"default dots → reducing 3/3, comparing 2/3, adding 1/2; total 6",sympy exact,PASS
+SCR-ASM-04,"needs-work dots → reducing 2/3, comparing 1/3, adding 0/2; total 3",sympy exact,PASS
+SCR-HOME-02,Tue 8 Dec 2026 → Thu 20 May 2027 = 163 days (and both weekdays),sympy exact,PASS
+SCR-PRF-01,Nour 'ثابتة فأعلى' 3 = 1 mastered + 2 proficient (PRG-01),sympy exact,PASS
+SCR-CUR-02,algebra book 4+3+3+3+2 = 15 sections in 5 units,sympy exact,PASS
+SCR-SYS-04,export 30 Nov is 8 days before Tue 8 Dec,sympy exact,PASS

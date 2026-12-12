@@ -1,0 +1,67 @@
+/* ===== Direction B · هندسة دمشقية (Damascene geometry) =====
+   Islamic geometric ornament is pure mathematics and local identity: eight-point stars, chamfered tiles, gold hairlines.
+   The pattern is earned: it reveals itself as the student masters units. G9 teal and terracotta; Bac indigo and gold. */
+body[data-dir="B"] #viewport {
+  --font-display: "Readex Pro", "Plex Arabic", sans-serif; --font-body: "Plex Arabic", "Inter", sans-serif; --display-track: -.01em;
+  --bg: #F5EFE3; --paper: #FFFCF5; --ink: #1C2830; --ink-2: #5C6468; --line: rgba(160, 120, 40, .28);
+  --pri: #0D5C63; --on-pri: #FFF8EA; --pri-2: #083F44; --gold: #A87B22; --gold-2: #E3C46B; --terra: #B4502A; --hl: #F3DFA6; --hl-2: #CFE7DF;
+  --red: #9C4120; --ok: #0A6B4E; --ok-bg: #DCEFE5; --bad-bg: #F7E1D7; --math-ink: #1C2830; --cut: 12px;
+  --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23A87B22' stroke-opacity='.14' stroke-width='1'%3E%3Cpath d='M28 6l6 16 16 6-16 6-6 16-6-16-16-6 16-6z'/%3E%3Cpath d='M12.4 12.4L28 20l15.6-7.6L36 28l7.6 15.6L28 36l-15.6 7.6L20 28z'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: var(--star); background-size: 56px 56px;
+}
+body[data-dir="B"][data-stage="bac"] #viewport { --pri: #25306E; --pri-2: #171F4D; --hl-2: #DADDF2; }
+body[data-dir="B"][data-theme="dark"] #viewport {
+  --bg: #0D1A21; --paper: #13252E; --ink: #F2EADA; --ink-2: #BDB6A6; --line: rgba(227, 196, 107, .22);
+  --pri: #4DBDB3; --on-pri: #062226; --pri-2: #9EE3DB; --gold: #E3C46B; --gold-2: #F4DE9A; --terra: #F09A73; --hl: rgba(227, 196, 107, .2); --hl-2: rgba(77, 189, 179, .18);
+  --red: #F09A73; --ok: #7FDDB9; --ok-bg: rgba(127, 221, 185, .13); --bad-bg: rgba(240, 154, 115, .14); --math-ink: #F7F1E3;
+  --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23E3C46B' stroke-opacity='.08' stroke-width='1'%3E%3Cpath d='M28 6l6 16 16 6-16 6-6 16-6-16-16-6 16-6z'/%3E%3Cpath d='M12.4 12.4L28 20l15.6-7.6L36 28l7.6 15.6L28 36l-15.6 7.6L20 28z'/%3E%3C/g%3E%3C/svg%3E");
+}
+body[data-dir="B"][data-theme="dark"][data-stage="bac"] #viewport { --bg: #0E1230; --paper: #161B40; --pri: #8FA0FF; --on-pri: #0B1030; --pri-2: #C9D1FF; }
+body[data-dir="B"] .scr { background: transparent; }
+
+/* chamfered geometry everywhere */
+body[data-dir="B"] .btn, body[data-dir="B"] .card, body[data-dir="B"] .chip, body[data-dir="B"] .iconbtn {
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)); border-radius: 0; }
+body[data-dir="B"] .btn.primary { background: var(--pri); color: var(--on-pri); }
+body[data-dir="B"] .btn.primary::after { content: "✦"; color: var(--gold-2); font-size: 11px; margin-inline-start: 4px; }
+body[data-dir="B"] .btn.quiet { background: var(--paper); color: var(--pri); box-shadow: inset 0 0 0 1.5px var(--gold); }
+body[data-dir="B"] .btn.ghost { color: var(--pri); }
+body[data-dir="B"] .iconbtn { background: var(--paper); --cut: 10px; }
+body[data-dir="B"] .card { background: var(--paper); padding: 16px 18px; box-shadow: inset 0 0 0 1px var(--line); --cut: 14px; }
+body[data-dir="B"] .card.framed { box-shadow: inset 0 0 0 1px var(--gold), inset 0 0 0 5px var(--paper), inset 0 0 0 6px var(--line); }
+body[data-dir="B"] .hl { color: var(--pri); font-weight: 700; }
+body[data-dir="B"] .chip { background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); --cut: 8px; }
+body[data-dir="B"] .chip.on { background: var(--pri); color: var(--on-pri); }
+body[data-dir="B"] .ring-bg { stroke: var(--line); } body[data-dir="B"] .ring-fg { stroke: var(--gold); stroke-linecap: butt; }
+body[data-dir="B"] .nav { background: var(--paper); box-shadow: 0 -1px 0 var(--line); }
+body[data-dir="B"] .nv { color: var(--ink-2); } body[data-dir="B"] .nv.on { color: var(--pri); }
+body[data-dir="B"] .nv.on .nv-i { background: var(--hl-2); clip-path: polygon(50% 0, 62% 30%, 100% 50%, 62% 70%, 50% 100%, 38% 70%, 0 50%, 38% 30%); width: 40px; height: 40px; margin-top: -4px; }
+body[data-dir="B"] .sheet { background: var(--paper); border-top: 3px double var(--gold); }
+body[data-dir="B"] .stamp { width: 84px; height: 84px; display: inline-grid; place-items: center; background: var(--gold); color: var(--on-pri); font: 700 13px var(--font-display);
+  clip-path: polygon(50% 0, 61% 26%, 85% 15%, 74% 39%, 100% 50%, 74% 61%, 85% 85%, 61% 74%, 50% 100%, 39% 74%, 15% 85%, 26% 61%, 0 50%, 26% 39%, 15% 15%, 39% 26%); }
+
+/* Round 2 · B takes C's Bac night sky (owner brief): deep indigo with a soft violet glow and sparse stars under the gold star lattice. */
+body[data-dir="B"][data-theme="dark"][data-stage="bac"] #viewport {
+  --gold: #E8C872; --line: rgba(200, 190, 255, .2); --hl-2: rgba(143, 160, 255, .16);
+  background-image: var(--star), radial-gradient(1px 1px at 40px 60px, rgba(255,255,255,.7), transparent), radial-gradient(1px 1px at 300px 140px, rgba(255,255,255,.6), transparent), radial-gradient(1.5px 1.5px at 180px 330px, rgba(220,210,255,.7), transparent), radial-gradient(80% 45% at 85% 0%, rgba(120, 100, 255, .30), transparent 62%), radial-gradient(60% 40% at 0% 45%, rgba(60, 150, 255, .12), transparent 60%);
+  background-size: 56px 56px, 373px 400px, 373px 400px, 373px 400px, 100% 100%, 100% 100%; }
+
+/* D-023 (2026-12-10) · Bac night sky in light theme too: the status bar, the header and the readiness hero sit on a night band;
+   the path below stays on paper. Inside the band the dark Bac tokens apply, so every colour in it is the measured dark pair. */
+body[data-dir="B"][data-stage="bac"][data-theme="light"] .scr[data-screen="home"] > .status,
+body[data-dir="B"][data-stage="bac"][data-theme="light"] .scr[data-screen="home"] > .home-top,
+body[data-dir="B"][data-stage="bac"][data-theme="light"] .sky-band {
+  --bg: #0E1230; --paper: #161B40; --ink: #F2EADA; --ink-2: #BDB6A6; --line: rgba(200, 190, 255, .2);
+  --pri: #8FA0FF; --on-pri: #0B1030; --pri-2: #C9D1FF; --gold: #E8C872; --gold-2: #F4DE9A; --hl: rgba(227, 196, 107, .2); --hl-2: rgba(143, 160, 255, .16);
+  --red: #F09A73; --ok: #7FDDB9; --ok-bg: rgba(127, 221, 185, .13); --bad-bg: rgba(240, 154, 115, .14); --math-ink: #F7F1E3;
+  color: var(--ink); background-color: #0E1230;
+  background-image: radial-gradient(1px 1px at 40px 18px, rgba(255,255,255,.75), transparent), radial-gradient(1px 1px at 300px 30px, rgba(255,255,255,.6), transparent), radial-gradient(1.5px 1.5px at 190px 12px, rgba(220,210,255,.7), transparent);
+  background-size: 373px 44px; }
+body[data-dir="B"][data-stage="bac"][data-theme="light"] .sky-band {
+  margin: -4px -18px 0; padding: 6px 18px 18px;
+  background-image: radial-gradient(1px 1px at 40px 60px, rgba(255,255,255,.7), transparent), radial-gradient(1px 1px at 300px 140px, rgba(255,255,255,.6), transparent), radial-gradient(1.5px 1.5px at 180px 230px, rgba(220,210,255,.7), transparent), radial-gradient(80% 60% at 85% 0%, rgba(120, 100, 255, .26), transparent 62%);
+  background-size: 373px 300px, 373px 300px, 373px 300px, 100% 100%; }
+body[data-dir="B"][data-stage="bac"] .sky-band .card.framed { box-shadow: inset 0 0 0 1px var(--gold), inset 0 0 0 5px var(--paper), inset 0 0 0 6px var(--line); }
+/* D-023 · C's floating "next step" card, in B's language: solid paper, gold frame, chamfered */
+body[data-dir="B"] .next-C { box-shadow: inset 0 0 0 1.5px var(--gold), 0 10px 28px rgba(20, 20, 40, .22); }
+body[data-dir="B"] .home-body { padding-bottom: 168px; }

@@ -1,0 +1,16 @@
+run 2026-12-10T14:15Z · mode default · 183 screen states × 16 settings (g9/bac × ar/en × light/dark × 100/200%) + taps + reduced motion
+
+
+
+
+PASS · target · 0 hits · 0 distinct
+PASS · name · 0 hits · 0 distinct
+PASS · keyboard · 0 hits · 0 distinct
+PASS · contrast · 0 hits · 0 distinct
+PASS · overflow · 0 hits · 0 distinct
+PASS · motion · 0 hits · 0 distinct
+FAIL · focus · 1 hits · 1 distinct
+PASS · rtl · 0 hits · 0 distinct
+PASS · error · 0 hits · 0 distinct
+focus | g9 #home .next-C [data-go] Back did not return focus to the opener
+A11Y 8/9

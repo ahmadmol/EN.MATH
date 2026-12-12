@@ -1,0 +1,225 @@
+direction,theme,stage,fg,bg,ratio,min,result,use
+A,light,g9,--ink,--bg,13.93,4.5,PASS,text on background
+A,light,g9,--ink,--paper,14.54,4.5,PASS,text on card
+A,light,g9,--ink-2,--paper,5.92,4.5,PASS,secondary text on card
+A,light,g9,--ink-2,--bg,5.67,4.5,PASS,secondary text on background
+A,light,g9,--on-pri,--pri,6.71,4.5,PASS,primary button label
+A,light,g9,--pri,--paper,6.60,3.0,PASS,active icon / outline (non-text)
+A,light,g9,--pri,--paper,6.60,4.5,PASS,"primary-coloured text (links, chips)"
+A,light,g9,--ok,--ok-bg,5.30,4.5,PASS,correct feedback text
+A,light,g9,--red,--bad-bg,5.27,4.5,PASS,wrong feedback text
+A,light,g9,--math-ink,--paper,14.54,4.5,PASS,maths on card
+A,light,g9,#9A5A08,"('mix', '#E08A1E', 0.16)",4.65,4.5,PASS,form card heading (amber)
+A,light,g9,#B8650A,"('mix', '#E08A1E', 0.16)",3.64,3.0,PASS,form card icon
+A,light,g9,#B8650A,"('mix', '#E08A1E', 0.18)",3.58,3.0,PASS,warning banner icon
+A,light,g9,#8A4C05,"('mix', '#E08A1E', 0.2)",5.52,4.5,PASS,"""you were sure"" tag text"
+A,light,g9,#2B1A00,"('tok', '--gold', '#E08A1E')",6.26,3.0,PASS,flag on / gold chip icon
+A,light,g9,#2B1A00,"('tok', '--gold', '#E0A400')",7.58,3.0,PASS,energy cell icon
+A,light,g9,#2A8FBD,"('surf',)",3.58,3.0,PASS,gem icon
+A,light,g9,#D4501A,"('surf',)",4.16,3.0,PASS,streak flame icon
+A,light,bac,--ink,--bg,13.93,4.5,PASS,text on background
+A,light,bac,--ink,--paper,14.54,4.5,PASS,text on card
+A,light,bac,--ink-2,--paper,5.92,4.5,PASS,secondary text on card
+A,light,bac,--ink-2,--bg,5.67,4.5,PASS,secondary text on background
+A,light,bac,--on-pri,--pri,10.56,4.5,PASS,primary button label
+A,light,bac,--pri,--paper,10.39,3.0,PASS,active icon / outline (non-text)
+A,light,bac,--pri,--paper,10.39,4.5,PASS,"primary-coloured text (links, chips)"
+A,light,bac,--ok,--ok-bg,5.30,4.5,PASS,correct feedback text
+A,light,bac,--red,--bad-bg,5.27,4.5,PASS,wrong feedback text
+A,light,bac,--math-ink,--paper,14.54,4.5,PASS,maths on card
+A,light,bac,#9A5A08,"('mix', '#E08A1E', 0.16)",4.65,4.5,PASS,form card heading (amber)
+A,light,bac,#B8650A,"('mix', '#E08A1E', 0.16)",3.64,3.0,PASS,form card icon
+A,light,bac,#B8650A,"('mix', '#E08A1E', 0.18)",3.58,3.0,PASS,warning banner icon
+A,light,bac,#8A4C05,"('mix', '#E08A1E', 0.2)",5.52,4.5,PASS,"""you were sure"" tag text"
+A,light,bac,#2B1A00,"('tok', '--gold', '#E08A1E')",6.26,3.0,PASS,flag on / gold chip icon
+A,light,bac,#2B1A00,"('tok', '--gold', '#E0A400')",7.58,3.0,PASS,energy cell icon
+A,light,bac,#2A8FBD,"('surf',)",3.58,3.0,PASS,gem icon
+A,light,bac,#D4501A,"('surf',)",4.16,3.0,PASS,streak flame icon
+A,dark,g9,--ink,--bg,13.03,4.5,PASS,text on background
+A,dark,g9,--ink,--paper,11.42,4.5,PASS,text on card
+A,dark,g9,--ink-2,--paper,6.94,4.5,PASS,secondary text on card
+A,dark,g9,--ink-2,--bg,7.92,4.5,PASS,secondary text on background
+A,dark,g9,--on-pri,--pri,8.83,4.5,PASS,primary button label
+A,dark,g9,--pri,--paper,7.25,3.0,PASS,active icon / outline (non-text)
+A,dark,g9,--pri,--paper,7.25,4.5,PASS,"primary-coloured text (links, chips)"
+A,dark,g9,--ok,--ok-bg,5.76,4.5,PASS,correct feedback text
+A,dark,g9,--red,--bad-bg,4.97,4.5,PASS,wrong feedback text
+A,dark,g9,--math-ink,--paper,11.99,4.5,PASS,maths on card
+A,dark,g9,#FFC27A,"('mix', '#E08A1E', 0.16)",6.51,4.5,PASS,form card heading (amber)
+A,dark,g9,#FFC27A,"('mix', '#E08A1E', 0.16)",6.51,3.0,PASS,form card icon
+A,dark,g9,#FFB35C,"('mix', '#E08A1E', 0.18)",5.64,3.0,PASS,warning banner icon
+A,dark,g9,#FFC27A,"('mix', '#E08A1E', 0.2)",6.10,4.5,PASS,"""you were sure"" tag text"
+A,dark,g9,#2B1A00,"('tok', '--gold', '#E08A1E')",6.26,3.0,PASS,flag on / gold chip icon
+A,dark,g9,#2B1A00,"('tok', '--gold', '#E0A400')",7.58,3.0,PASS,energy cell icon
+A,dark,g9,#2A8FBD,"('surf',)",3.61,3.0,PASS,gem icon
+A,dark,g9,#D4501A,"('surf',)",3.11,3.0,PASS,streak flame icon
+A,dark,bac,--ink,--bg,13.87,4.5,PASS,text on background
+A,dark,bac,--ink,--paper,12.20,4.5,PASS,text on card
+A,dark,bac,--ink-2,--paper,7.41,4.5,PASS,secondary text on card
+A,dark,bac,--ink-2,--bg,8.43,4.5,PASS,secondary text on background
+A,dark,bac,--on-pri,--pri,9.17,4.5,PASS,primary button label
+A,dark,bac,--pri,--paper,8.04,3.0,PASS,active icon / outline (non-text)
+A,dark,bac,--pri,--paper,8.04,4.5,PASS,"primary-coloured text (links, chips)"
+A,dark,bac,--ok,--ok-bg,6.15,4.5,PASS,correct feedback text
+A,dark,bac,--red,--bad-bg,5.30,4.5,PASS,wrong feedback text
+A,dark,bac,--math-ink,--paper,12.80,4.5,PASS,maths on card
+A,dark,bac,#FFC27A,"('mix', '#E08A1E', 0.16)",6.96,4.5,PASS,form card heading (amber)
+A,dark,bac,#FFC27A,"('mix', '#E08A1E', 0.16)",6.96,3.0,PASS,form card icon
+A,dark,bac,#FFB35C,"('mix', '#E08A1E', 0.18)",6.02,3.0,PASS,warning banner icon
+A,dark,bac,#FFC27A,"('mix', '#E08A1E', 0.2)",6.50,4.5,PASS,"""you were sure"" tag text"
+A,dark,bac,#2B1A00,"('tok', '--gold', '#E08A1E')",6.26,3.0,PASS,flag on / gold chip icon
+A,dark,bac,#2B1A00,"('tok', '--gold', '#E0A400')",7.58,3.0,PASS,energy cell icon
+A,dark,bac,#2A8FBD,"('surf',)",3.85,3.0,PASS,gem icon
+A,dark,bac,#D4501A,"('surf',)",3.32,3.0,PASS,streak flame icon
+B,light,g9,--ink,--bg,13.14,4.5,PASS,text on background
+B,light,g9,--ink,--paper,14.69,4.5,PASS,text on card
+B,light,g9,--ink-2,--paper,5.89,4.5,PASS,secondary text on card
+B,light,g9,--ink-2,--bg,5.27,4.5,PASS,secondary text on background
+B,light,g9,--on-pri,--pri,7.28,4.5,PASS,primary button label
+B,light,g9,--pri,--paper,7.51,3.0,PASS,active icon / outline (non-text)
+B,light,g9,--pri,--paper,7.51,4.5,PASS,"primary-coloured text (links, chips)"
+B,light,g9,--ok,--ok-bg,5.43,4.5,PASS,correct feedback text
+B,light,g9,--red,--bad-bg,5.24,4.5,PASS,wrong feedback text
+B,light,g9,--gold,--paper,3.71,3.0,PASS,mastery gold (graphic)
+B,light,g9,--math-ink,--paper,14.69,4.5,PASS,maths on card
+B,light,g9,#9A5A08,"('mix', '#E08A1E', 0.16)",4.62,4.5,PASS,form card heading (amber)
+B,light,g9,#B8650A,"('mix', '#E08A1E', 0.16)",3.62,3.0,PASS,form card icon
+B,light,g9,#B8650A,"('mix', '#E08A1E', 0.18)",3.55,3.0,PASS,warning banner icon
+B,light,g9,#8A4C05,"('mix', '#E08A1E', 0.2)",5.49,4.5,PASS,"""you were sure"" tag text"
+B,light,g9,#2B1A00,"('lit', '#D9822B')",5.74,3.0,PASS,review-due node icon (B)
+B,light,g9,#2B1A00,"('tok', '--gold', '#E08A1E')",4.42,3.0,PASS,flag on / gold chip icon
+B,light,g9,#2B1A00,"('tok', '--gold', '#E0A400')",4.42,3.0,PASS,energy cell icon
+B,light,g9,#2A8FBD,"('surf',)",3.56,3.0,PASS,gem icon
+B,light,g9,#D4501A,"('surf',)",4.13,3.0,PASS,streak flame icon
+B,light,bac,--ink,--bg,13.14,4.5,PASS,text on background
+B,light,bac,--ink,--paper,14.69,4.5,PASS,text on card
+B,light,bac,--ink-2,--paper,5.89,4.5,PASS,secondary text on card
+B,light,bac,--ink-2,--bg,5.27,4.5,PASS,secondary text on background
+B,light,bac,--on-pri,--pri,11.51,4.5,PASS,primary button label
+B,light,bac,--pri,--paper,11.87,3.0,PASS,active icon / outline (non-text)
+B,light,bac,--pri,--paper,11.87,4.5,PASS,"primary-coloured text (links, chips)"
+B,light,bac,--ok,--ok-bg,5.43,4.5,PASS,correct feedback text
+B,light,bac,--red,--bad-bg,5.24,4.5,PASS,wrong feedback text
+B,light,bac,--gold,--paper,3.71,3.0,PASS,mastery gold (graphic)
+B,light,bac,--math-ink,--paper,14.69,4.5,PASS,maths on card
+B,light,bac,#9A5A08,"('mix', '#E08A1E', 0.16)",4.62,4.5,PASS,form card heading (amber)
+B,light,bac,#B8650A,"('mix', '#E08A1E', 0.16)",3.62,3.0,PASS,form card icon
+B,light,bac,#B8650A,"('mix', '#E08A1E', 0.18)",3.55,3.0,PASS,warning banner icon
+B,light,bac,#8A4C05,"('mix', '#E08A1E', 0.2)",5.49,4.5,PASS,"""you were sure"" tag text"
+B,light,bac,#2B1A00,"('lit', '#D9822B')",5.74,3.0,PASS,review-due node icon (B)
+B,light,bac,#2B1A00,"('tok', '--gold', '#E08A1E')",4.42,3.0,PASS,flag on / gold chip icon
+B,light,bac,#2B1A00,"('tok', '--gold', '#E0A400')",4.42,3.0,PASS,energy cell icon
+B,light,bac,#2A8FBD,"('surf',)",3.56,3.0,PASS,gem icon
+B,light,bac,#D4501A,"('surf',)",4.13,3.0,PASS,streak flame icon
+B,dark,g9,--ink,--bg,14.79,4.5,PASS,text on background
+B,dark,g9,--ink,--paper,13.18,4.5,PASS,text on card
+B,dark,g9,--ink-2,--paper,7.81,4.5,PASS,secondary text on card
+B,dark,g9,--ink-2,--bg,8.77,4.5,PASS,secondary text on background
+B,dark,g9,--on-pri,--pri,7.31,4.5,PASS,primary button label
+B,dark,g9,--pri,--paper,6.94,3.0,PASS,active icon / outline (non-text)
+B,dark,g9,--pri,--paper,6.94,4.5,PASS,"primary-coloured text (links, chips)"
+B,dark,g9,--ok,--ok-bg,7.17,4.5,PASS,correct feedback text
+B,dark,g9,--red,--bad-bg,5.61,4.5,PASS,wrong feedback text
+B,dark,g9,--gold,--paper,9.29,3.0,PASS,mastery gold (graphic)
+B,dark,g9,--math-ink,--paper,14.00,4.5,PASS,maths on card
+B,dark,g9,#FFC27A,"('mix', '#E08A1E', 0.16)",7.83,4.5,PASS,form card heading (amber)
+B,dark,g9,#FFC27A,"('mix', '#E08A1E', 0.16)",7.83,3.0,PASS,form card icon
+B,dark,g9,#FFB35C,"('mix', '#E08A1E', 0.18)",6.76,3.0,PASS,warning banner icon
+B,dark,g9,#FFC27A,"('mix', '#E08A1E', 0.2)",7.30,4.5,PASS,"""you were sure"" tag text"
+B,dark,g9,#2B1A00,"('lit', '#D9822B')",5.74,3.0,PASS,review-due node icon (B)
+B,dark,g9,#2B1A00,"('tok', '--gold', '#E08A1E')",9.90,3.0,PASS,flag on / gold chip icon
+B,dark,g9,#2B1A00,"('tok', '--gold', '#E0A400')",9.90,3.0,PASS,energy cell icon
+B,dark,g9,#2A8FBD,"('surf',)",4.33,3.0,PASS,gem icon
+B,dark,g9,#D4501A,"('surf',)",3.73,3.0,PASS,streak flame icon
+B,dark,bac,--ink,--bg,15.30,4.5,PASS,text on background
+B,dark,bac,--ink,--paper,13.88,4.5,PASS,text on card
+B,dark,bac,--ink-2,--paper,8.23,4.5,PASS,secondary text on card
+B,dark,bac,--ink-2,--bg,9.07,4.5,PASS,secondary text on background
+B,dark,bac,--on-pri,--pri,7.64,4.5,PASS,primary button label
+B,dark,bac,--pri,--paper,6.83,3.0,PASS,active icon / outline (non-text)
+B,dark,bac,--pri,--paper,6.83,4.5,PASS,"primary-coloured text (links, chips)"
+B,dark,bac,--ok,--ok-bg,7.69,4.5,PASS,correct feedback text
+B,dark,bac,--red,--bad-bg,5.94,4.5,PASS,wrong feedback text
+B,dark,bac,--gold,--paper,10.23,3.0,PASS,mastery gold (graphic)
+B,dark,bac,--math-ink,--paper,14.74,4.5,PASS,maths on card
+B,dark,bac,#FFC27A,"('mix', '#E08A1E', 0.16)",8.32,4.5,PASS,form card heading (amber)
+B,dark,bac,#FFC27A,"('mix', '#E08A1E', 0.16)",8.32,3.0,PASS,form card icon
+B,dark,bac,#FFB35C,"('mix', '#E08A1E', 0.18)",7.19,3.0,PASS,warning banner icon
+B,dark,bac,#FFC27A,"('mix', '#E08A1E', 0.2)",7.75,4.5,PASS,"""you were sure"" tag text"
+B,dark,bac,#2B1A00,"('lit', '#D9822B')",5.74,3.0,PASS,review-due node icon (B)
+B,dark,bac,#2B1A00,"('tok', '--gold', '#E08A1E')",10.34,3.0,PASS,flag on / gold chip icon
+B,dark,bac,#2B1A00,"('tok', '--gold', '#E0A400')",10.34,3.0,PASS,energy cell icon
+B,dark,bac,#2A8FBD,"('surf',)",4.56,3.0,PASS,gem icon
+B,dark,bac,#D4501A,"('surf',)",3.92,3.0,PASS,streak flame icon
+C,light,g9,--ink,--bg,14.97,4.5,PASS,text on background
+C,light,g9,--ink,--solid,16.30,4.5,PASS,text on card
+C,light,g9,--ink-2,--solid,6.80,4.5,PASS,secondary text on card
+C,light,g9,--ink-2,--bg,6.25,4.5,PASS,secondary text on background
+C,light,g9,--on-pri,--pri,6.02,4.5,PASS,primary button label
+C,light,g9,--pri,--solid,5.79,3.0,PASS,active icon / outline (non-text)
+C,light,g9,--pri,--solid,5.79,4.5,PASS,"primary-coloured text (links, chips)"
+C,light,g9,--ok,--ok-bg,4.54,4.5,PASS,correct feedback text
+C,light,g9,--red,--bad-bg,4.50,4.5,PASS,wrong feedback text
+C,light,g9,--math-ink,--solid,16.30,4.5,PASS,maths on card
+C,light,g9,#9A5A08,"('mix', '#E08A1E', 0.16)",4.55,4.5,PASS,form card heading (amber)
+C,light,g9,#B8650A,"('mix', '#E08A1E', 0.16)",3.57,3.0,PASS,form card icon
+C,light,g9,#B8650A,"('mix', '#E08A1E', 0.18)",3.50,3.0,PASS,warning banner icon
+C,light,g9,#8A4C05,"('mix', '#E08A1E', 0.2)",5.41,4.5,PASS,"""you were sure"" tag text"
+C,light,g9,#2B1A00,"('tok', '--gold', '#E08A1E')",6.26,3.0,PASS,flag on / gold chip icon
+C,light,g9,#2B1A00,"('tok', '--gold', '#E0A400')",7.58,3.0,PASS,energy cell icon
+C,light,g9,#2A8FBD,"('surf',)",3.50,3.0,PASS,gem icon
+C,light,g9,#D4501A,"('surf',)",4.07,3.0,PASS,streak flame icon
+C,light,bac,--ink,--bg,14.97,4.5,PASS,text on background
+C,light,bac,--ink,--solid,16.30,4.5,PASS,text on card
+C,light,bac,--ink-2,--solid,6.80,4.5,PASS,secondary text on card
+C,light,bac,--ink-2,--bg,6.25,4.5,PASS,secondary text on background
+C,light,bac,--on-pri,--pri,6.65,4.5,PASS,primary button label
+C,light,bac,--pri,--solid,6.39,3.0,PASS,active icon / outline (non-text)
+C,light,bac,--pri,--solid,6.39,4.5,PASS,"primary-coloured text (links, chips)"
+C,light,bac,--ok,--ok-bg,4.54,4.5,PASS,correct feedback text
+C,light,bac,--red,--bad-bg,4.50,4.5,PASS,wrong feedback text
+C,light,bac,--math-ink,--solid,16.30,4.5,PASS,maths on card
+C,light,bac,#9A5A08,"('mix', '#E08A1E', 0.16)",4.55,4.5,PASS,form card heading (amber)
+C,light,bac,#B8650A,"('mix', '#E08A1E', 0.16)",3.57,3.0,PASS,form card icon
+C,light,bac,#B8650A,"('mix', '#E08A1E', 0.18)",3.50,3.0,PASS,warning banner icon
+C,light,bac,#8A4C05,"('mix', '#E08A1E', 0.2)",5.41,4.5,PASS,"""you were sure"" tag text"
+C,light,bac,#2B1A00,"('tok', '--gold', '#E08A1E')",6.26,3.0,PASS,flag on / gold chip icon
+C,light,bac,#2B1A00,"('tok', '--gold', '#E0A400')",7.58,3.0,PASS,energy cell icon
+C,light,bac,#2A8FBD,"('surf',)",3.50,3.0,PASS,gem icon
+C,light,bac,#D4501A,"('surf',)",4.07,3.0,PASS,streak flame icon
+C,dark,g9,--ink,--bg,16.82,4.5,PASS,text on background
+C,dark,g9,--ink,--solid,15.00,4.5,PASS,text on card
+C,dark,g9,--ink-2,--solid,8.11,4.5,PASS,secondary text on card
+C,dark,g9,--ink-2,--bg,9.10,4.5,PASS,secondary text on background
+C,dark,g9,--on-pri,--pri,12.71,4.5,PASS,primary button label
+C,dark,g9,--pri,--solid,11.50,3.0,PASS,active icon / outline (non-text)
+C,dark,g9,--pri,--solid,11.50,4.5,PASS,"primary-coloured text (links, chips)"
+C,dark,g9,--ok,--ok-bg,9.10,4.5,PASS,correct feedback text
+C,dark,g9,--red,--bad-bg,6.14,4.5,PASS,wrong feedback text
+C,dark,g9,--math-ink,--solid,15.65,4.5,PASS,maths on card
+C,dark,g9,#FFC27A,"('mix', '#E08A1E', 0.16)",8.40,4.5,PASS,form card heading (amber)
+C,dark,g9,#FFC27A,"('mix', '#E08A1E', 0.16)",8.40,3.0,PASS,form card icon
+C,dark,g9,#FFB35C,"('mix', '#E08A1E', 0.18)",7.26,3.0,PASS,warning banner icon
+C,dark,g9,#FFC27A,"('mix', '#E08A1E', 0.2)",7.82,4.5,PASS,"""you were sure"" tag text"
+C,dark,g9,#2B1A00,"('tok', '--gold', '#E08A1E')",6.26,3.0,PASS,flag on / gold chip icon
+C,dark,g9,#2B1A00,"('tok', '--gold', '#E0A400')",7.58,3.0,PASS,energy cell icon
+C,dark,g9,#2A8FBD,"('surf',)",4.63,3.0,PASS,gem icon
+C,dark,g9,#D4501A,"('surf',)",3.99,3.0,PASS,streak flame icon
+C,dark,bac,--ink,--bg,16.82,4.5,PASS,text on background
+C,dark,bac,--ink,--solid,15.00,4.5,PASS,text on card
+C,dark,bac,--ink-2,--solid,8.11,4.5,PASS,secondary text on card
+C,dark,bac,--ink-2,--bg,9.10,4.5,PASS,secondary text on background
+C,dark,bac,--on-pri,--pri,8.12,4.5,PASS,primary button label
+C,dark,bac,--pri,--solid,7.29,3.0,PASS,active icon / outline (non-text)
+C,dark,bac,--pri,--solid,7.29,4.5,PASS,"primary-coloured text (links, chips)"
+C,dark,bac,--ok,--ok-bg,9.10,4.5,PASS,correct feedback text
+C,dark,bac,--red,--bad-bg,6.14,4.5,PASS,wrong feedback text
+C,dark,bac,--math-ink,--solid,15.65,4.5,PASS,maths on card
+C,dark,bac,#FFC27A,"('mix', '#E08A1E', 0.16)",8.40,4.5,PASS,form card heading (amber)
+C,dark,bac,#FFC27A,"('mix', '#E08A1E', 0.16)",8.40,3.0,PASS,form card icon
+C,dark,bac,#FFB35C,"('mix', '#E08A1E', 0.18)",7.26,3.0,PASS,warning banner icon
+C,dark,bac,#FFC27A,"('mix', '#E08A1E', 0.2)",7.82,4.5,PASS,"""you were sure"" tag text"
+C,dark,bac,#2B1A00,"('tok', '--gold', '#E08A1E')",6.26,3.0,PASS,flag on / gold chip icon
+C,dark,bac,#2B1A00,"('tok', '--gold', '#E0A400')",7.58,3.0,PASS,energy cell icon
+C,dark,bac,#2A8FBD,"('surf',)",4.63,3.0,PASS,gem icon
+C,dark,bac,#D4501A,"('surf',)",3.99,3.0,PASS,streak flame icon

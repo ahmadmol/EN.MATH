@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EN.MATH · معرض التصميم</title>
+<style>
+@font-face { font-family: "Readex Pro"; src: url(../studio/fonts/ReadexPro-VF.ttf); font-weight: 160 700; }
+@font-face { font-family: "Plex Arabic"; src: url(../studio/fonts/IBMPlexSansArabic-Regular.ttf); font-weight: 400; }
+@font-face { font-family: "Plex Arabic"; src: url(../studio/fonts/IBMPlexSansArabic-SemiBold.ttf); font-weight: 600; }
+@font-face { font-family: "Inter"; src: url(../studio/fonts/Inter-VF.ttf); font-weight: 100 900; }
+:root { --bg: #f4f2ee; --panel: #ffffff; --ink: #1b1d1f; --muted: #6a6f73; --line: #e2ded6; --accent: #0f6b5c; --accent2: #2d3a8c; --chip: #ebe7df; }
+body.dark { --bg: #0f1214; --panel: #171b1e; --ink: #e8eaeb; --muted: #9aa1a6; --line: #2a3034; --accent: #5ed6bd; --accent2: #aab4ff; --chip: #22282c; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Plex Arabic", "Inter", sans-serif; background: var(--bg); color: var(--ink); }
+header { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.bar { display: flex; align-items: center; gap: 16px; padding: 14px 28px; flex-wrap: wrap; }
+h1 { font-family: "Readex Pro"; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
+h1 small { font-family: "Inter"; font-weight: 500; font-size: 13px; color: var(--muted); margin-inline-start: 8px; }
+.tabs { display: flex; gap: 4px; background: var(--chip); padding: 4px; border-radius: 12px; }
+.tabs button { border: 0; background: none; color: var(--muted); font: 600 14px "Plex Arabic", "Inter"; padding: 8px 14px; border-radius: 9px; cursor: pointer; }
+.tabs button.on { background: var(--panel); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.grow { flex: 1; }
+.filters { display: flex; gap: 10px; padding: 0 28px 14px; flex-wrap: wrap; align-items: center; }
+.fgroup { display: flex; gap: 4px; align-items: center; }
+.fgroup > span { font-size: 12px; color: var(--muted); margin-inline-end: 4px; }
+.chip { border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: 500 13px "Plex Arabic", "Inter"; padding: 6px 11px; border-radius: 999px; cursor: pointer; }
+.chip.on { background: var(--accent); color: var(--panel); border-color: var(--accent); }
+input[type=search] { border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: 14px "Plex Arabic", "Inter"; padding: 8px 14px; border-radius: 10px; width: 220px; }
+.iconbtn { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 10px; padding: 8px 12px; cursor: pointer; font: 600 13px "Inter"; }
+main { padding: 24px 28px 80px; }
+.count { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+.section { margin-bottom: 34px; }
+.section h2 { font-family: "Readex Pro"; font-weight: 600; font-size: 18px; margin-bottom: 4px; }
+.section .sub { font-size: 13px; color: var(--muted); margin-bottom: 14px; font-family: "Inter"; direction: ltr; text-align: right; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 22px 18px; }
+.card { cursor: zoom-in; }
+.phone { border-radius: 26px; overflow: hidden; background: #000; padding: 5px; box-shadow: 0 1px 2px rgba(0,0,0,.1), 0 8px 24px rgba(0,0,0,.08); transition: transform .15s; }
+.card:hover .phone { transform: translateY(-3px); }
+.phone img { display: block; width: 100%; border-radius: 21px; aspect-ratio: 393 / 852; object-fit: cover; background: var(--chip); }
+.cap { margin-top: 8px; font-size: 13px; line-height: 1.35; }
+.cap b { font: 600 12px "Inter"; direction: ltr; display: inline-block; color: var(--accent2); }
+.cap .st { color: var(--muted); }
+.tags { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+.tag { font: 600 10.5px "Inter"; padding: 2px 6px; border-radius: 5px; background: var(--chip); color: var(--muted); text-transform: uppercase; }
+.lb { position: fixed; inset: 0; z-index: 50; background: rgba(5,8,10,.86); display: none; flex-direction: column; }
+.lb.open { display: flex; }
+.lb .top { display: flex; align-items: center; gap: 12px; padding: 14px 24px; color: #fff; }
+.lb .top .t { font-family: "Readex Pro"; font-size: 18px; }
+.lb .top .id { font: 600 13px "Inter"; opacity: .7; direction: ltr; }
+.lb .row { flex: 1; display: flex; gap: 22px; justify-content: center; align-items: center; padding: 10px 24px 28px; overflow-x: auto; }
+.lb figure { display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; }
+.lb figure img { height: calc(100% - 28px); max-height: 852px; border-radius: 22px; border: 5px solid #000; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+.lb figcaption { color: #cfd6da; font: 600 12px "Inter"; }
+.lb .x, .lb .nav { background: rgba(255,255,255,.12); color: #fff; border: 0; border-radius: 10px; padding: 8px 14px; cursor: pointer; font: 600 14px "Inter"; }
+.pair { display: grid; grid-template-columns: 1fr 40px 1fr; gap: 10px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px; }
+.pair .side h3 { font-size: 14px; margin-bottom: 8px; color: var(--muted); font-weight: 600; }
+.pair .side.after h3 { color: var(--accent); }
+.pair .imgs { display: flex; gap: 10px; flex-wrap: wrap; }
+.pair .imgs img { width: 170px; border-radius: 16px; border: 4px solid #000; cursor: zoom-in; }
+.pair .arrow { font-size: 26px; text-align: center; color: var(--muted); }
+.pairs { display: grid; gap: 18px; }
+.empty { padding: 60px; text-align: center; color: var(--muted); }
+table.checks { border-collapse: collapse; width: 100%; background: var(--panel); border-radius: 14px; overflow: hidden; font-size: 13px; }
+table.checks th, table.checks td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: start; }
+table.checks th { font-weight: 600; color: var(--muted); background: var(--chip); }
+.ok { color: #1b8a4a; font-weight: 700; } .bad { color: #c2362b; font-weight: 700; } .warn { color: #b26b00; font-weight: 700; }
+td.mono, .mono { font-family: "Inter"; direction: ltr; unicode-bidi: isolate; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>EN.MATH · معرض التصميم<small id="meta"></small></h1>
+    <div class="tabs" id="levels"></div>
+    <div class="tabs" id="views"></div>
+    <div class="grow"></div>
+    <input type="search" id="q" placeholder="ابحث: SCR-HOME، hint، result…">
+    <button class="iconbtn" id="mode" title="Gallery theme">◐</button>
+  </div>
+  <div class="filters" id="filters"></div>
+</header>
+<main id="main"></main>
+<div class="lb" id="lb"><div class="top"><button class="x" id="lbx">✕</button><span class="t" id="lbt"></span><span class="id" id="lbid"></span><span class="grow"></span><button class="nav" id="lbprev">→</button><button class="nav" id="lbnext">←</button></div><div class="row" id="lbrow"></div></div>
+<script src="data.js"></script>
+<script>
+(() => {
+  const D = window.GALLERY || { levels: [], baseline: [], checks: [] };
+  const GROUPS = { home: 'الرئيسية والمسار', player: 'المشغّل والتمارين', entry: 'الدخول', curriculum: 'المنهج', review: 'المراجعة', assess: 'الاختبارات', games: 'الألعاب', tools: 'الأدوات والحاسبة', progress: 'التقدم والمكافآت', plan: 'الخطة', profile: 'الملف', system: 'النظام' };
+  const S = { level: D.levels.length ? D.levels[0].key : '', view: 'screens', stage: 'all', theme: 'all', lang: 'ar', variant: 'base', q: '' };
+  const $ = (s) => document.querySelector(s);
+  const lvl = () => D.levels.find((l) => l.key === S.level) || { rows: [] };
+  const groupName = (g) => GROUPS[g] || g;
+  const variantOf = (r) => (r.font !== 'readex' ? r.font + (r.fs !== '1' ? '-fs2' : '') : r.fs !== '1' ? 'fs2' : 'base');
+
+  function tabs() {
+    $('#levels').innerHTML = D.levels.map((l) => `<button class="${l.key === S.level ? 'on' : ''}" data-l="${l.key}">${l.label}</button>`).join('');
+    $('#views').innerHTML = [['screens', 'الشاشات'], ['compare', 'قبل ← بعد'], ['checks', 'الفحوص الآلية']].map(([k, a]) => `<button class="${k === S.view ? 'on' : ''}" data-v="${k}">${a}</button>`).join('');
+    const f = (name, key, opts) => `<div class="fgroup"><span>${name}</span>${opts.map(([v, a]) => `<button class="chip ${S[key] === v ? 'on' : ''}" data-k="${key}" data-v="${v}">${a}</button>`).join('')}</div>`;
+    $('#filters').innerHTML = S.view !== 'screens' ? '' : [
+      f('المرحلة', 'stage', [['all', 'الكل'], ['g9', 'التاسع'], ['bac', 'البكالوريا']]),
+      f('الثيم', 'theme', [['all', 'الكل'], ['light', 'فاتح'], ['dark', 'داكن']]),
+      f('اللغة', 'lang', [['all', 'الكل'], ['ar', 'عربي'], ['en', 'English']]),
+      f('النسخة', 'variant', [['all', 'الكل'], ['base', 'أساسية'], ['fs2', 'خط 200%'], ['plex', 'خط Plex'], ['plex-fs2', 'Plex 200%']]),
+    ].join('');
+    const L = lvl();
+    $('#meta').textContent = L.rows.length ? `${L.rows.length} images · ${new Set(L.rows.map((r) => r.id)).size} screens · ${new Set(L.rows.map((r) => r.id + r.state)).size} states` : '';
+  }
+
+  function filtered() {
+    const q = S.q.trim().toLowerCase();
+    return lvl().rows.filter((r) => (S.stage === 'all' || r.stage === S.stage) && (S.theme === 'all' || r.theme === S.theme) && (S.lang === 'all' || r.lang === S.lang) && (S.variant === 'all' || variantOf(r) === S.variant)
+      && (!q || (r.id + ' ' + r.state + ' ' + r.title + ' ' + r.group + ' ' + groupName(r.group)).toLowerCase().includes(q)));
+  }
+
+  function screens() {
+    const rows = filtered();
+    if (!rows.length) return `<div class="empty">لا توجد صور تطابق المرشّحات.</div>`;
+    const by = {};
+    rows.forEach((r) => (by[r.group] = by[r.group] || []).push(r));
+    const order = Object.keys(GROUPS).filter((g) => by[g]).concat(Object.keys(by).filter((g) => !GROUPS[g]));
+    return `<div class="count">${rows.length} صورة</div>` + order.map((g) => `<section class="section"><h2>${groupName(g)}</h2><div class="sub">${[...new Set(by[g].map((r) => r.id))].join(' · ')}</div><div class="grid">${by[g].map((r) => `
+      <div class="card" data-i="${lvl().rows.indexOf(r)}"><div class="phone"><img loading="lazy" src="${lvl().dir}/${r.file}" alt=""></div>
+      <div class="cap"><b>${r.id}</b> <span class="st">· ${r.state}</span><div>${r.title}</div><div class="tags"><span class="tag">${r.stage}</span><span class="tag">${r.lang}</span><span class="tag">${r.theme}</span>${variantOf(r) !== 'base' ? `<span class="tag">${variantOf(r)}</span>` : ''}</div></div></div>`).join('')}</div></section>`).join('');
+  }
+
+  function compare() {
+    if (!D.baseline.length) return `<div class="empty">لا توجد لقطات أساس.</div>`;
+    const L = lvl();
+    return `<div class="pairs">` + D.baseline.map((b) => {
+      const after = L.rows.filter((r) => r.id === b.target && r.lang === 'ar' && variantOf(r) === 'base' && r.theme === (b.theme || 'light')).slice(0, 3);
+      const alt = L.rows.filter((r) => r.id === b.target && r.lang === 'ar' && variantOf(r) === 'base' && r.theme !== (b.theme || 'light')).slice(0, 1);
+      return `<div class="pair"><div class="side"><h3>قبل · ${b.label}</h3><div class="imgs">${b.files.map((f) => `<img src="${f}" data-zoom="${f}">`).join('')}</div></div><div class="arrow">←</div>
+        <div class="side after"><h3>بعد · <span class="mono">${b.target}</span> (${L.label})</h3><div class="imgs">${after.concat(alt).map((r) => `<img src="${L.dir}/${r.file}" data-zoom="${L.dir}/${r.file}">`).join('') || '<span class="st">لم تُرسم بعد</span>'}</div></div></div>`;
+    }).join('') + `</div>`;
+  }
+
+  function checks() {
+    const C = (D.checks || []).filter((c) => !c.level || c.level === S.level);
+    if (!C.length) return `<div class="empty">لم تُشغَّل الفحوص بعد لهذا المستوى.</div>`;
+    return C.map((c) => `<section class="section"><h2>${c.title}</h2><div class="sub">${c.summary || ''}</div><table class="checks"><tr>${c.cols.map((h) => `<th>${h}</th>`).join('')}</tr>${c.rows.map((r) => `<tr>${r.map((v, i) => `<td class="${c.mono && c.mono.includes(i) ? 'mono' : ''} ${v === 'PASS' ? 'ok' : v === 'FAIL' ? 'bad' : v === 'WARN' ? 'warn' : ''}">${v}</td>`).join('')}</tr>`).join('')}</table></section>`).join('');
+  }
+
+  function render() { tabs(); $('#main').innerHTML = S.view === 'screens' ? screens() : S.view === 'compare' ? compare() : checks(); }
+
+  /* lightbox: every variant of one screen+state side by side */
+  let cur = -1, list = [];
+  function openLb(i) {
+    const L = lvl(), r = L.rows[i]; if (!r) return;
+    list = filtered(); cur = list.indexOf(r);
+    const sib = L.rows.filter((x) => x.id === r.id && x.state === r.state).sort((a, b) => (a.lang + a.theme + variantOf(a)).localeCompare(b.lang + b.theme + variantOf(b)));
+    $('#lbt').textContent = r.title + ' · ' + r.state; $('#lbid').textContent = r.id;
+    $('#lbrow').innerHTML = sib.map((x) => `<figure><img src="${L.dir}/${x.file}"><figcaption>${x.lang} · ${x.theme}${variantOf(x) !== 'base' ? ' · ' + variantOf(x) : ''}</figcaption></figure>`).join('');
+    $('#lb').classList.add('open');
+  }
+  function openImg(src) { $('#lbt').textContent = ''; $('#lbid').textContent = src.split('/').pop(); $('#lbrow').innerHTML = `<figure><img src="${src}"></figure>`; cur = -1; $('#lb').classList.add('open'); }
+  function step(d) { if (cur < 0 || !list.length) return; const seen = new Set(); let j = cur; const key = (x) => x.id + '|' + x.state; seen.add(key(list[cur]));
+    do { j = (j + d + list.length) % list.length; } while (seen.has(key(list[j])) && j !== cur); openLb(lvl().rows.indexOf(list[j])); }
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-l],[data-v],[data-k],.card,[data-zoom],#lbx,#lbprev,#lbnext,#mode');
+    if (!b) { if (e.target.id === 'lb' || e.target.id === 'lbrow') $('#lb').classList.remove('open'); return; }
+    if (b.id === 'lbx') return $('#lb').classList.remove('open');
+    if (b.id === 'lbprev') return step(-1);
+    if (b.id === 'lbnext') return step(1);
+    if (b.id === 'mode') { document.body.classList.toggle('dark'); return; }
+    if (b.dataset.zoom) return openImg(b.dataset.zoom);
+    if (b.classList.contains('card')) return openLb(+b.dataset.i);
+    if (b.dataset.l) S.level = b.dataset.l; else if (b.dataset.k) S[b.dataset.k] = b.dataset.v; else if (b.dataset.v) S.view = b.dataset.v;
+    render();
+  });
+  document.addEventListener('keydown', (e) => { if (!$('#lb').classList.contains('open')) return; if (e.key === 'Escape') $('#lb').classList.remove('open'); if (e.key === 'ArrowLeft') step(1); if (e.key === 'ArrowRight') step(-1); });
+  $('#q').addEventListener('input', (e) => { S.q = e.target.value; render(); });
+  render();
+})();
+</script>
+</body>
+</html>
