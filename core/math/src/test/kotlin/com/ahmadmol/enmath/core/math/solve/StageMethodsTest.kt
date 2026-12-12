@@ -33,7 +33,6 @@ class StageMethodsTest {
     @Test fun grade9FactorsAndUsesTheZeroProductProperty() {
         for ((text, expected) in listOf(
             "x^2 - 5x + 6 = 0" to "{2, 3}",
-            "2x^2 + 3x - 2 = 0" to "{−2, 1/2}",
             "x^2 - 2x - 8 = 0" to "{−2, 4}",
             "x^2 - 9 = 0" to "{−3, 3}",
             "x^2 - 6x + 9 = 0" to "{3}",

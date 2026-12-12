@@ -30,7 +30,9 @@ internal object Polynomial {
             return Linear.solve(rel, v, w, conclude)
         }
         val productInput = X.s(rel.rhs) == Expr.ZERO && X.isProduct(rel.lhs, v)
-        val set = when {
+        // Grade 9: the book's own methods on the written form come before expanding (review round 3, M2).
+        val book = if (w.stage == StudyStage.G9 && method == null && !productInput) BookForms.solve(rel, v, w, conclude) else null
+        val set = book ?: when {
             productInput && (method == null || method == Method.FACTORING) -> zeroProduct(rel, rawFactors(rel.lhs, v), v, w, conclude)
             p.degree == 2 -> quadratic(rel, v, method, w, conclude)
             p.degree == 4 && p[1].isZero && p[3].isZero && (method == null || method == Method.SUBSTITUTION) -> biquadratic(
@@ -47,7 +49,7 @@ internal object Polynomial {
     }
 
     /** A row that ends a (sub-)problem on [set]: `S = …` at the top level, a branch otherwise. */
-    private fun end(w: Work, top: Boolean, rule: String, set: RealSet, v: String, before: Statement, vararg args: Pair<String, String>) {
+    internal fun end(w: Work, top: Boolean, rule: String, set: RealSet, v: String, before: Statement, vararg args: Pair<String, String>) {
         if (top) {
             w.finish(rule, set, v, listOf(before), *args)
         } else {
@@ -334,6 +336,9 @@ internal object Polynomial {
             return Factoring(form, constant, factors)
         }
         val (rule, parts, args) = quadraticRule(q, f, v)
+        // The Grade 9 book shows no method that factors a trinomial whose x² coefficient is not 1 (review round 3, M3):
+        // refused rather than factored without a visible method.
+        if (rule == "poly.factor_trinomial_general" && w.stage == StudyStage.G9) unsupported("stage_g9")
         val constant = constant0 * f.constant
         val factors = head + parts
         val form = Relation(X.product(constant, factors), RelOp.EQ, Expr.ZERO)
@@ -431,7 +436,7 @@ internal object Polynomial {
     }
 
     /** `f1^m1 · f2^m2 ⋯ = 0` → `f1 = 0 or f2 = 0 …`, each factor solved. */
-    private fun zeroProduct(rel: Relation, factors: List<Pair<Expr, Int>>, v: String, w: Work, top: Boolean): RealSet {
+    internal fun zeroProduct(rel: Relation, factors: List<Pair<Expr, Int>>, v: String, w: Work, top: Boolean): RealSet {
         if (factors.isEmpty()) unsupported("form")
         val x = Expr.Var(v)
         val polys = factors.map { (f, _) -> X.poly(f, v) ?: unsupported("form") }
