@@ -59,7 +59,7 @@ fun TeacherSolverWorkspace(app: AppViewModel, state: LearningState, open: (Strin
         )
     } else {
         ProductSolutionScreen(
-            DemoSolverEngine().solve(submitted),
+            MathSolverEngine(null).solve(submitted),
             state,
             historyId in state.product.savedProblems,
             { app.bookmark(historyId, true) },

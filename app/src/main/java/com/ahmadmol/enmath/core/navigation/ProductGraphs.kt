@@ -462,6 +462,7 @@ fun NavGraphBuilder.studentGraph(
         val state by app.state.collectAsStateWithLifecycle()
         val ticket = LearningRules.sessionOwner(state)
         val owner = ticket
+        solver.useStage(state.user?.studyStage)
         SolverWorkspace(solver, state, { expression, topic ->
             val result = app.history(expression, topic, owner)
             if (result.isNotEmpty()) route("solver/solution/$result")
@@ -497,7 +498,7 @@ fun NavGraphBuilder.studentGraph(
         val id = e.arguments?.getString("id").orEmpty()
         val h = state.product.history.find { it.id == id }
         if (h == null || h.topicId == "graph") { StageContentUnavailable { route(Routes.Study) }; return@composable }
-        val solution = DemoSolverEngine().solve(h?.expression.orEmpty())
+        val solution = MathSolverEngine(state.user?.studyStage).solve(h?.expression.orEmpty())
         ProductSolutionScreen(
             solution,
             state,

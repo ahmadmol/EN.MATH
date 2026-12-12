@@ -1152,6 +1152,8 @@ fun SolverWorkspace(
             onDismissRequest = { showUnsupportedDialog = false },
             title = { Text(tr("Unsupported Expression", "تعبير غير مدعوم حالياً")) },
             text = {
+                val reason = vm.unsupportedReason
+                if (reason != null) Text(tr(reason.en, reason.ar)) else
                 Text(
                     tr(
                         if (state.user?.studyStage == StudyStage.G9)
@@ -1188,7 +1190,7 @@ fun ProductSolutionScreen(
     ScreenPage(Modifier.testTag("screen-solution")) {
         if (LocalStudentExperience.current) RefHeroCard(label(TextKey.t_1dd6ad45d7), label(TextKey.t_7a0c16fd84), artwork = { SolverHistoryHeroArtwork() })
         else PageHeading(label(TextKey.t_7a0c16fd84), label(TextKey.t_1dd6ad45d7))
-        DemoNotice(label(TextKey.t_1df282cbf8))
+        if (solution.isDemo) DemoNotice(label(TextKey.t_1df282cbf8))
         EquationCard(solution.expression)
         if (solution.answer == null) {
             EmptyState(label(TextKey.t_93efc76003), label(TextKey.t_2f5557f305))

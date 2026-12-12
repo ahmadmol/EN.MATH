@@ -4,7 +4,14 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 
 class SolverViewModel(private val saved: SavedStateHandle) : ViewModel() {
-    private val engine: SolverEngine = DemoSolverEngine()
+    private var engine = MathSolverEngine(null)
+
+    /** The student's stage picks the methods (Grade 9: factoring, never the discriminant). */
+    fun useStage(stage: com.ahmadmol.enmath.core.model.StudyStage?) {
+        if (stage != engineStage) { engine = MathSolverEngine(stage); engineStage = stage }
+    }
+    private var engineStage: com.ahmadmol.enmath.core.model.StudyStage? = null
+    val unsupportedReason get() = engine.lastReason
     val graphInput get() = saved.get<String>("graphInput").orEmpty()
     fun graph(expression: String) { saved["graphInput"] = expression.take(100) }
     val expression = saved.getStateFlow("expression", "")
