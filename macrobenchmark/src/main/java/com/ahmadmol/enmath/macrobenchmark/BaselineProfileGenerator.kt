@@ -50,6 +50,7 @@ class BaselineProfileGenerator {
         check(tap(text, timeout, last)) { "Baseline Profile walk: \"$text\" not found" }
 
     private fun MacrobenchmarkScope.onboardIfNeeded() {
+        tap("تخطي", 2_000) // a fresh install opens on the intro pages first
         if (!tap("الصف التاسع")) return // already onboarded
         must("إنشاء ملف طالب محلي")
         must("اسم الطالب")

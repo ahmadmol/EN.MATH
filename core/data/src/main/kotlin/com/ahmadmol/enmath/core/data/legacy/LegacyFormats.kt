@@ -6,6 +6,7 @@ import com.ahmadmol.enmath.core.data.db.PlannerTaskEntity
 import com.ahmadmol.enmath.core.data.db.SavedFileEntity
 import com.ahmadmol.enmath.core.data.db.SessionDraftEntity
 import com.ahmadmol.enmath.core.data.db.SolverHistoryEntity
+import com.ahmadmol.enmath.core.model.StudyStage
 import com.ahmadmol.enmath.core.model.store.ItemResponse
 import com.ahmadmol.enmath.core.model.store.LearningEvent
 import com.ahmadmol.enmath.core.model.store.MistakeRecord
@@ -24,6 +25,22 @@ internal enum class Family(val prefix: String, val key: String, val stageSuffix:
 
     fun matches(file: String, profileId: String): Boolean =
         if (stageSuffix) file.startsWith("$prefix${profileId}_") else file == "$prefix$profileId"
+}
+
+/**
+ * The exact SharedPreferences file names (without `.xml`) the legacy store writes for one profile: every
+ * family, and every stage of the stage-scoped ones. The deletion eraser in :app deletes these names only,
+ * never a prefix or substring match, so another profile's or a shared file survives even if its name
+ * contains this id (DECISIONS 2026-12-09, decision 3).
+ */
+object LegacyProfileFiles {
+    fun names(profileId: String): List<String> = Family.entries.flatMap { family ->
+        if (family.stageSuffix) {
+            StudyStage.entries.map { "${family.prefix}${profileId}_${it.name}" }
+        } else {
+            listOf("${family.prefix}$profileId")
+        }
+    }
 }
 
 /** Highest legacy document version this importer understands. Every family wrote version 1. */

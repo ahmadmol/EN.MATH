@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- QA only: merged into debug and w1Qa, never release or benchmark (app/build.gradle.kts, qaDataBuildTypes).
+     DECISIONS 2026-12-09, decision 3. No launcher entry: started with
+     adb shell am start -n com.ahmadmol.enmath.w1qa/com.ahmadmol.enmath.qa.QaProfileDataActivity -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name="com.ahmadmol.enmath.qa.QaProfileDataActivity"
+            android:exported="true"
+            android:label="QA · بيانات الطالب" />
+    </application>
+</manifest>
