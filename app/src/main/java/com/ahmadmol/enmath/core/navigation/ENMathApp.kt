@@ -200,7 +200,7 @@ fun ENMathApp(providedNav: NavHostController? = null, qaRoute: String? = null) {
 
     LaunchedEffect(qaRoute, navigationSessionKey(state)) {
         val target = qaRoute?.takeIf { it == Routes.AlgebraRace || it == Routes.FractionShip } ?: return@LaunchedEffect
-        if (!com.ahmadmol.enmath.core.data.StudentContentManifest.allowsInternal(state, StudyStage.G9)) return@LaunchedEffect
+        if (!com.ahmadmol.enmath.core.data.MathGames.available(state)) return@LaunchedEffect
         repeat(20) {
             val ready = runCatching { nav.graph }.isSuccess && nav.currentDestination != null
             if (ready) {
@@ -229,6 +229,11 @@ fun ENMathApp(providedNav: NavHostController? = null, qaRoute: String? = null) {
     val experienceRead = com.ahmadmol.enmath.features.student.rememberModernStudent(state, stores.studentExperience)
     val modernData = (experienceRead as? com.ahmadmol.enmath.core.data.ModernRead.Ready)?.data
     val selectedAvatar = modernData?.selectedAvatarId
+    // Gems for finished G9 question sessions and games (>= 80% first try). The ledger dedupes by session key.
+    LaunchedEffect(LocalGemsPolicy.owner(state.user), modernData?.results?.size, modernData?.games?.size) {
+        val data = modernData ?: return@LaunchedEffect
+        app.gems?.sessions(app.state.value, com.ahmadmol.enmath.core.data.LearningRewards.sessions(app.state.value, data, null, null))
+    }
     ENMathTheme(state.theme, state.language, student = state.user?.type != AccountType.Teacher, stage = state.user?.studyStage, avatarId = selectedAvatar, reducedMotion = modernData?.reducedMotion == true) {
         if (state.storageIssue != null) AlertDialog(onDismissRequest = {},
             title = { Text(tr("Storage needs attention", "التخزين يحتاج مراجعة")) },
