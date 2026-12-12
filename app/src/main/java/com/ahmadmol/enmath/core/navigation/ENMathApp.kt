@@ -319,6 +319,8 @@ fun ENMathApp(providedNav: NavHostController? = null, qaRoute: String? = null) {
                 "explore" -> label(TextKey.t_a0fc50de5a)
                 "solver/history" -> label(TextKey.t_ae1c6ca083)
                 "solver/scan" -> label(TextKey.t_af36e1e442)
+                Routes.CheckSolution -> tr("Check my solution", "تحقق من حلّي")
+                Routes.Calculator -> tr("Calculator", "الحاسبة")
                 "assignments",
                 "assignments/{id}" -> label(TextKey.t_f6202fc5ef)
                 "assignments/{id}/work" -> label(TextKey.t_a311f1396c)

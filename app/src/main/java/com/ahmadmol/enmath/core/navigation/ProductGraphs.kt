@@ -471,6 +471,16 @@ fun NavGraphBuilder.studentGraph(
             route(path)
         })
     }
+    composable(Routes.CheckSolution) { e ->
+        val state by app.state.collectAsStateWithLifecycle()
+        val vm: CheckWorkViewModel = viewModel(e)
+        CheckMySolutionScreen(vm, state.user?.studyStage)
+    }
+    composable(Routes.Calculator) { e ->
+        val state by app.state.collectAsStateWithLifecycle()
+        val vm: com.ahmadmol.enmath.features.tools.CalculatorViewModel = viewModel(e)
+        com.ahmadmol.enmath.features.tools.CalculatorScreen(vm, state.user?.studyStage)
+    }
     composable("solver/scan") {
         SolverScanScreen(onClose = { nav.popBackStack() })
     }

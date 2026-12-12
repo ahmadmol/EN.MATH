@@ -54,7 +54,9 @@ import java.util.TimeZone
         item("hero-tools") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 StudyAction(tr("Math solver", "الحل المباشر"), tr("Open the solution pad", "افتح لوحة الحل"), Icons.Rounded.Calculate, "tools-solver") { open(Routes.Solver) }
-                StudyAction(tr("Graph lab", "الرسم"), tr("Open the graph canvas", "افتح لوحة الرسم"), Icons.Rounded.AutoGraph, "tools-graph") { open("explore") }
+                StudyAction(tr("Calculator", "الحاسبة"), tr("Exact answers: fractions, roots, π", "نتائج دقيقة: كسور وجذور وπ"), Icons.Rounded.Functions, "tools-calculator") { open(Routes.Calculator) }
+                StudyAction(tr("Check my solution", "تحقق من حلّي"), tr("Line-by-line check of your working", "تحقق من خطوات حلّك سطرًا سطرًا"), Icons.Rounded.TaskAlt, "tools-check") { open(Routes.CheckSolution) }
+                StudyAction(tr("Graph lab", "الرسم"), tr("Plot functions and study them", "ارسم الدوال وادرس تغيراتها"), Icons.Rounded.AutoGraph, "tools-graph") { open("explore") }
                 StudyAction(tr("Focus session", "التركيز"), tr("A quiet study timer", "مؤقت دراسة هادئ"), Icons.Rounded.Timer, "tools-focus") { open(Routes.Focus) }
                 StudyAction(tr("Library", "المكتبة"), tr("References and notes", "المراجع والملاحظات"), Icons.Rounded.LocalLibrary, "tools-library") { open("library") }
             }
