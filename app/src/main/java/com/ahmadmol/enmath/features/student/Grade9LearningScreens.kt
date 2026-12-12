@@ -270,6 +270,9 @@ class Grade9PracticeViewModel(private val draftIo: CoroutineDispatcher = Dispatc
             } else {
                 Text(if (Grade9Pilot.correct(q, d.answers[q.id].orEmpty())) tr("Correct", "صحيح") else if (d.answers[q.id].isNullOrBlank()) tr("Skipped", "متروك") else tr("Needs review", "تحتاج مراجعة"),
                     Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleMedium)
+                d.answers[q.id]?.takeIf { it.isNotBlank() && !Grade9Pilot.correct(q, it) }?.let { answer ->
+                    Text(EngineGrading.pilot(q, answer).feedback.text(), Modifier.testTag("g9-engine-feedback"))
+                }
                 G9Formula(q.answer); G9Prose(q.correction.text())
                 if (d.index < Grade9Pilot.questions.lastIndex) Button(vm::next, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(tr("Next question", "السؤال التالي")) }
                 else Button({

@@ -35,7 +35,7 @@ class OriginalDraftBank private constructor(val mappings: List<DraftLessonMappin
     override fun forLesson(id: String) = questions.filter { it.sourceLessonId == id }.sortedWith(compareBy<DraftExercise> { it.difficulty }.thenBy { it.id })
     companion object {
         const val ASSET = "content/g9_original_draft_v1.json"
-        /** Both boundaries matter: asset exists only in src/debug AND runtime must be debuggable. */
+        /** Both boundaries matter: asset exists only in src/qaContent (debug, w1Qa) AND runtime must be debuggable. */
         fun loadQa(context: Context): OriginalDraftBank? {
             if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return null
             return runCatching { context.assets.open(ASSET).bufferedReader(Charsets.UTF_8).use { parse(it.readText()) } }.getOrNull()
@@ -82,6 +82,8 @@ class OriginalDraftBank private constructor(val mappings: List<DraftLessonMappin
 object OriginalDraftGrader {
     fun grade(q: DraftExercise, response: String): DraftGrade {
         if (response.isBlank() || response.length > 2048) return DraftGrade.INCORRECT
+        // Numbers, fractions, expressions and equations with a known answer: the maths engine decides.
+        EngineGrading.draft(q, response)?.let { return if (it.correct) DraftGrade.CORRECT else DraftGrade.INCORRECT }
         return when (q.gradingMode) {
             "single_choice_exact" -> if (response in q.choices && response == q.answer) DraftGrade.CORRECT else DraftGrade.INCORRECT
             "boolean_exact" -> if (response == q.booleanAnswer.toString()) DraftGrade.CORRECT else DraftGrade.INCORRECT
@@ -137,7 +139,33 @@ object JourneyLayout {
     }
 }
 
-/** Student-facing station state. Draft banks never count as available practice. */
+/**
+ * Where a Grade 9 path station leads in this build, or null when the lesson has no questions yet (the station keeps
+ * "not available"). The fractions and Nature pilots keep their own players; every other lesson with QA draft questions
+ * opens the draft practice session. [draftQuestions] is 0 whenever internal content is not allowed (Release).
+ */
+fun g9StationRoute(lessonId: String, fractionsAvailable: Boolean, natureAvailable: Boolean, draftQuestions: Int): String? = when {
+    lessonId == Grade9Pilot.lessonId && fractionsAvailable -> "g9/player/$lessonId"
+    lessonId == Grade9NatureLesson.LESSON_ID && natureAvailable -> "g9/player/$lessonId"
+    draftQuestions > 0 -> "qa/practice/$lessonId"
+    else -> null
+}
+
+/** BAC path stations whose topic matches a bundled demo topic open that topic's demo practice (QA builds only). */
+object BacDemoPractice {
+    /** Source unit → demo topic. Matrices are not in the Syrian syllabus; complex numbers and exp have no demo. */
+    val topicByUnit = mapOf(
+        "bac-1-u01" to "sequences", "bac-1-u02" to "limits", "bac-1-u03" to "derivatives", "bac-1-u04" to "sequences",
+        "bac-1-u05" to "logarithms", "bac-1-u07" to "integrals", "bac-2-u01" to "geometry", "bac-2-u02" to "geometry",
+        "bac-2-u03" to "geometry", "bac-2-u06" to "probability", "bac-2-u07" to "probability",
+    )
+    fun setId(unitId: String) = topicByUnit[unitId]?.let { "$it-practice-set" }
+    /** `practice/<set>` when the set is visible to this learner (demo sets are internal-only for students). */
+    fun route(state: LearningState, unitId: String): String? =
+        setId(unitId)?.takeIf { id -> state.practiceSets.any { it.id == id } }?.let { "practice/$it" }
+}
+
+/** Student-facing station state. A station without questions is never available practice. */
 enum class G9StationFace { Completed, AttemptInProgress, PracticeReady, SavedReference, Unavailable }
 
 fun g9StationFace(
@@ -153,14 +181,3 @@ fun g9StationFace(
     savedReference -> G9StationFace.SavedReference
     else -> G9StationFace.Unavailable
 }
-
-/** Opens the learning player for the original pilot, or a nature attempt the student already saved. */
-fun g9StationOpensPlayer(
-    lessonId: String,
-    pilotLessonId: String,
-    natureLessonId: String,
-    inProgress: Boolean,
-    done: Boolean,
-    natureQuestionsLoaded: Boolean,
-): Boolean = lessonId == pilotLessonId ||
-    (lessonId == natureLessonId && natureQuestionsLoaded && (inProgress || done))

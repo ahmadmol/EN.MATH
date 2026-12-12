@@ -202,7 +202,7 @@ object ProductSeed {
                     expr,
                     answer,
                     QuestionKind.Choice,
-                    listOf(answer, "2", "10", "−1").distinct(),
+                    EngineGrading.shuffledOptions("$id-q1", listOf(answer, "2", "10", "−1").distinct()),
                     topic.lessons.first().explanation,
                 ),
                 q(

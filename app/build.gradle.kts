@@ -58,6 +58,8 @@ android {
     // E02 (DECISIONS 2026-12-09, decision 3): QA-only profile data screen (export, import, delete). debug and w1Qa
     // only, never release or benchmark. Its manifest joins the same build types in `onVariants` below.
     qaDataBuildTypes.forEach { sourceSets.getByName(it).java.srcDir("src/qaData/kotlin") }
+    // QA-only question banks (unreviewed G9 draft bank): debug and w1Qa, never release or benchmark (R-PRD-05).
+    qaDataBuildTypes.forEach { sourceSets.getByName(it).assets.srcDir("src/qaContent/assets") }
     sourceSets.getByName("androidTest").java.srcDir("src/uiFixtures/kotlin")
     // E01 (B-01): the Robolectric host journeys are part of the normal `test` task; no flag needed.
     testOptions.unitTests.isIncludeAndroidResources = true

@@ -24,7 +24,7 @@ def main():
     assert python_match and 'OK' in python_text
     python_count=int(python_match.group(1))
     evidence['tests']['Python']=dict(status='PASS',totals=dict(tests=python_count,failures=0,errors=0,skipped=0),suites=[])
-    bank=json.loads((ROOT/'app/src/debug/assets/content/g9_original_draft_v1.json').read_text(encoding='utf-8'))
+    bank=json.loads((ROOT/'app/src/qaContent/assets/content/g9_original_draft_v1.json').read_text(encoding='utf-8'))
     evidence['content']=dict(questions=len(bank['questions']),lessons=len(bank['lessonMapping']),
         pending_scientific_review=192,scientifically_approved=0,
         previously_integrated=6,newly_integrated=186,source_sha256=bank['importProvenance']['sourceSha256'])

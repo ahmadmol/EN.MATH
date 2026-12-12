@@ -337,6 +337,11 @@ private fun FractionPlayerSequence(
                                     style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr),
                                     fontWeight = FontWeight.SemiBold
                                 )
+                                if (!isCorrect && currentAnswer.isNotBlank()) Text(
+                                    text = EngineGrading.pilot(currentQ, currentAnswer).feedback.text(),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.testTag("g9-engine-feedback")
+                                )
                                 Text(
                                     text = currentQ.correction.text(),
                                     style = MaterialTheme.typography.bodySmall

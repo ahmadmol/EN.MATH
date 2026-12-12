@@ -41,7 +41,8 @@ import com.ahmadmol.enmath.core.navigation.Routes
             return@LearningPage
         }
         Text(tr("Internal QA · unreviewed draft", "اختبار داخلي · مسودة غير معتمدة"), style = MaterialTheme.typography.labelLarge)
-        Text(tr("No gems, learning-day credit or official mastery are awarded for QA sessions.", "لا تمنح جلسات الاختبار الداخلي جواهر أو أيام تعلم أو إتقانًا رسميًا."))
+        Text(tr("A finished session counts as a learning day. Only answers right on the first try, without a hint, count as correct.",
+            "الجلسة المكتملة تُحتسب يوم تعلّم. لا تُحتسب صحيحة إلا الإجابات الصحيحة من أول محاولة ودون تلميح."))
         StudentAvatar(data?.selectedAvatarId, if (result) AvatarPose.COMPLETED else AvatarPose.THINKING, 64.dp)
         if (reading == ModernRead.StorageError || failure) {
             Text(tr("The save could not be confirmed. Your previous records are preserved; restart before retrying.", "لم يُؤكّد الحفظ. سجلاتك السابقة محفوظة؛ أعد التشغيل قبل المحاولة."), color = MaterialTheme.colorScheme.error)
@@ -64,7 +65,7 @@ import com.ahmadmol.enmath.core.navigation.Routes
                     if (q.interaction == DraftInteraction.WORKED_PROBLEM) WorkedDraftResponse.decode(saved.response).forEach { MathProse(it) }
                     else MathProse(saved.response)
                 }
-                Text(if (session.last(q.id)?.grade == DraftGrade.CORRECT) tr("Checked by the draft rule", "تم التصحيح بقاعدة المسودة") else tr("Teacher review pending", "مراجعة المعلم معلّقة"))
+                Text(if (session.last(q.id)?.grade == DraftGrade.CORRECT) tr("Checked automatically", "صُحّحت آليًا") else tr("Teacher review pending", "مراجعة المعلم معلّقة"))
                 MathProse(q.explanation)
             } }
             PrimaryButton(tr("Practice again", "تدرّب مجددًا"), { open("qa/practice/${session.lessonId}") }, Modifier.testTag("qa-retry-session"))
@@ -111,10 +112,13 @@ import com.ahmadmol.enmath.core.navigation.Routes
             StudentPanel(Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("qa-feedback")) {
                 StudentAvatar(data?.selectedAvatarId, when(submission.grade) { DraftGrade.CORRECT -> AvatarPose.CORRECT; DraftGrade.INCORRECT -> AvatarPose.TRY_AGAIN; else -> AvatarPose.ENCOURAGING }, 48.dp)
                 Text(when (submission.grade) {
-                    DraftGrade.CORRECT -> tr("Correct according to the draft rule", "صحيح بحسب قاعدة المسودة")
+                    DraftGrade.CORRECT -> tr("Correct", "إجابة صحيحة")
                     DraftGrade.INCORRECT -> tr("Try again. Use the hint to take a smaller step.", "حاول مجددًا. استفد من التلميح وخذ خطوة أصغر.")
                     DraftGrade.NEEDS_TEACHER_REVIEW -> tr("Saved for teacher review · no automatic mark", "حُفظت لمراجعة المعلم · دون علامة آلية")
                 })
+                // The maths engine's reading of this answer (form asked for, common error, ...).
+                val engine = remember(q.id, submission.response) { EngineGrading.draft(q, submission.response) }
+                if (engine != null && submission.grade != DraftGrade.CORRECT) Text(engine.feedback.text(), Modifier.testTag("qa-engine-feedback"))
                 MathProse(q.explanation)
                 if (submission.grade == DraftGrade.NEEDS_TEACHER_REVIEW) { Text(tr("Draft reference answer", "إجابة المسودة المرجعية")); MathProse(q.answer) }
             }
