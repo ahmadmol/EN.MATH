@@ -85,6 +85,21 @@ class GoldenSolveTest {
         }
     }
 
+    /** Review round 3, m1: no Arabic letter (such as the joiner «و») in an English step or explanation of the goldens. */
+    @Test fun englishStepsOfTheGoldensHaveNoArabic() {
+        val arabic = Regex("[\u0600-\u06FF]")
+        val leaks = ArrayList<String>()
+        for (c in cases()) {
+            val o = Solver.solution(c.input, null, Method.of(c.method.takeIf { it != "-" })) as? Outcome.Solved ?: continue
+            for (s in o.steps) {
+                for (text in listOf(s.explanation.text(Lang.EN), s.before.text(Lang.EN), s.after.text(Lang.EN))) {
+                    if (arabic.containsMatchIn(text)) leaks += "${c.file}:${c.line} ${c.input} [${s.ruleId}]: $text"
+                }
+            }
+        }
+        assertTrue("${leaks.size} English texts contain Arabic:\n" + leaks.joinToString("\n"), leaks.isEmpty())
+    }
+
     @Test fun everyBundleKeyHasBothLanguages() {
         val ar = MathText.keys(Lang.AR).filter { it.startsWith("solve.") }.toSet()
         val en = MathText.keys(Lang.EN).filter { it.startsWith("solve.") }.toSet()
