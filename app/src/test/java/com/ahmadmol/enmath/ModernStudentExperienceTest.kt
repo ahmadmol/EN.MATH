@@ -9,7 +9,7 @@ import org.junit.Test
 import java.io.File
 
 class ModernStudentExperienceTest {
-    private fun bank() = OriginalDraftBank.parse(File("src/debug/assets/content/g9_original_draft_v1.json").readText())
+    private fun bank() = OriginalDraftBank.parse(File("src/qaContent/assets/content/g9_original_draft_v1.json").readText())
     private class Fixture {
         val files = mutableMapOf<String, FixturePreferences>()
         fun prefs(name: String) = files.getOrPut(name) { FixturePreferences() }.prefs
@@ -43,7 +43,9 @@ class ModernStudentExperienceTest {
         bank().questions.forEach { q ->
             val answer = if (q.interaction == DraftInteraction.TRUE_FALSE) q.booleanAnswer.toString() else q.answer
             assertNotEquals(q.id, DraftGrade.INCORRECT, OriginalDraftGrader.grade(q, answer))
-            if (q.gradingMode == "structured_or_teacher_review_required") assertEquals(DraftGrade.NEEDS_TEACHER_REVIEW, OriginalDraftGrader.grade(q, answer))
+            // Structured answers the maths engine can read are auto-graded; the rest still wait for the teacher.
+            if (q.gradingMode == "structured_or_teacher_review_required") assertEquals(q.id,
+                if (EngineGrading.draftSpec(q) != null) DraftGrade.CORRECT else DraftGrade.NEEDS_TEACHER_REVIEW, OriginalDraftGrader.grade(q, answer))
         }
     }
     @Test fun numericMarkingRejectsNonfiniteAndUnreducedAnswersAndNormalizesArabicDigits() {
@@ -51,10 +53,11 @@ class ModernStudentExperienceTest {
         assertEquals(DraftGrade.CORRECT, OriginalDraftGrader.grade(q, "٣/٥"))
         listOf("6/10", "0.6", "NaN", "Infinity", "3/0", "-3/-5").forEach { assertEquals(DraftGrade.INCORRECT, OriginalDraftGrader.grade(q,it)) }
         val symbolic = bank().questions.single { it.id == "G9-A-U02-L02-Q02" }
-        assertEquals(DraftGrade.NEEDS_TEACHER_REVIEW, OriginalDraftGrader.grade(symbolic, "6x+12"))
+        assertEquals(DraftGrade.INCORRECT, OriginalDraftGrader.grade(symbolic, "6x+12")) // not factored
+        assertEquals(DraftGrade.CORRECT, OriginalDraftGrader.grade(symbolic, "6(x+2)"))
     }
     @Test fun invalidMappingDuplicateQuestionAndApprovalTamperingFailClosed() {
-        val text = File("src/debug/assets/content/g9_original_draft_v1.json").readText()
+        val text = File("src/qaContent/assets/content/g9_original_draft_v1.json").readText()
         val doc = JSONObject(text); doc.getJSONArray("lessonMapping").getJSONObject(0).put("sourceUnitId", "G9-ALG-U02")
         assertThrows(IllegalArgumentException::class.java) { OriginalDraftBank.parse(doc.toString()) }
         val duplicate = JSONObject(text); duplicate.getJSONArray("questions").put(1, duplicate.getJSONArray("questions").getJSONObject(0))
@@ -62,7 +65,7 @@ class ModernStudentExperienceTest {
         assertThrows(IllegalArgumentException::class.java) { OriginalDraftBank.parse(text.replace("DEBUG_QA_ONLY", "APPROVED")) }
     }
     @Test fun sixPreviouslyIntegratedIdsAreReusedAndOnly186AreNew() {
-        val all = JSONObject(File("src/debug/assets/content/g9_original_draft_v1.json").readText())
+        val all = JSONObject(File("src/qaContent/assets/content/g9_original_draft_v1.json").readText())
         val provenance = all.getJSONObject("importProvenance")
         assertEquals(6, provenance.getJSONArray("previouslyIntegratedIds").length()); assertEquals(186, provenance.getInt("newlyIntegratedCount"))
         val old = JSONObject(File("src/debug/assets/content/g9/nature_numbers_pilot.json").readText()).getJSONArray("questions")
@@ -299,10 +302,14 @@ class ModernStudentExperienceTest {
         assertEquals("20", q.answer)
         assertTrue(q.explanation.contains("20π"))
         assertEquals("structured_or_teacher_review_required", q.gradingMode)
-        assertEquals(DraftGrade.NEEDS_TEACHER_REVIEW, OriginalDraftGrader.grade(q, "20"))
+        assertEquals(DraftGrade.CORRECT, OriginalDraftGrader.grade(q, "20"))
+        assertEquals(DraftGrade.INCORRECT, OriginalDraftGrader.grade(q, "20π")) // the blank holds the coefficient
         val manual = bank().questions.filter { it.gradingMode == "structured_or_teacher_review_required" }
         assertEquals(96, manual.size)
-        assertTrue(manual.all { OriginalDraftGrader.grade(it, it.answer) == DraftGrade.NEEDS_TEACHER_REVIEW })
+        val (engine, teacher) = manual.partition { EngineGrading.draftSpec(it) != null }
+        assertTrue(engine.all { OriginalDraftGrader.grade(it, it.answer) == DraftGrade.CORRECT })
+        assertTrue(teacher.all { OriginalDraftGrader.grade(it, it.answer) == DraftGrade.NEEDS_TEACHER_REVIEW })
+        assertTrue(teacher.size >= 64) // error corrections, worked problems and worded blanks
         assertTrue(manual.none { it.reviewStatus != "draft_needs_teacher_review" })
     }
 }

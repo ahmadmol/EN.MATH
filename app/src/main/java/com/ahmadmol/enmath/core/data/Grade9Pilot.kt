@@ -1,7 +1,6 @@
 package com.ahmadmol.enmath.core.data
 
 import com.ahmadmol.enmath.core.model.Copy
-import java.math.BigInteger
 
 data class G9LessonBlock(val title: Copy, val body: Copy, val formula: String = "")
 data class G9WorkedExample(val prompt: Copy, val steps: List<G9LessonBlock>)
@@ -58,12 +57,7 @@ object Grade9Pilot {
     val questionTemplates by lazy { questions.map { q -> G9QuestionTemplate(q.id,
         Copy("Write an equal reduced positive fraction.", "اكتب كسرًا موجبًا مختزلًا يساوي الكسر المعطى."),
         "${q.numerator}/${q.denominator}", q.hint, q.correction, G9AnswerContract.ReducedPositiveFraction(q.numerator, q.denominator)) } }
-    /** Exact integer grading: decimals and unreduced equivalents are deliberately not sufficient. */
-    fun correct(question: G9FractionQuestion, input: String): Boolean {
-        val normalized = MathAnswer.normalize(input).replace('⁄', '/').replace('∕', '/')
-        if (normalized.length > 64 || !normalized.matches(Regex("[0-9]+/[0-9]+"))) return false
-        val (a, b) = normalized.split('/').map { it.toBigInteger() }
-        return a.signum() > 0 && b.signum() > 0 && a.gcd(b) == BigInteger.ONE &&
-            a * question.denominator.toBigInteger() == b * question.numerator.toBigInteger()
-    }
+    /** Engine grading with the reduced-fraction form: decimals and unreduced equivalents are CORRECT_BUT_FORM, not correct. */
+    fun correct(question: G9FractionQuestion, input: String): Boolean =
+        input.length <= 64 && EngineGrading.pilot(question, input).correct
 }

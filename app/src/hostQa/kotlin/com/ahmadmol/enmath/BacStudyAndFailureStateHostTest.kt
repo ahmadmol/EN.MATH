@@ -106,9 +106,10 @@ class BacStudyAndFailureStateHostTest {
         ui.onNodeWithTag("screen-home").performScrollToNode(hasTestTag(last))
         ui.onNodeWithTag("screen-home").performScrollToNode(hasTestTag(first))
         assertEquals(left, ui.onNodeWithTag(first).fetchSemanticsNode().boundsInRoot.left, .01f)
+        // A station whose topic has demo questions opens that practice (sequences for the first unit).
         ui.onNodeWithTag(first).performClick()
-        ui.onNodeWithTag("journey-open-lesson").performScrollTo().assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick) { it() }
-        ui.runOnIdle { assertEquals(researches.first().id, nav.currentBackStackEntry?.arguments?.getString("id")) }
+        ui.runOnIdle { assertEquals("sequences-practice-set", nav.currentBackStackEntry?.arguments?.getString("id")) }
+        ui.onNodeWithTag("screen-practice").assertExists()
     }
     @Test @Ignore("E01: in this isolated mount Robolectric reports the text 20-22px wide against a 328px limit, in Arabic and English "
         + "alike, so overflow cannot be judged on the host. Checked on the phone (w1Qa, 200%) at E01 close instead.")

@@ -359,7 +359,9 @@ internal fun NaturePracticeContent(
         if (isPassed || evaluation == false) {
             LearningFeedback(isPassed,
                 if (isPassed) tr("Correct. Here is why:", "إجابة صحيحة. إليك التفسير:")
-                else tr("Not yet. Try again; no points or gems are lost.", "ليست صحيحة بعد. حاول مرة أخرى؛ لن تخسر أي نقاط أو جواهر."),
+                else tr("Not yet. Try again; no points or gems are lost.", "ليست صحيحة بعد. حاول مرة أخرى؛ لن تخسر أي نقاط أو جواهر.") +
+                    (if (question.id == "G9-A-U01-L01-Q02" && savedResponse.isNotBlank())
+                        " " + EngineGrading.grade(EngineGrading.natureFractionSpec, savedResponse).feedback.let { tr(it.en, it.ar) } else ""),
                 naturePracticeProse(question.explanation), Modifier.testTag("g9-nature-feedback"),
                 explanationTag = "g9-nature-explanation")
         }

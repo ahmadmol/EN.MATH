@@ -55,7 +55,9 @@ object LearningRules {
         return "unidentified:${u.type.name.lowercase(Locale.ROOT)}"
     }
 
-    fun correct(question: Question, answer: String): Boolean = MathAnswer.matches(question.answer, answer)
+    /** Numeric and expression answers go through the maths engine; choices and true/false compare the option. */
+    fun correct(question: Question, answer: String): Boolean =
+        EngineGrading.bac(question, answer)?.correct ?: MathAnswer.matches(question.answer, answer)
 
     fun mastery(topic: Topic, completed: Set<String>, accuracy: Float, quiz: Float): TopicMastery {
         val done = topic.lessons.count { it.id in completed }

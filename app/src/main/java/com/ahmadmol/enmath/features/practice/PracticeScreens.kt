@@ -76,7 +76,7 @@ fun PracticeScreen(
     val checked by vm.checked.collectAsStateWithLifecycle()
     val hint by vm.hint.collectAsStateWithLifecycle()
     var confirm by remember { mutableStateOf(false) }
-    var reveal by remember(index) { mutableStateOf(false) }
+    val revealed by vm.revealed.collectAsStateWithLifecycle()
     val q = questionIds.getOrNull(index)?.let(product::question)
     key(index) {
         LessonPage("screen-practice") {
@@ -90,10 +90,14 @@ fun PracticeScreen(
                 vm.correct(q), !checked || assignment)
             if (hints) LessonHint(q.hint.text(), hint, vm::hint)
             if (checked && !assignment) {
-                LessonFeedback(vm.correct(q), q.explanation.text())
-                if (!vm.correct(q)) SecondaryButton(label(TextKey.t_3b273d414e), vm::retry)
-                TextButton({ reveal = true }) { Text(label(TextKey.t_9e72a9bde6)) }
-                if (reveal) EquationCard(q.answer)
+                LessonFeedback(vm.correct(q), q.explanation.text(),
+                    EngineGrading.bac(q, answers[q.id].orEmpty())?.feedback?.text().orEmpty())
+                if (!vm.correct(q)) {
+                    SecondaryButton(label(TextKey.t_3b273d414e), vm::retry)
+                    // Showing the answer is for learning; the question no longer counts as right the first time.
+                    TextButton({ vm.reveal(q.id) }, Modifier.testTag("reveal-answer")) { Text(label(TextKey.t_9e72a9bde6)) }
+                }
+                if (q.id in revealed) EquationCard(q.answer)
             }
             if (!assignment)
                 LessonAction(tr("Verify my answer", "تحقّق من إجابتي"), {
@@ -110,7 +114,8 @@ fun PracticeScreen(
                     if (index < questionIds.lastIndex) {
                         vm.next(index, requireChecked = !assignment)
                     } else if (assignment) confirm = true
-                    else if (vm.claimFinish(questionIds)) onFinish(answers, vm.seconds())
+                    else if (vm.claimFinish(questionIds))
+                        onFinish(vm.scoredAnswers(questionIds.mapNotNull(product::question)), vm.seconds())
                 },
                 (checked || assignment) && answers[q.id].orEmpty().isNotBlank(), "quiz-next",
             )

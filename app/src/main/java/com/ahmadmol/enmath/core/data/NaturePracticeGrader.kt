@@ -11,7 +11,7 @@ object NaturePracticeGrader {
     /** UI answer contract: choice index, signed reduced fraction, boolean, parts, root|group, or groups. */
     fun correct(questionId: String, submitted: String): Boolean = when (questionId) {
         "${PREFIX}01" -> submitted == "2" // asset choices[2] == √3
-        "${PREFIX}02" -> reducedFraction(submitted, BigInteger.valueOf(3L), BigInteger.valueOf(8L))
+        "${PREFIX}02" -> submitted.length <= 100 && EngineGrading.grade(EngineGrading.natureFractionSpec, submitted).correct
         "${PREFIX}03" -> submitted == "true"
         "${PREFIX}04" -> submitted.split('|').toSet() == setOf("غير منتهية", "دورية") &&
             submitted.split('|').size == 2

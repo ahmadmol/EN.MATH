@@ -130,12 +130,12 @@ class Grade9NumberClassesAndAnswerPolicyTest {
     }
 
     @Test fun releaseSourceSetsDoNotPackageTheDraftQuestionBank() {
-        assertTrue(File("src/debug/assets/content/g9_original_draft_v1.json").isFile)
+        assertTrue(File("src/qaContent/assets/content/g9_original_draft_v1.json").isFile)
         assertFalse(File("src/main/assets/content/g9_original_draft_v1.json").exists())
         assertFalse(File("src/release/assets/content/g9_original_draft_v1.json").exists())
         assertFalse(File("src/main/assets/content/g9/nature_numbers_pilot.json").exists())
         assertFalse(File("src/release/assets/content/g9/nature_numbers_pilot.json").exists())
-        val publication = org.json.JSONObject(File("src/debug/assets/content/g9_original_draft_v1.json").readText())
+        val publication = org.json.JSONObject(File("src/qaContent/assets/content/g9_original_draft_v1.json").readText())
             .getJSONObject("importProvenance").getString("publication")
         assertEquals("DEBUG_QA_ONLY", publication)
     }

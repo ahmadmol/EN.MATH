@@ -176,14 +176,19 @@ class ModernStudentRepository internal constructor(private val preferences: (Str
     @Synchronized fun rememberStation(scope: StudentScope, id: String) = mutate(scope) {
         require(SourceCurricula.forStage(scope.stage).research(id) != null); it.copy(resumeLesson = id)
     }
-    /** Replayed from actual persisted practice only. Source visits, plans and QA drafts cannot enter. */
+    /**
+     * Replayed from actual persisted practice only: saved attempts and finished question sessions. Source visits,
+     * plans and unfinished drafts cannot enter; each finished session is one event id, so re-finishing never adds twice.
+     */
     @Synchronized fun refreshLearningDays(scope: StudentScope, now: Long = System.currentTimeMillis()): ModernWrite {
         if (!accepts(scope)) return ModernWrite.OWNER_CHANGED
         return try {
             val old = readStored(scope)
             if (now < 0 || now < old.clockHighWater - 300_000) return ModernWrite.CLOCK_REVIEW
             val recorded = old.events.associateBy { it.id }
-            val incoming = evidence().filter { (id, at) -> id !in recorded && at in 0..(now + 300_000) }
+            val finished = old.results.filter { r -> r.answers.values.any(String::isNotBlank) }
+                .associate { "qa:${it.id}" to requireNotNull(it.finishedAt) }
+            val incoming = (evidence() + finished).filter { (id, at) -> id !in recorded && at in 0..(now + 300_000) }
                 .map { (id, at) -> LearningDayEvent(id, at, LearningStreak.day(at, old.zone)) }
             if (incoming.isEmpty()) ModernWrite.ALREADY_SAVED
             else store(scope, old.copy(events = (old.events + incoming).sortedBy { it.at }, clockHighWater = maxOf(now, old.clockHighWater)))

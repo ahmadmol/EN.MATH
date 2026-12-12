@@ -45,7 +45,8 @@ fun LimitsPracticeScreen(
             LessonQuestion(q, value, { vm.answer(q.id, it) }, checked, vm.correct(q), !checked)
             LessonHint(q.hint.text(), q.id)
             if (checked) {
-                LessonFeedback(vm.correct(q), limitsExplanation(q).text())
+                LessonFeedback(vm.correct(q), limitsExplanation(q).text(),
+                    EngineGrading.bac(q, value)?.feedback?.text().orEmpty())
                 if (!vm.correct(q))
                     TextButton(vm::retry, Modifier.testTag("practice-retry-answer")) {
                         Text(tr("Try this question again", "أعد محاولة هذا السؤال"))
@@ -60,7 +61,8 @@ fun LimitsPracticeScreen(
                 focus.clearFocus()
                 keyboard?.hide()
                 if (index == set.questionIds.lastIndex) {
-                    if (vm.claimFinish(set.questionIds)) onFinish(answers, vm.seconds())
+                    if (vm.claimFinish(set.questionIds))
+                        onFinish(vm.scoredAnswers(set.questionIds.mapNotNull { id -> state.questions.find { it.id == id } }), vm.seconds())
                 } else vm.next(index)
             }, checked, "quiz-next")
         }

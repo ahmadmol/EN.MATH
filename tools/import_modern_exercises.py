@@ -70,7 +70,7 @@ def ingest(source):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("source", type=Path)
-    parser.add_argument("--output", type=Path, default=ROOT / "app/src/debug/assets/content/g9_original_draft_v1.json")
+    parser.add_argument("--output", type=Path, default=ROOT / "app/src/qaContent/assets/content/g9_original_draft_v1.json")
     args = parser.parse_args()
     output = ingest(args.source)
     args.output.parent.mkdir(parents=True, exist_ok=True)

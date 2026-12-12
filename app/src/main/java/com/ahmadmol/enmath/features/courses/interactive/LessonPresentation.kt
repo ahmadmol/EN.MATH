@@ -188,7 +188,7 @@ fun LessonHint(hint: String, expanded: Boolean, onToggle: () -> Unit, tag: Strin
 }
 
 @Composable
-fun LessonFeedback(correct: Boolean, explanation: String) {
+fun LessonFeedback(correct: Boolean, explanation: String, detail: String = "") {
     val color = if (correct) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error
     Surface(Modifier.fillMaxWidth().testTag("answer-feedback").semantics { liveRegion = LiveRegionMode.Polite },
         shape = RoundedCornerShape(20.dp), color = color.copy(alpha = .10f).compositeOver(MaterialTheme.colorScheme.surface),
@@ -199,6 +199,8 @@ fun LessonFeedback(correct: Boolean, explanation: String) {
                 Text(if (correct) tr("Correct answer!", "إجابة صحيحة!") else tr("Understand the next step", "حاول فهم الخطوة التالية"),
                     style = MaterialTheme.typography.titleMedium)
             }
+            // What the maths engine read in this answer (form asked for, common error, ...).
+            if (detail.isNotBlank()) Text(detail, Modifier.testTag("answer-engine-feedback"), style = MaterialTheme.typography.bodyLarge)
             if (explanation.isNotBlank()) MathProse(explanation)
         }
     }
