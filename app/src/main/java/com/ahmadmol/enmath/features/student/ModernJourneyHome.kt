@@ -116,6 +116,8 @@ import kotlin.math.abs
     }
     val fractionsAvailable = StudentContentManifest.allowsGrade9Activity(state, Grade9Pilot.lessonId)
     val natureAvailable = StudentContentManifest.allowsGrade9Activity(state, Grade9NatureLesson.LESSON_ID)
+    val draftAvailable = g9Home && bank != null && StudentContentManifest.allowsInternal(state, StudyStage.G9)
+    val bacAttempts = if (g9Home) emptyList() else StudentCatalog.attempts(state)
     val completed = if (catalog.stage == StudyStage.G9) g9?.attempts?.size else StudentCatalog.attempts(state).size
     val nextRoute = when {
         natureAvailable && nature?.draft != null && bank != null -> NaturePracticeGrader.ROUTE
@@ -237,27 +239,32 @@ import kotlin.math.abs
                 unit.researches.forEach { research ->
                     val index = stationIndices.getValue(research.id)
                     item("station:${research.id}") {
-                        val playable = when (research.id) {
-                            Grade9Pilot.lessonId -> fractionsAvailable
-                            Grade9NatureLesson.LESSON_ID -> natureAvailable
-                            else -> false
-                        }
+                        // The Nature pilot also needs its QA asset, which only debuggable builds can load.
+                        val route = if (g9Home) g9StationRoute(research.id, fractionsAvailable, natureAvailable && bank != null,
+                            if (draftAvailable) bank?.forLesson(research.id)?.size ?: 0 else 0)
+                            else BacDemoPractice.route(state, research.unitId)
+                        val playable = route != null
+                        val bacSet = BacDemoPractice.setId(research.unitId)
                         val done = playable && when {
-                            research.id == Grade9Pilot.lessonId && g9?.attempts?.isNotEmpty() == true -> true
-                            research.id == Grade9NatureLesson.LESSON_ID && nature?.attempts?.isNotEmpty() == true -> true
-                            else -> false
+                            !g9Home -> bacAttempts.any { it.setId == bacSet }
+                            research.id == Grade9Pilot.lessonId -> g9?.attempts?.isNotEmpty() == true
+                            research.id == Grade9NatureLesson.LESSON_ID -> nature?.attempts?.isNotEmpty() == true
+                            else -> student?.results?.any { it.lessonId == research.id } == true
                         }
-                        val inProgress = playable && (
-                            (research.id == Grade9Pilot.lessonId && g9?.draft != null) ||
-                            (research.id == Grade9NatureLesson.LESSON_ID && nature?.draft != null))
+                        val inProgress = playable && g9Home && when (research.id) {
+                            Grade9Pilot.lessonId -> g9?.draft != null
+                            Grade9NatureLesson.LESSON_ID -> nature?.draft != null
+                            else -> student?.drafts?.any { it.lessonId == research.id } == true
+                        }
                         val savedReference = research.id in workspace?.savedIds.orEmpty()
-                        val face = g9StationFace(research.id, Grade9Pilot.lessonId.takeIf { playable }.orEmpty(), done, inProgress, savedReference)
-                        val available = if (g9Home) face == G9StationFace.PracticeReady || face == G9StationFace.AttemptInProgress || face == G9StationFace.Completed
-                            else false
+                        val face = g9StationFace(research.id, research.id.takeIf { playable }.orEmpty(), done, inProgress, savedReference)
+                        val available = playable
                         val passed = nature?.draft?.passed?.size
                         val status = if (!g9Home) {
                             when {
+                                done -> tr("Practice completed · practise again", "اكتمل التدريب · تدرّب مجددًا")
                                 savedReference -> tr("Saved source reference", "مرجع مصدر محفوظ")
+                                playable -> tr("Practice available", "تدريب متاح")
                                 else -> tr("In preparation", "قيد الإعداد")
                             }
                         } else when (face) {
@@ -279,11 +286,7 @@ import kotlin.math.abs
                             motionEnabled = companionVisible && (current || !reduce),
                         ) {
                             if (scope != null) store?.rememberStation(scope, research.id)
-                            val opensPlayer = playable && g9StationOpensPlayer(
-                                research.id, Grade9Pilot.lessonId, Grade9NatureLesson.LESSON_ID,
-                                inProgress, done, bank != null,
-                            )
-                            if (opensPlayer) open("g9/player/${research.id}") else selectedLesson = research.id
+                            if (route != null) open(route) else selectedLesson = research.id
                         }
                     }
                 }

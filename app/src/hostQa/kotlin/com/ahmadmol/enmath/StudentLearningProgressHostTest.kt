@@ -109,13 +109,15 @@ class StudentLearningProgressHostTest {
         ui.onNodeWithTag("nature-evidence-practice").assertDoesNotExist()
         ui.onNodeWithText("هذا التدريب غير متاح بعد. سجلاتك محفوظة.").assertExists()
     }
-    @Test fun geometryStationOpensItsReferenceInsideTheSingleJourney() {
+    @Test fun geometryStationOpensItsQuestionsInsideTheSingleJourney() {
         mount(false,1.5f)
         val id="G9-GEO-U01-L01"
         homeScroll("station-$id"); ui.onNodeWithTag("station-$id").performClick()
-        ui.onNodeWithTag("journey-open-lesson").performScrollTo().assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick) { it() }
-        ui.runOnIdle { assertEquals(id,nav.currentBackStackEntry?.arguments?.getString("id")) }
-        ui.onNodeWithTag("g9-source-pages").assertExists()
+        ui.runOnIdle {
+            assertEquals("qa/practice/{id}",nav.currentDestination?.route)
+            assertEquals(id,nav.currentBackStackEntry?.arguments?.getString("id"))
+        }
+        ui.onNodeWithTag("screen-original-qa-practice").assertExists()
     }
 
     @Test fun corruptProgressShowsReadErrorWithoutInventingZeroProgress() {
@@ -181,7 +183,7 @@ class StudentLearningProgressHostTest {
         // Before practice: circle has 'available' accessibility text
         ui.onNodeWithTag("screen-home").performScrollToNode(hasTestTag(station))
         val beforeDescription = ui.onNodeWithTag(station).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].first()
-        assertTrue(beforeDescription.contains("هذا النشاط غير متاح بعد"))
+        assertTrue(beforeDescription.contains("تدريب متاح"))
 
         // Complete 6 questions in repository
         val s = scope()
@@ -214,11 +216,10 @@ class StudentLearningProgressHostTest {
         ui.onNodeWithTag("journey-sections").assertExists()
         ui.onNodeWithTag("screen-home").performScrollToNode(hasTestTag(station))
         val initialDesc = ui.onNodeWithTag(station).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].first()
-        assertTrue(initialDesc.contains("هذا النشاط غير متاح بعد"))
+        assertTrue(initialDesc.contains("تدريب متاح"))
         ui.onNodeWithTag(station).performClick()
-        ui.onNodeWithTag("journey-qa-practice").assertDoesNotExist()
-        ui.onNodeWithTag("journey-open-lesson").assertIsDisplayed()
-        ui.activity.onBackPressedDispatcher.onBackPressed()
+        ui.runOnIdle { assertEquals(Routes.Grade9Player, nav.currentDestination?.route) }
+        ui.runOnIdle { nav.popBackStack() }
         ui.waitForIdle()
 
         val s = scope()

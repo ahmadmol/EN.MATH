@@ -150,21 +150,19 @@ class NatureLessonHostRuntimeTest {
         awaitTag("screen-g9-nature-lesson").assertExists()
     }
 
-    // 3. Home Screen Station Label Navigates to Lesson Explanation
+    // 3. Home Screen Station Label opens the Nature practice (the lesson stays one tap away in the player)
     @Test
-    fun homeStationLabelNavigatesToLessonExplanation() {
+    fun homeStationLabelOpensTheNaturePractice() {
         mount(dark = false, scale = 1.0f)
         awaitTag("screen-home").assertExists()
 
-        // Clicking the station label card navigates directly to lesson explanation
         ui.onNodeWithTag("screen-home").performScrollToNode(hasTestTag("station-label-${Grade9NatureLesson.LESSON_ID}"))
         clickTag("station-label-${Grade9NatureLesson.LESSON_ID}")
-        ui.onNodeWithTag("journey-open-lesson").performScrollTo().assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick) { it() }
         ui.runOnIdle {
-            assertEquals(Routes.Lesson, nav.currentDestination?.route)
+            assertEquals(Routes.Grade9Player, nav.currentDestination?.route)
             assertEquals(Grade9NatureLesson.LESSON_ID, nav.currentBackStackEntry?.arguments?.getString("id"))
         }
-        awaitTag("screen-g9-nature-lesson").assertExists()
+        awaitTag("screen-g9-learning-player").assertExists()
     }
 
 
