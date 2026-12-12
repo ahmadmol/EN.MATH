@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="onboarded" value="true" />
+    <string name="w1_guest_uuid">1b8ef441-fa5b-4551-bdf8-0b4be19606b9</string>
+    <string name="theme">Dark</string>
+    <string name="language">English</string>
+</map>

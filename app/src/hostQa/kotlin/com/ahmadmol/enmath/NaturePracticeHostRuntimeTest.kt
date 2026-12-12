@@ -83,8 +83,9 @@ class NaturePracticeHostRuntimeTest {
         val station = "station-G9-ALG-U01-L01"
         ui.onNodeWithTag("screen-home").performScrollToNode(hasTestTag(station))
         val before = ui.onNodeWithTag(station).fetchSemanticsNode().boundsInRoot
-        ui.onNodeWithTag(station).performClick()
-        ui.onNodeWithTag("journey-qa-practice").performScrollTo().assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick) { it() }
+        // E01: the home "journey-qa-practice" shortcut was removed from the product (S00 BASELINE §1, requirement
+        // change). The debuggable route stays reachable; the non-debuggable block is covered below.
+        ui.runOnIdle { nav.navigate(NaturePracticeGrader.ROUTE) }
         ui.runOnIdle { assertEquals(NaturePracticeGrader.ROUTE, nav.currentDestination?.route) }
         ui.waitUntil(10000) { snapshot().draft != null }
         ui.onNodeWithTag("screen-g9-nature-practice").assertExists()
@@ -140,8 +141,10 @@ class NaturePracticeHostRuntimeTest {
         }
         ui.waitUntil(10000) { snapshot().attempts.size == 1 }
         awaitTag("screen-g9-nature-result").assertExists()
+        ui.runOnIdle { assertTrue("practice leaves the back stack once the result shows", runCatching { nav.getBackStackEntry(NaturePracticeGrader.ROUTE) }.isFailure) }
         clickText("العودة إلى المسار الدراسي")
         ui.onNodeWithTag("screen-home").assertExists()
+        ui.runOnIdle { assertNull("the path return lands on Home with nothing above it", nav.previousBackStackEntry) }
         val after = ui.onNodeWithTag(station).fetchSemanticsNode().boundsInRoot
         assertEquals(before.top, after.top, 1f)
         assertEquals(before.bottom, after.bottom, 1f)

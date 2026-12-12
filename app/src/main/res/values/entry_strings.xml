@@ -33,7 +33,7 @@
     <string name="entry_copy_31">Learning and plans are saved in a separate guest file for this stage. Guests receive no gems. Clearing app storage or losing the device may lose this data. Existing guest data is reused.</string>
     <string name="entry_copy_32">Understand and continue</string>
     <string name="entry_copy_33">Device storage only. Clearing app data may lose this file; no cloud recovery is connected.</string>
-    <string name="entry_copy_34">Local file name (optional)</string>
+    <string name="entry_copy_34">Student name</string>
     <string name="entry_copy_35">Stage is fixed for this file. To study another stage, create a separate file.</string>
     <string name="entry_copy_36">Create local student file</string>
     <string name="entry_copy_37">No saved files for this stage.</string>

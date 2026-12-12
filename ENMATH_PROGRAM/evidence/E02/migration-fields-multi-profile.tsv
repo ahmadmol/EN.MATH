@@ -1,0 +1,124 @@
+00577ede	registry	id	00577ede-d833-40fe-af8d-b7177f619fa8	00577ede-d833-40fe-af8d-b7177f619fa8	OK
+00577ede	registry	name	Test Student A	Test Student A	OK
+00577ede	registry	stage	G9	G9	OK
+00577ede	registry	guest	false	false	OK
+00577ede	registry	wallet	null	null	OK
+00577ede	registry	source	null	null	OK
+00577ede	document	enmath_focus_v1_00577ede-d833-40fe-af8d-b7177f619fa8/document verbatim	{"version":1,"owner":"00577ede-d833-40fe-af8d-b7177f619fa8","active":{"id":"0000	{"version":1,"owner":"00577ede-d833-40fe-af8d-b7177f619fa8","active":{"id":"0000	OK
+00577ede	document	enmath_focus_v1_00577ede-d833-40fe-af8d-b7177f619fa8/document status	IMPORTED	IMPORTED	OK
+00577ede	document	enmath_g9_nature_pilot_v1_00577ede-d833-40fe-af8d-b7177f619fa8/practice verbatim	{"version":1,"owner":"00577ede-d833-40fe-af8d-b7177f619fa8","stage":"G9","editio	{"version":1,"owner":"00577ede-d833-40fe-af8d-b7177f619fa8","stage":"G9","editio	OK
+00577ede	document	enmath_g9_nature_pilot_v1_00577ede-d833-40fe-af8d-b7177f619fa8/practice status	IMPORTED	IMPORTED	OK
+00577ede	document	enmath_g9_study_v1_00577ede-d833-40fe-af8d-b7177f619fa8/study verbatim	{"version":1,"owner":"00577ede-d833-40fe-af8d-b7177f619fa8","stage":"G9","editio	{"version":1,"owner":"00577ede-d833-40fe-af8d-b7177f619fa8","stage":"G9","editio	OK
+00577ede	document	enmath_g9_study_v1_00577ede-d833-40fe-af8d-b7177f619fa8/study status	IMPORTED	IMPORTED	OK
+00577ede	document	enmath_learner_00577ede-d833-40fe-af8d-b7177f619fa8/snapshot verbatim	{"version":1,"owner":"00577ede-d833-40fe-af8d-b7177f619fa8","completed":[],"last	{"version":1,"owner":"00577ede-d833-40fe-af8d-b7177f619fa8","completed":[],"last	OK
+00577ede	document	enmath_learner_00577ede-d833-40fe-af8d-b7177f619fa8/snapshot status	IMPORTED	IMPORTED	OK
+00577ede	document	enmath_plan_v1_00577ede-d833-40fe-af8d-b7177f619fa8_G9/plan verbatim	{"version":1,"owner":"00577ede-d833-40fe-af8d-b7177f619fa8","stage":"G9","timezo	{"version":1,"owner":"00577ede-d833-40fe-af8d-b7177f619fa8","stage":"G9","timezo	OK
+00577ede	document	enmath_plan_v1_00577ede-d833-40fe-af8d-b7177f619fa8_G9/plan status	IMPORTED	IMPORTED	OK
+00577ede	document	enmath_source_workspace_v1_00577ede-d833-40fe-af8d-b7177f619fa8_G9/workspace verbatim	{"version":1,"owner":"00577ede-d833-40fe-af8d-b7177f619fa8","stage":"G9","editio	{"version":1,"owner":"00577ede-d833-40fe-af8d-b7177f619fa8","stage":"G9","editio	OK
+00577ede	document	enmath_source_workspace_v1_00577ede-d833-40fe-af8d-b7177f619fa8_G9/workspace status	IMPORTED	IMPORTED	OK
+00577ede	document	enmath_student_experience_v1_00577ede-d833-40fe-af8d-b7177f619fa8/document verbatim	{"version":1,"owner":"00577ede-d833-40fe-af8d-b7177f619fa8","stage":"G9","avatar	{"version":1,"owner":"00577ede-d833-40fe-af8d-b7177f619fa8","stage":"G9","avatar	OK
+00577ede	document	enmath_student_experience_v1_00577ede-d833-40fe-af8d-b7177f619fa8/document status	IMPORTED	IMPORTED	OK
+00577ede	learner	every learning command has an event	[]	[]	OK
+00577ede	plan	task s00-a-goal-1 title	Test goal: reduced fractions	Test goal: reduced fractions	OK
+00577ede	plan	task period	WEEK	WEEK	OK
+00577ede	plan	task mode	HYBRID	HYBRID	OK
+00577ede	plan	task start	1766955600000	1766955600000	OK
+00577ede	plan	task numbers	[3, 60, 1, 25]	[3, 60, 1, 25]	OK
+00577ede	plan	task closed	false	false	OK
+00577ede	plan	task json	{"id":"s00-a-goal-1","title":"Test goal: reduced fractions","subject":"Mathemati	{"id":"s00-a-goal-1","title":"Test goal: reduced fractions","subject":"Mathemati	OK
+00577ede	focus	session a002 status	RUNNING	RUNNING	OK
+00577ede	focus	planned/accumulated	[1500000, 600000]	[1500000, 600000]	OK
+00577ede	focus	created	1767226560000	1767226560000	OK
+00577ede	focus	finished	null	null	OK
+00577ede	focus	json	{"id":"00000000-0000-4000-8000-00000000a002","owner":"00577ede-d833-40fe-af8d-b7	{"id":"00000000-0000-4000-8000-00000000a002","owner":"00577ede-d833-40fe-af8d-b7	OK
+00577ede	focus	session a001 status	FINISHED	FINISHED	OK
+00577ede	focus	planned/accumulated	[900000, 900000]	[900000, 900000]	OK
+00577ede	focus	created	1767225600000	1767225600000	OK
+00577ede	focus	finished	1767226500000	1767226500000	OK
+00577ede	focus	json	{"id":"00000000-0000-4000-8000-00000000a001","owner":"00577ede-d833-40fe-af8d-b7	{"id":"00000000-0000-4000-8000-00000000a001","owner":"00577ede-d833-40fe-af8d-b7	OK
+00577ede	g9-study	draft s00-a-g9-draft-2 cursor	1	1	OK
+00577ede	g9-study	draft answers	{"id":"s00-a-g9-draft-2","answers":{"g9-rf-q1":"3\/4","g9-rf-q2":"4\/"},"checked	{"id":"s00-a-g9-draft-2","answers":{"g9-rf-q1":"3\/4","g9-rf-q2":"4\/"},"checked	OK
+00577ede	g9-study	draft started	1767229200000	1767229200000	OK
+00577ede	g9-study	attempt s00-a-g9-attempt-1 at	1767225840000	1767225840000	OK
+00577ede	g9-study	attempt payload	{"id":"s00-a-g9-attempt-1","answers":{"g9-rf-q1":"3\/4","g9-rf-q2":"4\/15","g9-r	{"id":"s00-a-g9-attempt-1","answers":{"g9-rf-q1":"3\/4","g9-rf-q2":"4\/15","g9-r	OK
+00577ede	g9-study	attempt answers+hints	{g9-rf-q1=(3/4, false), g9-rf-q2=(4/15, true), g9-rf-q3=(7/11, false), g9-rf-q4=	{g9-rf-q1=(3/4, false), g9-rf-q2=(4/15, true), g9-rf-q3=(7/11, false), g9-rf-q4=	OK
+00577ede	g9-study	file s00-file-a	[content://com.example.s00.fake.documents/document/test-worksheet-a.pdf, Test Wo	[content://com.example.s00.fake.documents/document/test-worksheet-a.pdf, Test Wo	OK
+00577ede	nature	attempt finished	1796646182308	1796646182308	OK
+00577ede	nature	attempt payload	{"id":"0516f344-d735-4d29-85fb-e9ab200f5e08","answers":{"G9-A-U01-L01-Q01":"2","	{"id":"0516f344-d735-4d29-85fb-e9ab200f5e08","answers":{"G9-A-U01-L01-Q01":"2","	OK
+00577ede	nature	attempt answers	{G9-A-U01-L01-Q01=2, G9-A-U01-L01-Q02=٣/٨, G9-A-U01-L01-Q03=true, G9-A-U01-L01-Q	{G9-A-U01-L01-Q01=2, G9-A-U01-L01-Q02=٣/٨, G9-A-U01-L01-Q03=true, G9-A-U01-L01-Q	OK
+00577ede	nature	missed -> mistakes	[G9-A-U01-L01-Q02]	[G9-A-U01-L01-Q02]	OK
+00577ede	experience	avatar -> companionId	lama	lama	OK
+8b8314b3	registry	id	8b8314b3-3c9f-4da1-bbff-8973dcedd38a	8b8314b3-3c9f-4da1-bbff-8973dcedd38a	OK
+8b8314b3	registry	name	Test Student B	Test Student B	OK
+8b8314b3	registry	stage	G9	G9	OK
+8b8314b3	registry	guest	false	false	OK
+8b8314b3	registry	wallet	null	null	OK
+8b8314b3	registry	source	null	null	OK
+8b8314b3	document	enmath_g9_nature_pilot_v1_8b8314b3-3c9f-4da1-bbff-8973dcedd38a/practice verbatim	{"version":1,"owner":"8b8314b3-3c9f-4da1-bbff-8973dcedd38a","stage":"G9","editio	{"version":1,"owner":"8b8314b3-3c9f-4da1-bbff-8973dcedd38a","stage":"G9","editio	OK
+8b8314b3	document	enmath_g9_nature_pilot_v1_8b8314b3-3c9f-4da1-bbff-8973dcedd38a/practice status	IMPORTED	IMPORTED	OK
+8b8314b3	document	enmath_g9_study_v1_8b8314b3-3c9f-4da1-bbff-8973dcedd38a/study verbatim	{"version":1,"owner":"8b8314b3-3c9f-4da1-bbff-8973dcedd38a","stage":"G9","editio	{"version":1,"owner":"8b8314b3-3c9f-4da1-bbff-8973dcedd38a","stage":"G9","editio	OK
+8b8314b3	document	enmath_g9_study_v1_8b8314b3-3c9f-4da1-bbff-8973dcedd38a/study status	IMPORTED	IMPORTED	OK
+8b8314b3	document	enmath_learner_8b8314b3-3c9f-4da1-bbff-8973dcedd38a/snapshot verbatim	{"version":1,"owner":"8b8314b3-3c9f-4da1-bbff-8973dcedd38a","completed":[],"last	{"version":1,"owner":"8b8314b3-3c9f-4da1-bbff-8973dcedd38a","completed":[],"last	OK
+8b8314b3	document	enmath_learner_8b8314b3-3c9f-4da1-bbff-8973dcedd38a/snapshot status	IMPORTED	IMPORTED	OK
+8b8314b3	learner	every learning command has an event	[]	[]	OK
+8b8314b3	g9-study	draft s00-b-g9-draft-1 cursor	0	0	OK
+8b8314b3	g9-study	draft answers	{"id":"s00-b-g9-draft-1","answers":{"g9-rf-q1":"6\/8"},"checked":[],"hints":[],"	{"id":"s00-b-g9-draft-1","answers":{"g9-rf-q1":"6\/8"},"checked":[],"hints":[],"	OK
+8b8314b3	g9-study	draft started	1767232800000	1767232800000	OK
+8b8314b3	nature	draft position	1	1	OK
+8b8314b3	nature	draft json	{"id":"b89d9694-55c5-46d9-8ddc-2b927da9be09","position":1,"answers":{"G9-A-U01-L	{"id":"b89d9694-55c5-46d9-8ddc-2b927da9be09","position":1,"answers":{"G9-A-U01-L	OK
+8b8314b3	nature	draft station	nature:G9-A-U01-L01	nature:G9-A-U01-L01	OK
+b17159b9	registry	id	b17159b9-6280-45df-841b-fdc28b7778f8	b17159b9-6280-45df-841b-fdc28b7778f8	OK
+b17159b9	registry	name	Test Guest	Test Guest	OK
+b17159b9	registry	stage	G9	G9	OK
+b17159b9	registry	guest	true	true	OK
+b17159b9	registry	wallet	null	null	OK
+b17159b9	registry	source	null	null	OK
+b17159b9	document	enmath_g9_study_v1_b17159b9-6280-45df-841b-fdc28b7778f8/study verbatim	{"version":1,"owner":"b17159b9-6280-45df-841b-fdc28b7778f8","stage":"G9","editio	{"version":1,"owner":"b17159b9-6280-45df-841b-fdc28b7778f8","stage":"G9","editio	OK
+b17159b9	document	enmath_g9_study_v1_b17159b9-6280-45df-841b-fdc28b7778f8/study status	IMPORTED	IMPORTED	OK
+b17159b9	document	enmath_learner_b17159b9-6280-45df-841b-fdc28b7778f8/snapshot verbatim	{"version":1,"owner":"b17159b9-6280-45df-841b-fdc28b7778f8","completed":[],"last	{"version":1,"owner":"b17159b9-6280-45df-841b-fdc28b7778f8","completed":[],"last	OK
+b17159b9	document	enmath_learner_b17159b9-6280-45df-841b-fdc28b7778f8/snapshot status	IMPORTED	IMPORTED	OK
+b17159b9	document	enmath_plan_v1_b17159b9-6280-45df-841b-fdc28b7778f8_G9/plan verbatim	{"version":1,"owner":"b17159b9-6280-45df-841b-fdc28b7778f8","stage":"G9","timezo	{"version":1,"owner":"b17159b9-6280-45df-841b-fdc28b7778f8","stage":"G9","timezo	OK
+b17159b9	document	enmath_plan_v1_b17159b9-6280-45df-841b-fdc28b7778f8_G9/plan status	IMPORTED	IMPORTED	OK
+b17159b9	learner	every learning command has an event	[]	[]	OK
+b17159b9	plan	task s00-guest-goal-1 title	Test guest goal	Test guest goal	OK
+b17159b9	plan	task period	DAY	DAY	OK
+b17159b9	plan	task mode	TIME	TIME	OK
+b17159b9	plan	task start	1767214800000	1767214800000	OK
+b17159b9	plan	task numbers	[0, 30, 0, 0]	[0, 30, 0, 0]	OK
+b17159b9	plan	task closed	false	false	OK
+b17159b9	plan	task json	{"id":"s00-guest-goal-1","title":"Test guest goal","subject":"Mathematics","peri	{"id":"s00-guest-goal-1","title":"Test guest goal","subject":"Mathematics","peri	OK
+77b60e6e	registry	id	77b60e6e-9855-4c10-8893-303695e5ac3a	77b60e6e-9855-4c10-8893-303695e5ac3a	OK
+77b60e6e	registry	name	Test Student Bac	Test Student Bac	OK
+77b60e6e	registry	stage	BAC	BAC	OK
+77b60e6e	registry	guest	false	false	OK
+77b60e6e	registry	wallet	null	null	OK
+77b60e6e	registry	source	null	null	OK
+77b60e6e	document	enmath_focus_v1_77b60e6e-9855-4c10-8893-303695e5ac3a/document verbatim	{"version":1,"owner":"77b60e6e-9855-4c10-8893-303695e5ac3a","active":{"id":"0000	{"version":1,"owner":"77b60e6e-9855-4c10-8893-303695e5ac3a","active":{"id":"0000	OK
+77b60e6e	document	enmath_focus_v1_77b60e6e-9855-4c10-8893-303695e5ac3a/document status	IMPORTED	IMPORTED	OK
+77b60e6e	document	enmath_learner_77b60e6e-9855-4c10-8893-303695e5ac3a/snapshot verbatim	{"version":1,"owner":"77b60e6e-9855-4c10-8893-303695e5ac3a","completed":["limits	{"version":1,"owner":"77b60e6e-9855-4c10-8893-303695e5ac3a","completed":["limits	OK
+77b60e6e	document	enmath_learner_77b60e6e-9855-4c10-8893-303695e5ac3a/snapshot status	IMPORTED	IMPORTED	OK
+77b60e6e	document	enmath_plan_v1_77b60e6e-9855-4c10-8893-303695e5ac3a_BAC/plan verbatim	{"version":1,"owner":"77b60e6e-9855-4c10-8893-303695e5ac3a","stage":"BAC","timez	{"version":1,"owner":"77b60e6e-9855-4c10-8893-303695e5ac3a","stage":"BAC","timez	OK
+77b60e6e	document	enmath_plan_v1_77b60e6e-9855-4c10-8893-303695e5ac3a_BAC/plan status	IMPORTED	IMPORTED	OK
+77b60e6e	learner	attempt s00-bac-practice-1 type	PRACTICE_SUBMITTED	PRACTICE_SUBMITTED	OK
+77b60e6e	learner	attempt time	1796646182741	1796646182741	OK
+77b60e6e	learner	attempt edition	bundled-bac-demo-v1	bundled-bac-demo-v1	OK
+77b60e6e	learner	attempt payload	{"set":"limits-practice-set","edition":"bundled-bac-demo-v1","stage":"BAC","comm	{"set":"limits-practice-set","edition":"bundled-bac-demo-v1","stage":"BAC","comm	OK
+77b60e6e	learner	attempt answers	{limits-q1=5, limits-q2=5, limits-q3=true, limits-q4=5, limits-q5=false, limits-	{limits-q1=5, limits-q2=5, limits-q3=true, limits-q4=5, limits-q5=false, limits-	OK
+77b60e6e	learner	completed limits-practice	LESSON_COMPLETED	LESSON_COMPLETED	OK
+77b60e6e	learner	every learning command has an event	[lesson:limits-practice, s00-bac-practice-1, verify:limits-practice]	[lesson:limits-practice, s00-bac-practice-1, verify:limits-practice]	OK
+77b60e6e	plan	task s00-bac-goal-1 title	Test goal: limits	Test goal: limits	OK
+77b60e6e	plan	task period	WEEK	WEEK	OK
+77b60e6e	plan	task mode	ACHIEVEMENT	ACHIEVEMENT	OK
+77b60e6e	plan	task start	1766955600000	1766955600000	OK
+77b60e6e	plan	task numbers	[1, 0, 0, 0]	[1, 0, 0, 0]	OK
+77b60e6e	plan	task closed	false	false	OK
+77b60e6e	plan	task json	{"id":"s00-bac-goal-1","title":"Test goal: limits","subject":"Mathematics","peri	{"id":"s00-bac-goal-1","title":"Test goal: limits","subject":"Mathematics","peri	OK
+77b60e6e	focus	session b001 status	PAUSED	PAUSED	OK
+77b60e6e	focus	planned/accumulated	[2700000, 300000]	[2700000, 300000]	OK
+77b60e6e	focus	created	1767227160000	1767227160000	OK
+77b60e6e	focus	finished	null	null	OK
+77b60e6e	focus	json	{"id":"00000000-0000-4000-8000-00000000b001","owner":"77b60e6e-9855-4c10-8893-30	{"id":"00000000-0000-4000-8000-00000000b001","owner":"77b60e6e-9855-4c10-8893-30	OK
+device	settings	theme	Dark	Dark	OK
+device	settings	language	English	English	OK
+device	settings	onboarded	true	true	OK
+device	settings	active profile	00577ede-d833-40fe-af8d-b7177f619fa8	00577ede-d833-40fe-af8d-b7177f619fa8	OK

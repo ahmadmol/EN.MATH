@@ -41,7 +41,9 @@ import com.ahmadmol.enmath.core.design.*
             results.forEach { (title, route) ->
                 val research = catalog.research(route.removePrefix("lesson/"))
                 val breadcrumb = research?.let { r -> catalog.unit(r.unitId)?.let { u -> "${catalog.book(u.bookId)?.title} · ${u.title}" } }
-                SourceItemCard(title, breadcrumb ?: tr("Source reference · content under review", "مرجع مصدر · المحتوى قيد المراجعة"),
+                val indexedOnly = research != null && !StudentContentManifest.allowsGrade9Activity(state, research.id)
+                val detail = listOfNotNull(breadcrumb, tr("Indexed reference", "مرجع مفهرس").takeIf { indexedOnly }).joinToString(" · ")
+                SourceItemCard(title, detail.ifBlank { tr("Source reference · content under review", "مرجع مصدر · المحتوى قيد المراجعة") },
                     Modifier.testTag("source-search-$route"), Icons.Outlined.Search) { onSearch(query); open(route) }
             }
             val term = LearningRules.search(query)

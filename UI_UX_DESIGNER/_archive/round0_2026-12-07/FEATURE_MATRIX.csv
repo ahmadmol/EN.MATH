@@ -1,0 +1,18 @@
+requirement,feature,current,design,priority,dependencies,decision,verification
+REQ-01,Local identity and guests,Release scoped by stage,V3,0,Local profile and generation,Retain isolation and modernize entry,QA-001
+REQ-02,Stage journeys,Release indexes and development previews,V3,0,Content manifest and evidence,Keep reference action and accessible list; activate only approved activity,QA-003;QA-004
+REQ-03,Curriculum reference search and library,Release indexes and local links,V3,0,Source IDs edition and SAF,Keep private links and distinguish references,QA-003;QA-011
+REQ-04,Lesson player,Development examples only,V3 content dependent,0,Rights and educator approval,First vertical slice behind existing gates,QA-004;QA-005
+REQ-05,Interactive practice and deterministic grading,Development examples and draft banks,V3 content dependent,0,Versioned rubrics and accepted corpus,Stage bounded responses first; keep free response pending reviewer,QA-005
+REQ-06,Games,Two G9 development prototypes,V3 new instructions and pause,1,Eligible goals and round contract,Keep untimed alternative and defer more games,QA-009
+REQ-07,Exams,References and local demo exercises only,V3 content dependent,1,Approved assessment bank and deadline persistence,Design timed and optional untimed flow; publish after review,QA-006
+REQ-08,Math tools,Demo solver and bounded graph; calculator proposed,V3,1,Math service regression and expression scope,Separate calculator solver and graph; retain unsupported,QA-007;QA-008
+REQ-09,Plan and focus,Release local,V3,1,Transactional edits and per-owner timer,Keep data and add clear summaries,QA-002;QA-011
+REQ-10,Reward ledger and challenge energy,Local gems and unlimited energy,V3 energy concept,0,Policy approval transaction and event IDs,Keep lessons and review free; feature-gate energy,QA-010
+REQ-11,Progress and review,Release data and development error bank,V3 review queue proposal,1,Eligible evidence and educator policy,Show separate metrics and design spaced review,QA-005;QA-010
+REQ-12,Profile settings and privacy,Local Release functions,V3 reminders and sound proposal,1,OS permissions and private documents,Keep consent local and offers optional,QA-011
+REQ-13,System states and action accessibility,Release fallbacks,V3,0,Android QA and mapped UiState,Design recovery and accessible alternatives,QA-002;QA-012
+REQ-14,Teacher demo,Development only,V3 internal,1,Separate role scopes,Retain demo; public teacher use deferred to approved backend,QA-003
+REQ-15,OCR cloud accounts AI,Unavailable in current scope,Deferred,2,Privacy and reliability assessment plus owner approval,Use manual input and keep future work separate,QA-007
+REQ-16,Optional study reminders,Unavailable in current scope,V3 concept,2,Android permission and timezone,Prototype only until scope and notification behavior verified,QA-011
+REQ-17,Second mobile platform,Unavailable in current scope,Deferred,2,Named audience owner budget and CI coverage,Keep Android Native and extract portable domain boundaries,QA-013

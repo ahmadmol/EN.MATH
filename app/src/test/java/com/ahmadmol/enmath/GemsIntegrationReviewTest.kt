@@ -72,4 +72,13 @@ class GemsIntegrationReviewTest {
         val raw="Domain x ∈ R, x != 0; x^2"
         assertEquals(raw,isolateMathInArabic(raw))
     }
+    @Test fun unionsMinusSignsAndDeltaStayOrderedInArabicProse() {
+        val union=isolateMathInArabic("مجموعة الحلول ]−∞, 2[ ∪ ]3, +∞[ كما ترى")
+        assertTrue(union,union.contains("\u2066]−∞, 2[ ∪ ]3, +∞[\u2069"))
+        val roots=isolateMathInArabic("والجذران −1 و 4")
+        assertTrue(roots,roots.contains("\u2066−1\u2069"))
+        val delta=isolateMathInArabic("المميز Δ = 1 موجب")
+        assertTrue(delta,delta.contains("\u2066Δ = 1\u2069"))
+        assertEquals("الحد 4 فقط",isolateMathInArabic("الحد 4 فقط"))
+    }
 }

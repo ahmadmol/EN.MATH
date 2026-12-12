@@ -1,0 +1,16 @@
+# input	linear	latex
+x² + 3x − 1	x² + 3x − 1	{x}^{2} + 3x - 1
+(x + 1)/(x − 1)	(x + 1)/(x − 1)	\frac{x + 1}{x - 1}
+2/3 × 9/4	2/3 × 9/4	\frac{2}{3} \times \frac{9}{4}
+√(x + 1)	√(x + 1)	\sqrt{x + 1}
+∛8	∛8	\sqrt[3]{8}
+x^(-1)	x⁻¹	{x}^{-1}
+sin²x	sin² x	{\sin}^{2}x
+|x − 3|	|x − 3|	\left|x - 3\right|
+x ∈ [0, +∞[	x ∈ [0, +∞[	x \in \left[0, +\infty\right[
+{1, 2}	{1, 2}	\left\{1, 2\right\}
+(1, 2)	(1, 2)	\left(1, 2\right)
+ln(x + 1)	ln(x + 1)	\ln\left(x + 1\right)
+e^(2x)	e^(2x)	{e}^{2x}
+5!	5!	5!
+x ≤ 3	x ≤ 3	x \leq 3

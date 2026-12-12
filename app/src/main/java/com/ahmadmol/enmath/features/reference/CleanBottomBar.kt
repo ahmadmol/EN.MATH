@@ -34,7 +34,12 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.style.TextAlign
 import com.ahmadmol.enmath.core.design.LocalStudentExperience
 
-data class CleanNavItem(val route: String, val title: String, val icon: ImageVector)
+data class CleanNavItem(
+    val route: String,
+    val title: String,
+    val icon: ImageVector,
+    val accessibilityTitle: String = title,
+)
 
 object BottomNavLayoutDefaults {
     val FloatingTopPadding = 10.dp

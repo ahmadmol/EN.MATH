@@ -25,7 +25,12 @@ sealed interface AssignmentSubmissionResult {
     data object StorageUnavailable : AssignmentSubmissionResult
 }
 
-class AppViewModel(val repository: LearningRepository, context: Context? = null) : ViewModel() {
+class AppViewModel(
+    val repository: LearningRepository,
+    context: Context? = null,
+    /** Typed per-student stores; the [com.ahmadmol.enmath.core.di.AppGraph] passes them. Tests that build the view model from a repository alone get the same stores the repository provides (null for host fakes). */
+    val stores: com.ahmadmol.enmath.core.data.StudentStores? = repository as? com.ahmadmol.enmath.core.data.StudentStores,
+) : ViewModel() {
     val gems = context?.let { LocalGemsCoordinator.create(it, viewModelScope) }
     val state = repository.state
     init { gems?.bind(repository.state.value); replayPendingGems() }
@@ -59,18 +64,20 @@ class AppViewModel(val repository: LearningRepository, context: Context? = null)
 
     private fun pending(p: ProductState, command: String, kind: String, content: String, answers: Map<String,String>): ProductState {
         val user = state.value.user
-        return if (user?.localId != null && user.type == AccountType.Student)
-            p.copy(pendingGemEvents = p.pendingGemEvents + PendingGemEvent(command, user.localId, kind, content, answers.toMap(), System.currentTimeMillis()))
+        val localId = user?.localId
+        return if (localId != null && user.type == AccountType.Student)
+            p.copy(pendingGemEvents = p.pendingGemEvents + PendingGemEvent(command, localId, kind, content, answers.toMap(), System.currentTimeMillis()))
         else p
     }
 
     private fun record(owner: String?, command: String, lesson: String? = null, payload: String = command,
         transform: (ProductState) -> ProductState): Boolean {
-        if (!LearningRules.acceptsCommand(state.value, owner)) return false
-        val scope = com.ahmadmol.enmath.core.data.StudentCatalog.scope(state.value)
-        if (scope == null) return repository.recordLearning(owner, command, lesson, transform)
-        val ref = lesson?.let { com.ahmadmol.enmath.core.data.StudentCatalog.ref(state.value, it) ?: return false }
-        if (command in state.value.product.learningCommands && command !in state.value.product.commandReceipts)
+        val current = state.value
+        if (!LearningRules.acceptsCommand(current, owner)) return false
+        val scope = com.ahmadmol.enmath.core.data.StudentCatalog.scope(current)
+        if (scope == null) return current.user?.localId == null && repository.recordLearning(owner, command, lesson, transform)
+        val ref = lesson?.let { com.ahmadmol.enmath.core.data.StudentCatalog.ref(current, it) ?: return false }
+        if (command in current.product.learningCommands && command !in current.product.commandReceipts)
             return repository.recordLearning(owner, command, lesson, transform)
         return repository.recordCommand(scope, ref, command, payload, transform)
     }
@@ -107,7 +114,7 @@ class AppViewModel(val repository: LearningRepository, context: Context? = null)
         val evidence = interactive ?: state.value.product.verifiedLessons[id]?.let { mapOf("checkpoint" to it) }.orEmpty()
         val saved = safely { record(startedBy, "lesson:$id", id, "lesson:$id:${org.json.JSONObject(java.util.TreeMap(interactive.orEmpty()))}") { p ->
             if (!fresh) p else pending(p.copy(activity = p.activity + ActivityItem(
-                UUID.randomUUID().toString(), Copy("Lesson completed", "Ø¯Ø±Ø³ Ù…ÙƒØªÙ…Ù„"), System.currentTimeMillis(), 10)),
+                UUID.randomUUID().toString(), Copy("Lesson completed", "درس مكتمل"), System.currentTimeMillis(), 10)),
                 "lesson:$id", "LESSON", id, evidence)
         } }
         if (saved) {
@@ -118,12 +125,15 @@ class AppViewModel(val repository: LearningRepository, context: Context? = null)
     }
 
     fun openLesson(id: String, startedBy: String? = LearningRules.sessionOwner(state.value)): Boolean {
-        if (state.value.user?.type != AccountType.Teacher && !LearningRules.acceptsCommand(state.value, startedBy)) return false
-        if (state.value.lesson(id) == null) return false
+        val current = state.value
+        if (current.user?.type != AccountType.Teacher && !LearningRules.acceptsCommand(current, startedBy)) return false
+        if (current.lesson(id) == null) return false
         return safely {
-            val scope = com.ahmadmol.enmath.core.data.StudentCatalog.scope(state.value)
-            if (scope == null) { repository.openLesson(id); true }
-            else com.ahmadmol.enmath.core.data.StudentCatalog.ref(state.value, id)?.let { repository.openScoped(scope, it) } == true
+            val scope = com.ahmadmol.enmath.core.data.StudentCatalog.scope(current)
+            if (scope == null) {
+                if (current.user?.localId != null || state.value !== current) false
+                else { repository.openLesson(id); true }
+            } else com.ahmadmol.enmath.core.data.StudentCatalog.ref(current, id)?.let { repository.openScoped(scope, it) } == true
         }
     }
 
@@ -132,10 +142,14 @@ class AppViewModel(val repository: LearningRepository, context: Context? = null)
     fun language(value: Language) { safely { repository.setLanguage(value); true } }
 
     fun product(startedBy: String? = LearningRules.sessionOwner(state.value), change: (ProductState) -> ProductState): Boolean {
-        if (state.value.user?.type != AccountType.Teacher && !LearningRules.acceptsCommand(state.value, startedBy)) return false
+        val current = state.value
+        if (current.user?.type != AccountType.Teacher && !LearningRules.acceptsCommand(current, startedBy)) return false
         return safely {
-            val scope = com.ahmadmol.enmath.core.data.StudentCatalog.scope(state.value)
-            if (scope == null) { repository.changeProduct(change); true } else repository.changeScoped(scope, change)
+            val scope = com.ahmadmol.enmath.core.data.StudentCatalog.scope(current)
+            if (scope == null) {
+                if (current.user?.localId != null || state.value !== current) false
+                else { repository.changeProduct(change); true }
+            } else repository.changeScoped(scope, change)
         }
     }
 
@@ -171,7 +185,7 @@ class AppViewModel(val repository: LearningRepository, context: Context? = null)
         val correct = set.questionIds.count { id -> state.value.questions.find { it.id == id }?.let { LearningRules.correct(it, captured[id].orEmpty()) } == true }
         val saved = safely { record(startedBy, commandId, payload = "PRACTICE:$setId:$seconds:${org.json.JSONObject(java.util.TreeMap(answers))}") { p ->
             pending(p.copy(attempts = p.attempts + Attempt(setId, captured, correct, set.questionIds.size, seconds, System.currentTimeMillis(), scope?.edition, scope?.stage, commandId),
-                activity = p.activity + ActivityItem(UUID.randomUUID().toString(), Copy("Practice completed", "ØªØ¯Ø±ÙŠØ¨ Ù…ÙƒØªÙ…Ù„"),
+                activity = p.activity + ActivityItem(UUID.randomUUID().toString(), Copy("Practice completed", "تدريب مكتمل"),
                     System.currentTimeMillis(), (seconds / 60).coerceAtLeast(1))), commandId, "PRACTICE", setId, captured)
         } }
         if (saved) {
@@ -235,7 +249,7 @@ class AppViewModel(val repository: LearningRepository, context: Context? = null)
                     p.notifications +
                         AppNotification(
                             UUID.randomUUID().toString(),
-                            Copy("Assignment submitted", "ØªÙ… ØªØ³Ù„ÙŠÙ… Ø§Ù„ÙˆØ§Ø¬Ø¨"),
+                            Copy("Assignment submitted", "تم تسليم الواجب"),
                             a.title,
                             "assignments/$id/result",
                             false,
@@ -299,7 +313,7 @@ class AppViewModel(val repository: LearningRepository, context: Context? = null)
                     it.notifications +
                         AppNotification(
                             UUID.randomUUID().toString(),
-                            Copy("New assignment", "ÙˆØ§Ø¬Ø¨ Ø¬Ø¯ÙŠØ¯"),
+                            Copy("New assignment", "واجب جديد"),
                             assignment.title,
                             "assignments/${assignment.id}",
                             false,
@@ -351,7 +365,7 @@ class AppViewModel(val repository: LearningRepository, context: Context? = null)
                     it.notifications +
                         AppNotification(
                             UUID.randomUUID().toString(),
-                            Copy("Teacher feedback", "Ù…Ù„Ø§Ø­Ø¸Ø§Øª Ø§Ù„Ù…Ø¹Ù„Ù‘Ù…"),
+                            Copy("Teacher feedback", "ملاحظات المعلّم"),
                             Copy(body, body),
                             "assignments/$assignment/result",
                             false,
@@ -362,11 +376,11 @@ class AppViewModel(val repository: LearningRepository, context: Context? = null)
     }
 
     companion object {
-        fun factory(repository: LearningRepository, context: Context) =
+        fun factory(repository: LearningRepository, context: Context, stores: com.ahmadmol.enmath.core.data.StudentStores? = null) =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    AppViewModel(repository, context.applicationContext) as T
+                    AppViewModel(repository, context.applicationContext, stores) as T
             }
     }
 }

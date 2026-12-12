@@ -180,13 +180,16 @@ internal fun nativeMathAnnotated(value: String): AnnotatedString {
     }
 }
 
-/** Keep Latin/math runs (including interval brackets) ordered inside Arabic prose. */
+/**
+ * Keep Latin/math runs (including interval brackets) ordered inside Arabic prose. Set operators, ±, Δ, ⇔ and the
+ * minus sign U+2212 count as maths, so `]−∞, 2[ ∪ ]3, +∞[` and `−1 و 4` keep their order (owner approval 2026-12-12).
+ */
 internal fun isolateMathInArabic(value: String): String {
     if (!Regex("""[\u0600-\u06FF]""").containsMatchIn(value)) return value
-    val run=Regex("""[A-Za-z0-9²³ⁿ⁻¹₀₁₂ₙˣ′ℝℤℕπ∞√∫∑∈∉≤≥≠→×÷+−=<>^*/%_.,:;(){}\[\]| \t-]+""")
+    val run=Regex("""[A-Za-z0-9²³ⁿ⁻¹₀₁₂ₙˣ′ℝℤℕπ∞√∫∑∈∉≤≥≠→×÷+−=<>^*/%_.,:;(){}\[\]| \t∪∩±≈∅Δ·⇔⇒-]+""")
     return run.replace(value) { match ->
         val text=match.value
-        if (!Regex("""[A-Za-zℝℤℕπ∞√∫∑∈∉≤≥≠→×÷=<>^]""").containsMatchIn(text)) text
+        if (!Regex("""[A-Za-zℝℤℕπ∞√∫∑∈∉≤≥≠→×÷=<>^∪∩±≈∅Δ·⇔⇒−]""").containsMatchIn(text)) text
         else {
             val start=text.indexOfFirst { !it.isWhitespace() };val end=text.indexOfLast { !it.isWhitespace() }
             text.substring(0,start)+"\u2066"+text.substring(start,end+1)+"\u2069"+text.substring(end+1)

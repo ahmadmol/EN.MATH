@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -22,6 +23,7 @@ import com.ahmadmol.enmath.core.data.*
 import com.ahmadmol.enmath.core.design.*
 import com.ahmadmol.enmath.core.model.*
 import com.ahmadmol.enmath.core.navigation.*
+import com.ahmadmol.enmath.features.auth.LocalIdentityScreen
 import com.ahmadmol.enmath.features.solver.SolverViewModel
 import com.ahmadmol.enmath.features.student.*
 import org.junit.Assert.*
@@ -78,7 +80,11 @@ class ModernStudentHostTest {
         };ui.waitForIdle()
     }
     private fun scope()=StudentCatalog.scope(repo.state.value)!!
-    private fun click(tag:String) = ui.onNodeWithTag(tag).performScrollTo().performClick()
+    private fun click(tag:String) {
+        val node=ui.onNodeWithTag(tag)
+        if(ui.onAllNodes(hasTestTag(tag) and hasAnyAncestor(hasScrollAction())).fetchSemanticsNodes().isNotEmpty()) node.performScrollTo()
+        node.performClick()
+    }
     private fun lazyClick(screen:String,tag:String) {ui.onNodeWithTag(screen).performScrollToNode(hasTestTag(tag));ui.onNodeWithTag(tag).performClick()}
     private fun matrix() {
         mount(bar=true)
@@ -88,12 +94,19 @@ class ModernStudentHostTest {
                 ui.runOnIdle{repo.setLanguage(language);options.value=Options(scale,language,dark)}
                 ui.onNodeWithTag("screen-home").performScrollToIndex(0)
                 if(ui.activity.resources.configuration.screenWidthDp < 768) {
-                    val circle=ui.onNodeWithTag("nav-home").assertIsSelected().assertWidthIsEqualTo(64.dp).assertHeightIsEqualTo(64.dp).fetchSemanticsNode().boundsInRoot
-                    val surface=ui.onNodeWithTag("student-nav-surface").fetchSemanticsNode().boundsInRoot
-                    assertEquals("Circle is half above bar",surface.top,circle.center.y,.6f)
+                    val home = ui.onNodeWithTag("nav-home").assertIsSelected().fetchSemanticsNode().boundsInRoot
+                    val surface = ui.onNodeWithTag("student-nav-surface").fetchSemanticsNode().boundsInRoot
+                    val tools = ui.onNodeWithTag("nav-tools").fetchSemanticsNode().boundsInRoot
+                    assertTrue("Home stays inside the navigation bar", home.top >= surface.top)
+                    assertEquals("Home stays centered", surface.center.x, home.center.x, 2f)
+                    assertEquals("Home uses the same slot as Tools", tools.width, home.width, 1f)
+                    Routes.modernStudentTabs.forEach { route ->
+                        val bounds=ui.onNodeWithTag("nav-$route").fetchSemanticsNode().boundsInRoot
+                        assertTrue("$route stays visible on the phone",bounds.left >= -1f && bounds.right <= ui.activity.resources.configuration.screenWidthDp + 1f)
+                    }
                 } else { ui.onNodeWithTag("student-navigation-rail").assertExists();ui.onNodeWithTag("nav-home").assertIsSelected() }
                 for(route in Routes.modernStudentTabs) ui.onNodeWithTag("nav-$route").assertHeightIsAtLeast(48.dp)
-                val labels=if(language==Language.Arabic) listOf("المنهج","الأدوات","الرئيسية","تقدمي","حسابي") else listOf("Curriculum","Tools","Home","Progress","Profile")
+                val labels=if(language==Language.Arabic) listOf("المنهج","الأدوات",if(scale>=1.75f) "بيت" else "الرئيسية","تقدمي","ملفي") else listOf("Learn","Tools","Home","Stats","Me")
                 labels.forEach { label ->
                     val layouts=mutableListOf<TextLayoutResult>()
                     ui.onNodeWithText(label).performSemanticsAction(SemanticsActions.GetTextLayoutResult){it(layouts)}
@@ -104,6 +117,18 @@ class ModernStudentHostTest {
                 ui.onNodeWithTag("home-gems-badge-label", useUnmergedTree = true)
                     .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(gemLayouts) }
                 assertTrue(gemLayouts.joinToString { "lines=${it.lineCount} w=${it.didOverflowWidth} h=${it.didOverflowHeight} max=${it.layoutInput.constraints.maxWidth}" }, gemLayouts.isNotEmpty() && gemLayouts.none { it.hasVisualOverflow })
+                val metrics = listOf("home-stage", "home-streak", "home-gems-badge", "home-unlimited-energy")
+                    .map { ui.onNodeWithTag(it).assertHeightIsAtLeast(48.dp).fetchSemanticsNode().boundsInRoot }
+                metrics.zipWithNext().forEach { (first, second) ->
+                    if (second.top < first.bottom - 1f) {
+                        assertTrue(if (language == Language.Arabic) first.left >= second.right - 1f else second.left >= first.right - 1f)
+                    } else {
+                        assertTrue("Wrapped rows do not overlap", second.top >= first.bottom - 1f)
+                    }
+                }
+                ui.onNodeWithTag("journey-back-to-top").assertHeightIsAtLeast(48.dp)
+                ui.onNodeWithTag("journey-last").assertHeightIsAtLeast(48.dp)
+                ui.onNodeWithTag("journey-current").assertDoesNotExist()
                 ui.onNodeWithTag("screen-home").performScrollToNode(hasTestTag("g9-learning-progress-card"))
                 assertTrue(StudentCatalog.completed(repo.state.value).isEmpty())
                 assertTrue(repo.state.value.product.pendingGemEvents.isEmpty())
@@ -115,6 +140,25 @@ class ModernStudentHostTest {
     @Test @Config(qualifiers="en-w393dp-h850dp") fun matrix393()=matrix()
     @Test @Config(qualifiers="en-w800dp-h1200dp") fun matrix800()=matrix()
 
+    @Test fun journeyControlsReachCurrentLastAndTopWithoutCompletingReferences() {
+        mount(bar = true)
+        for (stage in StudyStage.entries) {
+            if (stage != repo.state.value.user?.studyStage) {
+                ui.runOnIdle { repo.createLocalProfile("Path", stage, false) }
+            }
+            val catalog = SourceCurricula.forStage(stage)
+            val current = if (stage == StudyStage.G9) Grade9Pilot.lessonId else catalog.researches.first().id
+            ui.onNodeWithTag("screen-home").performScrollToNode(hasTestTag("station-$current"))
+            ui.onNodeWithTag("station-$current").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+            ui.onNodeWithTag("journey-last").performClick()
+            ui.onNodeWithTag("station-${catalog.researches.last().id}").assertIsDisplayed()
+            ui.onNodeWithTag("journey-back-to-top").performClick()
+            ui.onNodeWithTag("home-metrics").assertIsDisplayed()
+            assertTrue(StudentCatalog.completed(repo.state.value).isEmpty())
+            assertTrue(repo.state.value.product.pendingGemEvents.isEmpty())
+        }
+    }
+
     @Test fun everyRootHasAReadableSelectedStateAt200PercentInBothLanguages() {
         options.value=Options(2f,Language.Arabic,true)
         mount(bar=true)
@@ -122,11 +166,11 @@ class ModernStudentHostTest {
             ui.runOnIdle { repo.setLanguage(language);options.value=Options(2f,language,true) }
             for(route in Routes.modernStudentTabs) {
                 ui.onNodeWithTag("nav-$route").performClick().assertIsSelected()
-                val label=if(language==Language.Arabic) mapOf("study" to "المنهج","tools" to "الأدوات","home" to "الرئيسية","progress" to "تقدمي","profile" to "حسابي").getValue(route)
-                    else mapOf("study" to "Curriculum","tools" to "Tools","home" to "Home","progress" to "Progress","profile" to "Profile").getValue(route)
+                val labels=ui.onAllNodes(hasAnyAncestor(hasTestTag("nav-$route")) and SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Text),useUnmergedTree=true)
                 val layouts=mutableListOf<TextLayoutResult>()
-                ui.onNodeWithText(label).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-                assertTrue(layouts.isNotEmpty() && layouts.none { it.hasVisualOverflow })
+                for(i in labels.fetchSemanticsNodes().indices) labels[i].performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                assertTrue("tab $route has a visible label in $language",layouts.isNotEmpty())
+                assertTrue("tab $route label overflows at 200% in $language",layouts.none { it.hasVisualOverflow })
             }
         }
     }
@@ -143,11 +187,47 @@ class ModernStudentHostTest {
         ui.runOnIdle{repo.selectLocalProfile(a);nav.navigate(Routes.Profile)}
         ui.onNodeWithTag("student-avatar-lama").assertExists()
     }
-    @Test fun allTenToolsOpenRealDestinations() {
+
+    @Test fun grade9LocalCreateCompanionLogoutAndReturnToSavedProfile() {
+        val context=RuntimeEnvironment.getApplication()
+        context.applicationInfo.flags=context.applicationInfo.flags or ApplicationInfo.FLAG_DEBUGGABLE
+        ui.activity.applicationInfo.flags=ui.activity.applicationInfo.flags or ApplicationInfo.FLAG_DEBUGGABLE
+        val files=mutableMapOf<String,FixturePreferences>()
+        repo=LocalDemoRepository(false){files.getOrPut(it){FixturePreferences()}.prefs}
+        ui.setContent {
+            val state by repo.state.collectAsState()
+            var chooseCompanion by remember { mutableStateOf(false) }
+            ENMathTheme(state.theme,state.language,true,state.user?.studyStage) {
+                when {
+                    state.user?.localId == null -> LocalIdentityScreen(state,
+                        create={name,stage,guest -> repo.createLocalProfile(name,stage,guest);chooseCompanion=true},
+                        select={repo.selectLocalProfile(it)},importLegacy={source,stage,name -> repo.importConfirmedLegacy(source,stage,name)},
+                        acknowledgeGuest=repo::acknowledgeGuestNotice)
+                    chooseCompanion -> AvatarSelectionScreen(state,repo.studentExperience) { chooseCompanion=false }
+                    else -> androidx.compose.material3.TextButton({repo.logout()},Modifier.testTag("local-test-logout")) { androidx.compose.material3.Text("Sign out") }
+                }
+            }
+        }
+        click("local-stage-G9")
+        click("local-create-profile")
+        ui.onNodeWithTag("local-profile-name").performTextInput("Ninth Grade Student")
+        click("local-create-student")
+        click("avatar-choice-lama")
+        click("avatar-save")
+        val id=requireNotNull(repo.state.value.user?.localId)
+        assertEquals(StudyStage.G9,repo.state.value.user?.studyStage)
+        assertEquals("lama",(repo.studentExperience.read(StudentCatalog.scope(repo.state.value)!!) as ModernRead.Ready).data.selectedAvatarId)
+        ui.onNodeWithTag("local-test-logout").performClick()
+        click("local-stage-G9")
+        click("local-select-profile")
+        click("local-profile-$id")
+        assertEquals(id,repo.state.value.user?.localId)
+        assertEquals(StudyStage.G9,repo.state.value.user?.studyStage)
+        assertEquals("lama",(repo.studentExperience.read(StudentCatalog.scope(repo.state.value)!!) as ModernRead.Ready).data.selectedAvatarId)
+    }
+    @Test fun everyToolOpensItsRealDestination() {
         mount(Routes.Tools)
-        val destinations=listOf("planner" to "planner","library" to "library","solver" to Routes.Solver,
-            "graph" to "explore","training" to "training","content" to "content/status","activity" to Routes.Activity,
-            "progress" to Routes.Progress,"gems" to "gems/wallet","review" to "review")
+        val destinations=listOf("solver" to Routes.Solver,"graph" to "explore","focus" to Routes.Focus,"library" to "library")
         destinations.forEach { (id,route) ->
             ui.runOnIdle{nav.navigate(Routes.Tools)}
             lazyClick("screen-tools","tools-$id")
@@ -176,11 +256,11 @@ class ModernStudentHostTest {
         assertEquals(1,data.results.size);assertEquals(7,data.results.single().submissions.size)
         assertEquals(3,data.results.single().submissions.count{it.grade==DraftGrade.NEEDS_TEACHER_REVIEW})
         assertEquals(1,data.results.single().hints.size);assertTrue(data.events.isEmpty());assertTrue(repo.state.value.product.pendingGemEvents.isEmpty())
-        ui.runOnIdle { nav.navigate(Routes.Home) }
-        ui.onNodeWithTag("screen-home").performScrollToNode(hasTestTag("home-research-$lesson"))
-        ui.onNodeWithTag("home-research-$lesson").assert(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription,"جلسة اختبار داخلي محفوظة · مراجعة المعلم معلّقة"))
-        ui.onNodeWithTag("home-research-$lesson").performClick()
-        ui.onNodeWithTag("journey-last-qa-result").performScrollTo().assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick) { it() }
+        // The saved result is reopened by tapping it in the activity log (the Home research card that
+        // used to carry it was removed before E01; see S00 BASELINE_HOST_FAILURES).
+        ui.runOnIdle { nav.navigate(Routes.Home); nav.navigate(Routes.Activity) }
+        click("activity-qa-${data.results.single().id}")
+        ui.onNodeWithTag("screen-original-qa-result").assertExists()
         ui.runOnIdle { assertEquals(data.results.single().id, nav.currentBackStackEntry?.arguments?.getString("id")) }
         ui.runOnIdle { nav.navigate("qa/review") }
         ui.onNodeWithTag("screen-qa-mistakes").performScrollToNode(hasTestTag("qa-mistake-G9-A-U01-L02-Q01"))
@@ -192,7 +272,7 @@ class ModernStudentHostTest {
         assertTrue(first.top<500f)
         ui.onNodeWithText("إضافة مراجع الوحدة كلها للخطة").assertDoesNotExist()
         click("topic-lesson-G9-ALG-U01-L02")
-        ui.onNodeWithTag("source-qa-practice").assertExists()
+        ui.runOnIdle { assertEquals("G9-ALG-U01-L02", nav.currentBackStackEntry?.arguments?.getString("id")) }
     }
     @Test fun profilePreferencesAndPrivacyRoutesWorkAtLargeType() {
         options.value=Options(2f,Language.English,true)

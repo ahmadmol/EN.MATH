@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EN.MATH · نماذج التصميم</title>
+  <link rel="stylesheet" href="screen.css">
+</head>
+<body><div id="prototype"></div><script src="screen.js"></script><script src="scenes.js"></script>
+<script>
+  const options = new URLSearchParams(location.search)
+  const scene = window.ENMATH_SCENES?.find(item => item.id === (options.get('screen') || 'G9-HOME-001'))
+  if (scene) renderScreen(scene, {
+    level: ['1','2','3'].includes(options.get('level')) ? Number(options.get('level')) : 3,
+    language: options.get('language') === 'en' ? 'en' : 'ar',
+    theme: options.get('theme') === 'dark' ? 'dark' : 'light',
+  })
+</script></body>
+</html>

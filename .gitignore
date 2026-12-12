@@ -128,3 +128,6 @@ Desktop.ini
 /private/
 /backups/
 /publication-audit/
+
+# S00: legacy storage fixtures (synthetic) must be tracked, including SQLite files
+!app/src/test/resources/fixtures/**/*.db

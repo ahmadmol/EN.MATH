@@ -1,0 +1,11 @@
+key,artifact,structure,count,evidence,eligible_for_release,next_check
+G9-SOURCE,docs/curriculum/g9/source/G9_CURRICULUM_CATALOG_INDEX.json,10 units and 2 sources,32,Source index inspection,Reference only,Confirm current edition and rights per source
+G9-DRAFT,app/src/debug/assets/content/g9_original_draft_v1.json,Question ID stage unit lesson skill interaction difficulty prompt answer explanation hint provenance version rubric,192,Parsed JSON and import ledger,No,Independent review of every prompt and answer
+G9-PILOT,app/src/debug/assets/content/g9/nature_numbers_pilot.json,Question and grading specs with source hash,6,Parsed JSON; six duplicate draft IDs by import ledger,No,Review source and do not count duplicate content twice
+G9-SEEDS,docs/curriculum/g9/source/G9_ORIGINAL_EXERCISE_SEEDS_32.json,Draft authoring seed,32,Parsed JSON,No,Develop and review examples
+G9-UNIT1,docs/curriculum/g9/authoring/unit1,Versioned editor drafts L01 through L04,4,Tool unit tests including every authored item gate,No,Independent educational and rights review
+BAC-SOURCE,docs/curriculum/bac/source/BAC_CURRICULUM_CATALOG.json,2 books 14 units and ordered source anchors,63,Catalog and source intake receipt,Reference only,Confirm current edition and rights per source
+BAC-DRAFT,docs/curriculum/bac/source/BAC_ORIGINAL_PRACTICE_DRAFTS.json,Original drafts with authored answer,28,28 / 28 numerical proposal checks passed; 28 educator reviews pending,No,Review domain wording figures and publication permission
+BAC-DEMO,app/src/main/java/com/ahmadmol/enmath/core/data/DemoContent.kt,Curated demonstration lessons,24,Documented delivery and runtime guards,No,Keep development access guard
+EXTERNAL-G9,D:/ENMATH/delivery prior exercise-bank source,PDF draft question packaging,42 pages,Existing import report plus file confirmed,No,Original draft approvals still pending
+EXTERNAL-PDF,Local Downloads reference textbook files,4 mostly scanned files,116;84;253;217 pages,Metadata and first/last page text sampling,Unverified rights and mapping,Verify checksums edition and source relationships

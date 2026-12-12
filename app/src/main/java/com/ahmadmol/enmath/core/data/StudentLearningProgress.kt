@@ -197,8 +197,8 @@ object StudentLearningProgressEngine {
             LessonProgressStatus.PRACTICE_COMPLETED -> {
                 availableFraction = 1f
                 progressText = Copy(
-                    "Completed Nature of Numbers practice (available activity in unit)",
-                    "أكملت تدريب طبيعة الأعداد (النشاط التفاعلي المتاح بالوحدة)"
+                    "Completed Nature of Numbers practice",
+                    "أكملت تدريب طبيعة الأعداد"
                 )
                 encouragement = when (trend) {
                     is ImprovementTrend.Improved -> Copy(
@@ -234,8 +234,8 @@ object StudentLearningProgressEngine {
                 val passed = data.draft?.passed?.size ?: 0
                 availableFraction = passed / 6f
                 progressText = Copy(
-                    "Practice in progress: $passed of 6 questions passed",
-                    "التدريب قيد التقدم: أنجزت $passed من 6 أسئلة"
+                    "Attempt in progress: $passed of 6 questions",
+                    "محاولة جارية: $passed من 6 أسئلة"
                 )
                 encouragement = Copy(
                     "Your answers are saved. Resume whenever you are ready!",
@@ -247,8 +247,8 @@ object StudentLearningProgressEngine {
             LessonProgressStatus.NOT_STARTED -> {
                 availableFraction = 0f
                 progressText = Copy(
-                    "Nature of Numbers interactive practice is ready (6 activities)",
-                    "تدريب طبيعة الأعداد التفاعلي متاح (6 أنشطة)"
+                    "No attempt in progress",
+                    "لا توجد محاولة جارية"
                 )
                 encouragement = Copy(
                     "Start your mathematical journey with interactive challenges!",

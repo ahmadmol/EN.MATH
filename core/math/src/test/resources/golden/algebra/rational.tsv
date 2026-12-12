@@ -1,0 +1,41 @@
+# op	input	args	result	excluded	rules
+simplify	(x² − 1)/(x − 1)		x + 1	1	algebra.rational.excluded,algebra.factor.as_squares,algebra.factor.difference_of_squares,algebra.rational.cancel
+simplify	(x² − 4)/(x² + 4x + 4)		(x − 2)/(x + 2)	−2	algebra.rational.excluded,algebra.factor.as_squares,algebra.factor.difference_of_squares,algebra.factor.show_square,algebra.factor.square_sum,algebra.rational.cancel
+simplify	1/x + 1/(x + 1)		(2x + 1)/(x(x + 1))	−1, 0	algebra.rational.excluded,algebra.rational.common_denominator,algebra.rational.combine,algebra.collect
+simplify	6x²/(3x)		2x	0	algebra.rational.excluded,algebra.monomial
+simplify	(2x + 4)/(x + 2)		2	−2	algebra.rational.excluded,algebra.factor.common,algebra.rational.cancel
+simplify	(x² − 9)/(x + 3)		x − 3	−3	algebra.rational.excluded,algebra.factor.as_squares,algebra.factor.difference_of_squares,algebra.rational.cancel
+simplify	(x² + 2x)/x		x + 2	0	algebra.rational.excluded,algebra.factor.common,algebra.rational.cancel
+simplify	(3x − 6)/(x − 2)		3	2	algebra.rational.excluded,algebra.factor.common,algebra.rational.cancel
+simplify	(x² − 5x + 6)/(x − 2)		x − 3	2	algebra.rational.excluded,algebra.factor.sum_product,algebra.rational.cancel
+simplify	(x² − 1)/(x² + 2x + 1)		(x − 1)/(x + 1)	−1	algebra.rational.excluded,algebra.factor.as_squares,algebra.factor.difference_of_squares,algebra.factor.show_square,algebra.factor.square_sum,algebra.rational.cancel
+simplify	(x + 1)/(x² − 1)		1/(x − 1)	−1, 1	algebra.rational.excluded,algebra.factor.as_squares,algebra.factor.difference_of_squares,algebra.rational.cancel
+simplify	(2x − 2)/(x² − 1)		2/(x + 1)	−1, 1	algebra.rational.excluded,algebra.factor.common,algebra.factor.as_squares,algebra.factor.difference_of_squares,algebra.rational.cancel
+simplify	(x² + x)/(x² − 1)		x/(x − 1)	−1, 1	algebra.rational.excluded,algebra.factor.common,algebra.factor.as_squares,algebra.factor.difference_of_squares,algebra.rational.cancel
+simplify	(4x² − 9)/(2x + 3)		2x − 3	−3/2	algebra.rational.excluded,algebra.factor.as_squares,algebra.factor.difference_of_squares,algebra.rational.cancel
+simplify	(x² − 6x + 9)/(x² − 9)		(x − 3)/(x + 3)	−3, 3	algebra.rational.excluded,algebra.factor.show_square,algebra.factor.square_difference,algebra.factor.as_squares,algebra.factor.difference_of_squares,algebra.rational.cancel
+simplify	(x − 3)/(3 − x)		−1	3	algebra.rational.excluded,algebra.rational.cancel
+simplify	(x² − 4x)/(4 − x)		−x	4	algebra.rational.excluded,algebra.factor.common,algebra.rational.cancel
+simplify	1/x − 1/(x − 1)		−1/(x(x − 1))	0, 1	algebra.rational.excluded,algebra.rational.common_denominator,algebra.rational.combine,algebra.collect
+simplify	2/x + 3/x		5/x	0	algebra.rational.excluded,algebra.rational.combine,algebra.sum
+simplify	1/(x − 1) + 1/(x + 1)		2x/((x − 1)(x + 1))	−1, 1	algebra.rational.excluded,algebra.rational.common_denominator,algebra.rational.combine,algebra.collect
+simplify	x/(x + 2) − 2/(x + 2)		(x − 2)/(x + 2)	−2	algebra.rational.excluded,algebra.rational.combine
+simplify	1/(x − 2) − 4/(x² − 4)		1/(x + 2)	−2, 2	algebra.rational.excluded,algebra.factor.as_squares,algebra.factor.difference_of_squares,algebra.rational.common_denominator,algebra.rational.combine,algebra.collect,algebra.rational.cancel
+simplify	2/(x + 1) + 1		(x + 3)/(x + 1)	−1	algebra.rational.excluded,algebra.rational.common_denominator,algebra.rational.combine,algebra.collect
+simplify	3/x − 1/x²		(3x − 1)/x²	0	algebra.rational.excluded,algebra.rational.combine
+simplify	(x + 1)/x × x²/(x² − 1)		x/(x − 1)	−1, 0, 1	algebra.rational.excluded,algebra.factor.as_squares,algebra.factor.difference_of_squares,algebra.rational.cancel
+simplify	(x² − 4)/x ÷ ((x + 2)/x²)		x(x − 2)	−2, 0	algebra.rational.excluded,algebra.rational.reciprocal,algebra.factor.as_squares,algebra.factor.difference_of_squares,algebra.rational.cancel
+simplify	(x + 3)/(x − 1) × (x − 1)/(x² − 9)		1/(x − 3)	−3, 1, 3	algebra.rational.excluded,algebra.factor.as_squares,algebra.factor.difference_of_squares,algebra.rational.cancel
+simplify	1/(x² − x) + 1/x		1/(x − 1)	0, 1	algebra.rational.excluded,algebra.factor.common,algebra.rational.common_denominator,algebra.rational.combine,algebra.collect,algebra.rational.cancel
+simplify	(x² + 3x + 2)/(x² + 4x + 3)		(x + 2)/(x + 3)	−3, −1	algebra.rational.excluded,algebra.factor.sum_product,algebra.factor.sum_product,algebra.rational.cancel
+simplify	(2x² − 8)/(x² − 4x + 4)		2(x + 2)/(x − 2)	2	algebra.rational.excluded,algebra.factor.common,algebra.factor.as_squares,algebra.factor.difference_of_squares,algebra.factor.show_square,algebra.factor.square_difference,algebra.rational.cancel
+simplify	(x³ − x)/(x² + x)		x − 1	−1, 0	algebra.rational.excluded,algebra.factor.common,algebra.factor.as_squares,algebra.factor.difference_of_squares,algebra.factor.common,algebra.rational.cancel
+simplify	x/(x² + 1)		x/(x² + 1)		algebra.rational.excluded
+simplify	(x² + 1)/(x² + 1)		1		algebra.rational.excluded,algebra.rational.cancel
+simplify	5/(x + 2) − 3/(x + 2)		2/(x + 2)	−2	algebra.rational.excluded,algebra.rational.combine,algebra.sum
+simplify	(x² − 3x)/(x² − 9)		x/(x + 3)	−3, 3	algebra.rational.excluded,algebra.factor.common,algebra.factor.as_squares,algebra.factor.difference_of_squares,algebra.rational.cancel
+simplify	(6x + 12)/(3x² − 12)		2/(x − 2)	−2, 2	algebra.rational.excluded,algebra.factor.common,algebra.factor.common,algebra.factor.as_squares,algebra.factor.difference_of_squares,algebra.rational.cancel
+simplify	1/(2x) + 1/(3x)		5/(6x)	0	algebra.rational.excluded,algebra.rational.common_denominator,algebra.rational.combine,algebra.sum
+simplify	(x − 1)/(x + 1) − (x + 1)/(x − 1)		−4x/((x + 1)(x − 1))	−1, 1	algebra.rational.excluded,algebra.rational.common_denominator,algebra.rational.combine,algebra.expand.as_square,algebra.identity.square_sum,algebra.compute,algebra.bracket.minus,algebra.identity.square_difference,algebra.compute,algebra.collect
+simplify	(x² − 16)/(x² + 8x + 16)		(x − 4)/(x + 4)	−4	algebra.rational.excluded,algebra.factor.as_squares,algebra.factor.difference_of_squares,algebra.factor.show_square,algebra.factor.square_sum,algebra.rational.cancel
+simplify	x/(x − 1) − 1/(x − 1)		1	1	algebra.rational.excluded,algebra.rational.combine,algebra.rational.cancel

@@ -56,10 +56,10 @@ fun grade9LatestMistakes(data: G9StudyData): List<Pair<G9FractionQuestion, G9Sav
         tr("Choose the current Grade 9 local file to continue.", "اختر ملف التاسع المحلي الحالي للمتابعة."), color = MaterialTheme.colorScheme.error)
 }
 
-@Composable fun G9LearningCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+@Composable fun G9LearningCard(title: String, compact: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     OutlinedCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        Column(Modifier.padding(if (compact) 10.dp else 16.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 10.dp)) {
+            Text(title, Modifier.semantics { heading() }, style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             content()
         }
     }
@@ -272,7 +272,12 @@ class Grade9PracticeViewModel(private val draftIo: CoroutineDispatcher = Dispatc
                     Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleMedium)
                 G9Formula(q.answer); G9Prose(q.correction.text())
                 if (d.index < Grade9Pilot.questions.lastIndex) Button(vm::next, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(tr("Next question", "السؤال التالي")) }
-                else Button({ vm.finish()?.let { open("g9/result/$it") } }, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("g9-finish")) { Text(tr("Save actual result", "احفظ النتيجة الفعلية")) }
+                else Button({
+                    vm.finish()?.let { id ->
+                        CompanionSessionMotion.markCelebration(id)
+                        open("g9/result/$id")
+                    }
+                }, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("g9-finish")) { Text(tr("Save actual result", "احفظ النتيجة الفعلية")) }
             }
         } }
         if (d.index > 0) item { OutlinedButton(vm::previous, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("g9-previous")) {
@@ -294,9 +299,26 @@ class Grade9PracticeViewModel(private val draftIo: CoroutineDispatcher = Dispatc
     val read = rememberG9Study(state, repository)
     val attempt = (read as? G9StudyRead.Ready)?.data?.attempts?.find { it.record.commandId == id }
     Grade9Scaffold("screen-g9-result") {
-        item("student-companion") { StudentAvatar(pose = AvatarPose.COMPLETED) }
+        if (attempt != null) item("student-companion") {
+            val perfect = attempt.record.correct == attempt.record.total
+            val pose = remember(attempt.record.commandId, perfect) {
+                val attemptId = attempt.record.commandId.orEmpty()
+                if (perfect && CompanionSessionMotion.takeCelebration(attemptId)) AvatarPose.CELEBRATING
+                else AvatarPose.COMPLETED
+            }
+            StudentAvatar(pose = pose, size = 96.dp, motionEnabled = pose == AvatarPose.CELEBRATING)
+        }
         item { Text(tr("Saved practice result", "نتيجة التدريب المحفوظة"), style = MaterialTheme.typography.headlineSmall) }
-        if (attempt == null) { item { Text(tr("No saved result for this file and attempt.", "لا توجد نتيجة محفوظة لهذا الملف وهذه المحاولة.")); if (read !is G9StudyRead.Ready) G9StudyError(read) }; return@Grade9Scaffold }
+        if (attempt == null) {
+            item {
+                Text(tr("No saved result for this file and attempt.", "لا توجد نتيجة محفوظة لهذا الملف وهذه المحاولة."))
+                if (read !is G9StudyRead.Ready) G9StudyError(read)
+                TextButton({ open(com.ahmadmol.enmath.core.navigation.Routes.Study) }, Modifier.testTag("return-to-curriculum")) {
+                    Text(tr("Return to Curriculum", "العودة إلى المنهج"))
+                }
+            }
+            return@Grade9Scaffold
+        }
         item { G9LearningCard(tr("This attempt only · not an exam or mastery score", "هذه المحاولة فقط · ليست امتحانًا أو درجة إتقان")) {
             val a = attempt.record
             val skipped = Grade9Pilot.questions.count { a.answers[it.id].isNullOrBlank() }
@@ -308,18 +330,29 @@ class Grade9PracticeViewModel(private val draftIo: CoroutineDispatcher = Dispatc
             Text(tr("Your saved answer", "إجابتك المحفوظة")); MathLine(attempt.record.answers[q.id].orEmpty().ifBlank { "—" })
             Text(tr("Reduced answer", "الإجابة المختزلة")); MathLine(q.answer); G9Prose(q.correction.text())
         } }
-        item { Button({ open("g9/practice") }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(tr("Start a new attempt", "ابدأ محاولة جديدة")) }
+        item {
+            if (StudentContentManifest.allowsGrade9Activity(state, Grade9Pilot.lessonId)) {
+                Button({ open("g9/practice") }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(tr("Start a new attempt", "ابدأ محاولة جديدة")) }
+            }
             TextButton({ open("review") }, Modifier.heightIn(min = 48.dp)) { Text(tr("My mistakes", "دفتر أخطائي")) } }
     }
 }
 
-@Composable fun Grade9EvidenceSection(state: LearningState, repository: Grade9StudyRepository?, open: (String) -> Unit, mistakes: Boolean = false) {
+@Composable fun Grade9EvidenceSection(state: LearningState, repository: Grade9StudyRepository?, open: (String) -> Unit, mistakes: Boolean = false, compact: Boolean = false) {
     val read = rememberG9Study(state, repository)
     val data = (read as? G9StudyRead.Ready)?.data
     if (data == null) { G9StudyError(read); return }
-    G9LearningCard(if (mistakes) tr("Pilot mistake notebook", "دفتر أخطاء الدرس التجريبي") else tr("Pilot learning evidence", "أدلة الدرس التجريبي")) {
+    val available = StudentContentManifest.allowsGrade9Activity(state, Grade9Pilot.lessonId)
+    if (!available && data.attempts.isEmpty()) return
+    if (compact && !mistakes && data.attempts.isEmpty() && data.checkpoint == null) return
+    val title = when {
+        mistakes -> tr("Pilot mistake notebook", "دفتر أخطاء الدرس التجريبي")
+        compact -> tr("Fractions practice", "تدريب الكسور")
+        else -> tr("Pilot learning evidence", "أدلة الدرس التجريبي")
+    }
+    G9LearningCard(title, compact = compact) {
         if (!mistakes) {
-            Text(if (data.checkpoint != null) tr("Understanding checkpoint passed", "تم اجتياز نقطة التحقّق") else tr("No checkpoint pass saved yet", "لا يوجد اجتياز محفوظ لنقطة التحقّق بعد"))
+            if (!compact || data.checkpoint != null) Text(if (data.checkpoint != null) tr("Understanding checkpoint passed", "تم اجتياز نقطة التحقّق") else tr("No checkpoint pass saved yet", "لا يوجد اجتياز محفوظ لنقطة التحقّق بعد"))
             val total = data.attempts.sumOf { it.record.total }; val correct = data.attempts.sumOf { it.record.correct }
             Text(if (total == 0) tr("No saved attempts yet", "لا توجد محاولات محفوظة بعد") else
                 tr("${data.attempts.size} saved attempts · $correct/$total correct across those attempts", "${ArabicPlurals.formatAttempts(data.attempts.size)} محفوظة · $correct/$total صحيحة عبر هذه المحاولات"))
@@ -339,8 +372,10 @@ class Grade9PracticeViewModel(private val draftIo: CoroutineDispatcher = Dispatc
                 Text("${saved.record.correct}/${saved.record.total} · " + com.ahmadmol.enmath.features.planner.planDate(saved.record.timestamp))
             }
         }
-        TextButton({ open("lesson/${Grade9Pilot.lessonId}") }) { Text(tr("Review reduced fractions", "راجع الكسور المختزلة")) }
-        TextButton({ open("g9/practice") }) { Text(tr("Practice again", "تدرّب مجددًا")) }
+        if (available) {
+            if (!compact) TextButton({ open("lesson/${Grade9Pilot.lessonId}") }) { Text(tr("Review reduced fractions", "راجع الكسور المختزلة")) }
+            TextButton({ open("g9/practice") }) { Text(tr("Practice again", "تدرّب مجددًا")) }
+        }
     }
 }
 
@@ -356,7 +391,8 @@ fun Grade9NatureEvidenceSection(
     state: LearningState,
     repository: NaturePracticeRepository?,
     open: (String) -> Unit,
-    mistakes: Boolean = false
+    mistakes: Boolean = false,
+    compact: Boolean = false
 ) {
     val scope = StudentCatalog.scope(state)
     val change = repository?.changes?.collectAsState()?.value
@@ -364,32 +400,35 @@ fun Grade9NatureEvidenceSection(
     val data = (read as? NatureRead.Ready)?.data
     if (data == null) { NatureProgressReadError(); return }
     val context = androidx.compose.ui.platform.LocalContext.current
-    val enabled = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+    val enabled = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0 &&
+        StudentContentManifest.allowsGrade9Activity(state, Grade9NatureLesson.LESSON_ID)
     val bank = remember(context, enabled) {
         if (enabled) runCatching { NaturePracticeBank.load(context) }.getOrNull() else null
     }
     val progress = remember(data) { StudentLearningProgressEngine.computeGrade9Progress(data) }
-    G9LearningCard(
-        if (mistakes) tr("Nature of numbers mistake notebook", "دفتر أخطاء طبيعة الأعداد")
-        else tr("Interactive practice evidence — Nature of numbers", "أدلة التدريب التفاعلي — طبيعة الأعداد")
-    ) {
+    val title = when {
+        mistakes -> tr("Nature of numbers mistake notebook", "دفتر أخطاء طبيعة الأعداد")
+        compact -> tr("Nature of numbers · practice", "طبيعة الأعداد · تدريب")
+        else -> tr("Interactive practice evidence — Nature of numbers", "أدلة التدريب التفاعلي — طبيعة الأعداد")
+    }
+    G9LearningCard(title, compact = compact) {
         if (!mistakes) {
-            // Stacked metrics remain readable at 200% font scale on narrow screens.
-            Text(tr("Sessions", "جلسات")); Text("${progress.completedSessionsCount}")
-            Text(tr("First try", "دقة أول محاولة"))
-            Text(progress.averageFirstAttemptAccuracy?.let { "${it.toInt()}%" } ?: "—")
-            Text(tr("Saved mistakes: ${progress.totalMistakesOverTime}", "أخطاء مسجلة: ${progress.totalMistakesOverTime}"))
-            Text(tr("Hints used: ${progress.totalHintsOverTime}", "تلميحات مستخدمة: ${progress.totalHintsOverTime}"))
-            if (enabled && bank != null) Text(progress.availablePracticeProgressText.text())
-            if (data.attempts.isEmpty()) Text(tr("No completed practice sessions yet.", "لا توجد جلسات تدريب مكتملة بعد."))
+            val accuracy = progress.averageFirstAttemptAccuracy?.let { "${it.toInt()}%" } ?: "—"
+            Text(tr("Completed sessions: ${progress.completedSessionsCount}", "جلسات مكتملة: ${progress.completedSessionsCount}"))
+            if (progress.completedSessionsCount > 0) Text(tr("First-try accuracy: $accuracy", "دقة أول محاولة: $accuracy"))
+            if (!compact) {
+                Text(tr("Saved mistakes: ${progress.totalMistakesOverTime}", "أخطاء مسجلة: ${progress.totalMistakesOverTime}"))
+                Text(tr("Hints used: ${progress.totalHintsOverTime}", "تلميحات مستخدمة: ${progress.totalHintsOverTime}"))
+            }
+            if (enabled && bank != null && (!compact || data.draft != null)) Text(progress.availablePracticeProgressText.text())
             data.attempts.asReversed().forEachIndexed { index, attempt ->
                 val metrics = StudentLearningProgressEngine.computeAttemptMetrics(attempt)
                 val label = tr("Session ${data.attempts.size - index}", "جلسة ${data.attempts.size - index}") +
                     " · ${metrics.firstTryCorrectCount}/6 · " + com.ahmadmol.enmath.features.planner.planDate(attempt.finishedAt)
-                if (enabled) OutlinedButton({ open("g9/nature-result/${attempt.id}") },
+                OutlinedButton({ open("g9/nature-result/${attempt.id}") },
                     Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("nature-saved-${attempt.id}")) {
                     Text(label)
-                } else Text(label)
+                }
             }
         } else {
             val evidence = natureQuestionReview(data)
@@ -410,12 +449,12 @@ fun Grade9NatureEvidenceSection(
             if (evidence.isNotEmpty()) Text(tr("These are saved retry and hint counts. Earlier wrong-answer text was not retained.",
                 "هذه أعداد الأخطاء والتلميحات المحفوظة. نصوص الإجابات الخاطئة السابقة غير محفوظة."))
         }
-        Text(tr("This is demo practice evidence, not certified curriculum mastery. No gems are awarded.",
+        if (!compact || mistakes) Text(tr("This is demo practice evidence, not certified curriculum mastery. No gems are awarded.",
             "هذه أدلة تدريب تجريبي، وليست إتقانًا معتمدًا للمنهج. لا تُمنح جواهر."))
-        if (enabled && bank != null) TextButton({ open(NaturePracticeGrader.ROUTE) },
+        if (enabled && bank != null && (data.draft != null || data.attempts.isNotEmpty())) TextButton({ open(NaturePracticeGrader.ROUTE) },
             Modifier.heightIn(min = 48.dp).testTag("nature-evidence-practice")) {
-            Text(if (data.draft != null) tr("Resume practice", "أكمل التدريب المحفوظ") else tr("Practice again", "تدرّب من جديد"))
-        } else Text(tr("This demo practice is unavailable in this build. Saved records are preserved.",
-            "التدريب التجريبي غير متاح في هذه النسخة. سجلاتك السابقة محفوظة."))
+            Text(if (data.draft != null) tr("Resume saved attempt", "أكمل المحاولة المحفوظة") else tr("Review saved practice", "راجع التدريب المحفوظ"))
+        } else if (!enabled || bank == null) Text(tr("This practice is not available yet. Your saved records stay on this device.",
+            "هذا التدريب غير متاح بعد. سجلاتك محفوظة."))
     }
 }

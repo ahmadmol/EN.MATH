@@ -27,8 +27,8 @@ import com.ahmadmol.enmath.core.model.StudyStage
     CurriculumTile(title, detail, Modifier.testTag(tag), indigo = true, click = open)
 }
 
-@Composable fun BacSourceStudyScreen(open: (String) -> Unit) {
-    SourceStudyScreen(StudyStage.BAC, open)
+@Composable fun BacSourceStudyScreen(open: (String) -> Unit, showDemo: Boolean = false) {
+    SourceStudyScreen(StudyStage.BAC, open, showDemo)
 }
 
 @Composable fun BacSourceBookScreen(id: String, open: (String) -> Unit) {

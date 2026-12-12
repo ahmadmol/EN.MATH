@@ -30,33 +30,144 @@ import kotlinx.coroutines.launch
     var error by remember { mutableStateOf(false) }
     val finish = { error = runCatching(onDone).isFailure }
     BackHandler(pager.currentPage > 0) { scope.launch { pager.scrollToPage(pager.currentPage - 1) } }
-    EntryBackdrop(when(pager.currentPage) { 0 -> R.drawable.entry_bg_onboarding_01; 1 -> R.drawable.entry_bg_onboarding_02; else -> R.drawable.entry_bg_onboarding_03 }) {
-        Column(Modifier.widthIn(max=520.dp).fillMaxSize().testTag("screen-onboarding").align(Alignment.TopCenter).padding(horizontal=20.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.SpaceBetween) {
+    val bgRes = when (pager.currentPage) {
+        0 -> R.drawable.bg_onboarding_math
+        1 -> R.drawable.bg_onboarding_plan
+        else -> R.drawable.bg_onboarding_companions
+    }
+    EntryBackdrop(bgRes) {
+        Column(
+            Modifier
+                .widthIn(max = 520.dp)
+                .fillMaxSize()
+                .testTag("screen-onboarding")
+                .align(Alignment.TopCenter)
+                .padding(horizontal = 20.dp, vertical = 16.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 EntryBrand()
-                TextButton(finish, Modifier.testTag("onboarding-skip")) { Text(entryText(com.ahmadmol.enmath.R.string.entry_copy_6)) }
+                TextButton(finish, Modifier.testTag("onboarding-skip")) {
+                    Text(
+                        entryText(R.string.entry_copy_6),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
             HorizontalPager(pager, Modifier.weight(1f).testTag("onboarding-pager")) { page ->
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment=Alignment.CenterHorizontally) {
-                    Image(painterResource(when(page) { 0 -> R.drawable.entry_hero_onboarding_01_learn; 1 -> R.drawable.entry_hero_onboarding_02_study; else -> R.drawable.entry_hero_onboarding_03_progress }), null,
-                        Modifier.fillMaxWidth().heightIn(max=400.dp).aspectRatio(.95f).clip(RoundedCornerShape(24.dp)), contentScale=ContentScale.Fit)
-                    Surface(shape=RoundedCornerShape(topStart=28.dp, topEnd=28.dp), color=MaterialTheme.colorScheme.surface) {
-                        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement=Arrangement.spacedBy(16.dp)) {
-                            EntryTitle(when(page) { 0 -> entryText(com.ahmadmol.enmath.R.string.entry_copy_7); 1 -> entryText(com.ahmadmol.enmath.R.string.entry_copy_8); else -> entryText(com.ahmadmol.enmath.R.string.entry_copy_9) })
-                            Text(when(page) { 0 -> entryText(com.ahmadmol.enmath.R.string.entry_copy_10); 1 -> entryText(com.ahmadmol.enmath.R.string.entry_copy_11); else -> entryText(com.ahmadmol.enmath.R.string.entry_copy_12) }, Modifier.fillMaxWidth(), textAlign=TextAlign.Center, color=MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
+                            .padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(
+                                when (page) {
+                                    0 -> R.drawable.entry_hero_onboarding_01_learn
+                                    1 -> R.drawable.entry_hero_onboarding_02_study
+                                    else -> R.drawable.entry_hero_onboarding_03_progress
+                                }
+                            ),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .fillMaxWidth(0.92f)
+                                .heightIn(max = 340.dp)
+                                .clip(RoundedCornerShape(24.dp)),
+                            contentScale = ContentScale.Fit
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                        tonalElevation = 2.dp,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = when (page) {
+                                    0 -> entryText(R.string.entry_copy_7)
+                                    1 -> entryText(R.string.entry_copy_8)
+                                    else -> entryText(R.string.entry_copy_9)
+                                },
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = when (page) {
+                                    0 -> entryText(R.string.entry_copy_10)
+                                    1 -> entryText(R.string.entry_copy_11)
+                                    else -> entryText(R.string.entry_copy_12)
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 8.dp)
+                            )
                         }
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement=Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
-                repeat(3) { index -> Box(Modifier.size(if(index==pager.currentPage) 12.dp else 9.dp).background(if(index==pager.currentPage) EntryIndigo else EntryIndigo.copy(alpha=.2f), CircleShape)) }
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                repeat(3) { index ->
+                    val active = index == pager.currentPage
+                    Box(
+                        Modifier
+                            .size(width = if (active) 24.dp else 8.dp, height = 8.dp)
+                            .background(
+                                color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                                shape = RoundedCornerShape(4.dp)
+                            )
+                    )
+                }
             }
-            Button(onClick={ if(pager.currentPage==2) finish() else scope.launch { pager.scrollToPage(pager.currentPage+1) } },
-                modifier=Modifier.fillMaxWidth().heightIn(min=56.dp).testTag("onboarding-continue"), shape=RoundedCornerShape(28.dp)) {
-                Text(if(pager.currentPage==2) entryText(com.ahmadmol.enmath.R.string.entry_copy_13) else entryText(com.ahmadmol.enmath.R.string.entry_copy_14))
+            Button(
+                onClick = {
+                    if (pager.currentPage == 2) finish()
+                    else scope.launch { pager.scrollToPage(pager.currentPage + 1) }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 54.dp)
+                    .testTag("onboarding-continue"),
+                shape = RoundedCornerShape(27.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary
+                )
+            ) {
+                Text(
+                    text = if (pager.currentPage == 2) entryText(R.string.entry_copy_13) else entryText(R.string.entry_copy_14),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                )
             }
-            if(error) Text(entryText(com.ahmadmol.enmath.R.string.entry_copy_15), color=MaterialTheme.colorScheme.error)
-            Spacer(Modifier.height(16.dp))
+            if (error) {
+                Text(
+                    entryText(R.string.entry_copy_15),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+            Spacer(Modifier.height(8.dp))
         }
     }
 }

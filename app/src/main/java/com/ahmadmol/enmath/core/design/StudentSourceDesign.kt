@@ -26,13 +26,17 @@ import com.ahmadmol.enmath.R
 import com.ahmadmol.enmath.core.data.*
 import com.ahmadmol.enmath.core.model.StudyStage
 
+/** Keeps edition years in source order inside Arabic RTL. */
+fun ltrIsolate(value: String) = "\u2066$value\u2069"
+
 @Composable
 fun StageHero(
     stage: StudyStage,
     title: String,
     subtitle: String,
     modifier: Modifier = Modifier,
-    badgeIcon: ImageVector? = null
+    badgeIcon: ImageVector? = null,
+    compact: Boolean = false,
 ) {
     val dark = isDarkTheme()
     val bgBrush = if (stage == StudyStage.G9) {
@@ -58,21 +62,21 @@ fun StageHero(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(bgBrush)
-                .padding(horizontal = 18.dp, vertical = 16.dp)
+                .padding(horizontal = if (compact) 14.dp else 18.dp, vertical = if (compact) 10.dp else 16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                StudentAvatar(size = 72.dp)
+                if (!compact) StudentAvatar(size = 72.dp)
 
                 // Text Content
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text(
+                    if (!compact) Text(
                         text = "EN.MATH • " + if (stage == StudyStage.G9) tr("Grade 9", "التاسع") else tr("Baccalaureate", "البكالوريا"),
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = if (stage == StudyStage.G9) MaterialTheme.colorScheme.primary else if (dark) Color(0xFF90B0E6) else Color(0xFF4A6899)
@@ -81,8 +85,8 @@ fun StageHero(
                         text = title,
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            lineHeight = 28.sp
+                            fontSize = if (compact) 18.sp else 20.sp,
+                            lineHeight = if (compact) 24.sp else 28.sp
                         ),
                         color = if (dark) Color.White else Color(0xFF0F172A)
                     )

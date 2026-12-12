@@ -1,0 +1,4 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="snapshot">{&quot;version&quot;:1,&quot;owner&quot;:&quot;8b8314b3-3c9f-4da1-bbff-8973dcedd38a&quot;,&quot;completed&quot;:[],&quot;last&quot;:&quot;&quot;,&quot;product&quot;:{&quot;version&quot;:1,&quot;questions&quot;:[],&quot;attempts&quot;:[],&quot;classes&quot;:[],&quot;assignments&quot;:[],&quot;submissions&quot;:[],&quot;resources&quot;:[],&quot;notes&quot;:[],&quot;history&quot;:[],&quot;activity&quot;:[],&quot;read&quot;:[],&quot;lessons&quot;:[],&quot;problems&quot;:[],&quot;searches&quot;:[],&quot;enabled&quot;:true,&quot;reminder&quot;:&quot;18:00&quot;,&quot;learning_commands&quot;:[],&quot;command_receipts&quot;:{},&quot;completion_refs&quot;:{},&quot;verified_lessons&quot;:{},&quot;pending_gems&quot;:[]}}</string>
+</map>

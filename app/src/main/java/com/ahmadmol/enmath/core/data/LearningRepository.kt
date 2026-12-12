@@ -24,9 +24,17 @@ data class LearningState(
     val language: Language = Language.Arabic,
     val onboarded: Boolean = false,
     val product: ProductState = ProductSeed.seed(),
+    val internalContentEnabled: Boolean = true,
 ) {
+    private val activeDemoCatalog
+        get() = StudentCatalog.catalog(StudyStage.BAC).takeIf {
+            catalogAvailable && user?.studyStage != StudyStage.G9 &&
+                (user?.type == AccountType.Teacher || (user == null && internalContentEnabled) ||
+                    StudentContentManifest.allowsInternal(this, StudyStage.BAC))
+        }
+
     val books
-        get() = if (!catalogAvailable) emptyList() else StudentCatalog.catalog(user?.studyStage ?: StudyStage.BAC).books
+        get() = activeDemoCatalog?.books.orEmpty()
 
     val topics
         get() = books.flatMap { it.topics }
@@ -38,13 +46,14 @@ data class LearningState(
         get() = ProductSeed.students
 
     val questions
-        get() = if (!catalogAvailable) emptyList() else StudentCatalog.catalog(user?.studyStage ?: StudyStage.BAC).questions + (if (user?.localId == null) product.questions else emptyList())
+        get() = activeDemoCatalog?.let { it.questions + (if (user?.localId == null) product.questions else emptyList()) }
+            .orEmpty()
 
     val practiceSets
-        get() = if (!catalogAvailable) emptyList() else StudentCatalog.catalog(user?.studyStage ?: StudyStage.BAC).sets
+        get() = activeDemoCatalog?.sets.orEmpty()
 
     val examples
-        get() = if (!catalogAvailable || user?.studyStage == StudyStage.G9) emptyList() else DemoContent.examples
+        get() = if (activeDemoCatalog == null) emptyList() else DemoContent.examples
 
     val dailyGoal
         get() = DemoContent.dailyGoal

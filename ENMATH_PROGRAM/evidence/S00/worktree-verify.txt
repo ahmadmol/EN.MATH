@@ -1,0 +1,9 @@
+# S00 verification — 2026-12-07T15:03:31+03:00 — HEAD d525dee
+entries checked: 1455
+problems:
+(none) — the single blank-path line was the directory row `sites/enmath-showcase/` (no hash possible for a directory; excluded by design, backed up externally)
+excluded by design: tools/process_companions.exe (compiled binary), sites/enmath-showcase/ (separate git repo) -> external backup only
+git diff HEAD on tracked files: clean
+result: 1453/1453 files — worktree hash unchanged AND present in HEAD. PASS.
+external backup: D:/ENMATH/delivery/S00/enmath-snapshot.bundle (git bundle --all, verify OK, sha256 d310cda6…92b9)
+                 D:/ENMATH/delivery/S00/untracked-extras.tgz (process_companions.exe + sites/enmath-showcase without node_modules, sha256 52d54850…6d23)

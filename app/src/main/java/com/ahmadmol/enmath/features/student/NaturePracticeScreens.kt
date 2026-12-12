@@ -465,12 +465,6 @@ fun NaturePracticeResultScreen(
     val attempt = (read as? NatureRead.Ready)?.data?.attempts?.firstOrNull { it.id == id }
 
     LearningPage(Modifier.testTag("screen-g9-nature-result")) {
-        com.ahmadmol.enmath.core.design.StudentAvatar(pose = AvatarPose.COMPLETED)
-        Text(
-            tr("Session complete", "اكتملت الجلسة"),
-            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.primary
-        )
         if (attempt == null) {
             Text(
                 tr("Result unavailable in this student file.", "النتيجة غير متاحة في ملف الطالب الحالي."),
@@ -485,6 +479,12 @@ fun NaturePracticeResultScreen(
             }
             return@LearningPage
         }
+        com.ahmadmol.enmath.core.design.StudentAvatar(pose = AvatarPose.COMPLETED)
+        Text(
+            tr("Session complete", "اكتملت الجلسة"),
+            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.primary
+        )
 
         val metrics = StudentLearningProgressEngine.computeAttemptMetrics(attempt)
         Text(tr("First-try independent answers: ", "إجابات مستقلة من أول محاولة: ") + metrics.firstTryCorrectCount + "/" + metrics.totalQuestions,
@@ -538,20 +538,24 @@ fun NaturePracticeResultScreen(
             Text(tr("Back to learning path", "العودة إلى المسار الدراسي"), style = MaterialTheme.typography.titleMedium)
         }
 
-        OutlinedButton(
-            onClick = retry,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-            shape = RoundedCornerShape(14.dp)
-        ) {
-            Text(tr("Practice again", "التدرّب من جديد"), style = MaterialTheme.typography.titleMedium)
-        }
+        val debuggable = LocalContext.current.applicationInfo.flags and
+            android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+        if (debuggable && StudentContentManifest.allowsGrade9Activity(state, Grade9NatureLesson.LESSON_ID)) {
+            OutlinedButton(
+                onClick = retry,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Text(tr("Practice again", "التدرّب من جديد"), style = MaterialTheme.typography.titleMedium)
+            }
 
-        OutlinedButton(
-            onClick = openLesson,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("g9-nature-review-lesson"),
-            shape = RoundedCornerShape(14.dp)
-        ) {
-            Text(tr("Review lesson explanation", "مراجعة شرح الدرس"), style = MaterialTheme.typography.titleMedium)
+            OutlinedButton(
+                onClick = openLesson,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("g9-nature-review-lesson"),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Text(tr("Review lesson explanation", "مراجعة شرح الدرس"), style = MaterialTheme.typography.titleMedium)
+            }
         }
     }
 }

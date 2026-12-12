@@ -1,0 +1,271 @@
+ M app/build.gradle.kts
+ M app/src/androidTest/java/com/ahmadmol/enmath/AppFlowTest.kt
+ M app/src/debug/java/com/ahmadmol/enmath/Grade9Phase2Previews.kt
+ M app/src/hostQa/kotlin/com/ahmadmol/enmath/Grade9JourneyHostRuntimeTest.kt
+ M app/src/hostQa/kotlin/com/ahmadmol/enmath/ModernStudentHostTest.kt
+ M app/src/hostQa/kotlin/com/ahmadmol/enmath/StudentLearningProgressHostTest.kt
+ M app/src/hostQaRelease/kotlin/com/ahmadmol/enmath/NaturePracticeReleaseHostTest.kt
+ M app/src/main/AndroidManifest.xml
+ M app/src/main/java/com/ahmadmol/enmath/MainActivity.kt
+ M app/src/main/java/com/ahmadmol/enmath/core/AppViewModel.kt
+ M app/src/main/java/com/ahmadmol/enmath/core/data/Grade9StudyRepository.kt
+ M app/src/main/java/com/ahmadmol/enmath/core/data/LearningRepository.kt
+ M app/src/main/java/com/ahmadmol/enmath/core/data/LocalDemoRepository.kt
+ M app/src/main/java/com/ahmadmol/enmath/core/data/MathInput.kt
+ M app/src/main/java/com/ahmadmol/enmath/core/data/ModernContent.kt
+ M app/src/main/java/com/ahmadmol/enmath/core/data/ModernStudentRepository.kt
+ M app/src/main/java/com/ahmadmol/enmath/core/data/NaturePracticeRepository.kt
+ M app/src/main/java/com/ahmadmol/enmath/core/data/PlannerRepository.kt
+ M app/src/main/java/com/ahmadmol/enmath/core/data/SourceWorkspaceRepository.kt
+ M app/src/main/java/com/ahmadmol/enmath/core/data/StudentCatalog.kt
+ M app/src/main/java/com/ahmadmol/enmath/core/data/StudentLearningProgress.kt
+ M app/src/main/java/com/ahmadmol/enmath/core/design/EntryDesign.kt
+ M app/src/main/java/com/ahmadmol/enmath/core/design/ModernStudentDesign.kt
+ M app/src/main/java/com/ahmadmol/enmath/core/design/StudentSourceDesign.kt
+ M app/src/main/java/com/ahmadmol/enmath/core/design/Theme.kt
+ M app/src/main/java/com/ahmadmol/enmath/core/localgems/LocalGemsCoordinator.kt
+ M app/src/main/java/com/ahmadmol/enmath/core/navigation/ENMathApp.kt
+ M app/src/main/java/com/ahmadmol/enmath/core/navigation/ProductGraphs.kt
+ M app/src/main/java/com/ahmadmol/enmath/core/navigation/Routes.kt
+ M app/src/main/java/com/ahmadmol/enmath/features/auth/LocalIdentityScreen.kt
+ M app/src/main/java/com/ahmadmol/enmath/features/auth/LocalOnboarding.kt
+ M app/src/main/java/com/ahmadmol/enmath/features/courses/BacSourceScreens.kt
+ M app/src/main/java/com/ahmadmol/enmath/features/courses/SourceCurriculumScreens.kt
+ M app/src/main/java/com/ahmadmol/enmath/features/onboarding/OnboardingScreens.kt
+ M app/src/main/java/com/ahmadmol/enmath/features/planner/PlannerScreen.kt
+ M app/src/main/java/com/ahmadmol/enmath/features/search/SourceSearchScreen.kt
+ M app/src/main/java/com/ahmadmol/enmath/features/solver/WorkspaceScreens.kt
+ M app/src/main/java/com/ahmadmol/enmath/features/student/DualStageExperience.kt
+ M app/src/main/java/com/ahmadmol/enmath/features/student/Grade9Experience.kt
+ M app/src/main/java/com/ahmadmol/enmath/features/student/Grade9LearningScreens.kt
+ M app/src/main/java/com/ahmadmol/enmath/features/student/ModernJourneyHome.kt
+ M app/src/main/java/com/ahmadmol/enmath/features/student/ModernStudentScreens.kt
+ M app/src/main/java/com/ahmadmol/enmath/features/student/NaturePracticeScreens.kt
+ M app/src/main/res/values-ar/entry_strings.xml
+ M app/src/main/res/values/themes.xml
+ M app/src/test/java/com/ahmadmol/enmath/ModernStudentExperienceTest.kt
+ M app/src/test/java/com/ahmadmol/enmath/StudentLearningCycleTest.kt
+ M app/src/test/java/com/ahmadmol/enmath/StudentLearningProgressTest.kt
+ M build.gradle.kts
+ M settings.gradle.kts
+?? CONTENT_APPROVAL_MATRIX.csv
+?? ENMATH_CLAUDE_MASTER_PLAN_PROMPT_AR.md
+?? IMPLEMENTATION_TRACEABILITY.md
+?? app/proguard-benchmark.pro
+?? app/proguard-instrumentation.pro
+?? app/src/androidTest/java/com/ahmadmol/enmath/AppStartupMotionTest.kt
+?? app/src/androidTest/java/com/ahmadmol/enmath/FocusSessionUiTest.kt
+?? app/src/benchmark/AndroidManifest.xml
+?? app/src/hostQa/kotlin/com/ahmadmol/enmath/FoundationRouteHostTest.kt
+?? app/src/main/java/com/ahmadmol/enmath/core/data/FocusSessionModels.kt
+?? app/src/main/java/com/ahmadmol/enmath/core/data/FocusSessionRepository.kt
+?? app/src/main/java/com/ahmadmol/enmath/core/data/G9AnswerPolicy.kt
+?? app/src/main/java/com/ahmadmol/enmath/core/data/StudentContentManifest.kt
+?? app/src/main/java/com/ahmadmol/enmath/core/data/StudentSession.kt
+?? app/src/main/java/com/ahmadmol/enmath/core/design/AppMotion.kt
+?? app/src/main/java/com/ahmadmol/enmath/core/design/CompanionJankProbe.kt
+?? app/src/main/java/com/ahmadmol/enmath/core/design/CompanionMotion.kt
+?? app/src/main/java/com/ahmadmol/enmath/core/navigation/PageDestination.kt
+?? app/src/main/java/com/ahmadmol/enmath/features/focus/FocusSessionScreens.kt
+?? app/src/main/java/com/ahmadmol/enmath/features/focus/FocusSessionViewModel.kt
+?? app/src/main/java/com/ahmadmol/enmath/features/student/AlgebraRaceGame.kt
+?? app/src/main/java/com/ahmadmol/enmath/features/student/FractionShipGame.kt
+?? app/src/main/java/com/ahmadmol/enmath/features/student/G9LearningPlayer.kt
+?? app/src/main/res/drawable-nodpi/bg_companion_select.png
+?? app/src/main/res/drawable-nodpi/bg_dark_base.png
+?? app/src/main/res/drawable-nodpi/bg_onboarding_companions.png
+?? app/src/main/res/drawable-nodpi/bg_onboarding_math.png
+?? app/src/main/res/drawable-nodpi/bg_onboarding_plan.png
+?? app/src/main/res/drawable-nodpi/bg_splash_night.png
+?? app/src/main/res/drawable-nodpi/bg_stage_selection.png
+?? app/src/main/res/drawable-nodpi/bg_success.png
+?? app/src/main/res/drawable-nodpi/companion_lama.png
+?? app/src/main/res/drawable-nodpi/companion_lama_celebration.png
+?? app/src/main/res/drawable-nodpi/companion_lama_encouragement.png
+?? app/src/main/res/drawable-nodpi/companion_lama_greeting.png
+?? app/src/main/res/drawable-nodpi/companion_lama_success.png
+?? app/src/main/res/drawable-nodpi/companion_lama_thinking.png
+?? app/src/main/res/drawable-nodpi/companion_muadh.png
+?? app/src/main/res/drawable-nodpi/companion_muadh_celebration.png
+?? app/src/main/res/drawable-nodpi/companion_muadh_encouragement.png
+?? app/src/main/res/drawable-nodpi/companion_muadh_greeting.png
+?? app/src/main/res/drawable-nodpi/companion_muadh_success.png
+?? app/src/main/res/drawable-nodpi/companion_muadh_thinking.png
+?? app/src/main/res/drawable-nodpi/companion_omar.png
+?? app/src/main/res/drawable-nodpi/companion_sara.png
+?? app/src/main/res/drawable-nodpi/companion_waseem.png
+?? app/src/main/res/drawable-nodpi/companion_waseem_celebration.png
+?? app/src/main/res/drawable-nodpi/companion_waseem_encouragement.png
+?? app/src/main/res/drawable-nodpi/companion_waseem_greeting.png
+?? app/src/main/res/drawable-nodpi/companion_waseem_success.png
+?? app/src/main/res/drawable-nodpi/companion_waseem_thinking.png
+?? app/src/screenshotTest/kotlin/com/ahmadmol/enmath/FocusSessionPreviews.kt
+?? app/src/test/java/com/ahmadmol/enmath/FocusSessionTest.kt
+?? app/src/test/java/com/ahmadmol/enmath/FoundationContractsTest.kt
+?? app/src/test/java/com/ahmadmol/enmath/G9FourHourInspectionTest.kt
+?? app/src/test/java/com/ahmadmol/enmath/G9StationFaceTest.kt
+?? app/src/uiFixtures/kotlin/com/ahmadmol/enmath/Grade9PreviewPreferences.kt
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/REPORT_AR.md
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/after/g9-home.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/after/muadh-poses.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/after/profile-companion.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/apk-list.txt
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/before/companion_lama.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/before/companion_muadh.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/before/companion_waseem.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/build-log.txt
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/companion-motion.mp4
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/comparisons/lama.jpg
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/comparisons/muadh.jpg
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/comparisons/waseem.jpg
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/emulator-err.txt
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/emulator-out.txt
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/generated/before/companion_lama.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/generated/before/companion_muadh.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/generated/before/companion_waseem.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/generated/companion_lama_celebration.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/generated/companion_lama_encouragement.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/generated/companion_lama_greeting.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/generated/companion_lama_idle.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/generated/companion_lama_success.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/generated/companion_lama_thinking.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/generated/companion_muadh_celebration.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/generated/companion_muadh_encouragement.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/generated/companion_muadh_greeting.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/generated/companion_muadh_idle.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/generated/companion_muadh_success.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/generated/companion_muadh_thinking.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/generated/companion_waseem_celebration.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/generated/companion_waseem_encouragement.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/generated/companion_waseem_greeting.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/generated/companion_waseem_idle.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/generated/companion_waseem_success.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/generated/companion_waseem_thinking.png
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/gfxinfo-before-device.txt
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/gfxinfo-before-retry.txt
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/gfxinfo-before.txt
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/jank-after-device.txt
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/lint-log.txt
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/perfetto-frame.cfg
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/sf-latency-before.txt
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/ui-after-upgrade.xml
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/ui-before.xml
+?? docs/CHARACTER_PERF_SPRINT_2026-11-11/ui-final.xml
+?? docs/ENMATH_EXECUTION/01_FOUNDATION/ARCHITECTURE_AND_CONTRACTS.md
+?? docs/ENMATH_EXECUTION/01_FOUNDATION/BASELINE_AUDIT.md
+?? docs/ENMATH_EXECUTION/01_FOUNDATION/CHANGES_AND_TEST_RESULTS.md
+?? docs/ENMATH_EXECUTION/01_FOUNDATION/FND_01_36_ACCEPTANCE_MATRIX.md
+?? docs/ENMATH_EXECUTION/01_FOUNDATION/NEXT_SECTION_HANDOFF.md
+?? docs/ENMATH_FINAL_MASTER_PLAN/ENMATH_COMPLETE_PRODUCT_MASTER_BLUEPRINT.md
+?? docs/ENMATH_FINAL_MASTER_PLAN/SCRIPTS/SCRIPT_01.md
+?? docs/ENMATH_FINAL_MASTER_PLAN/SCRIPTS/SCRIPT_02.md
+?? docs/ENMATH_FINAL_MASTER_PLAN/SCRIPTS/SCRIPT_03.md
+?? docs/ENMATH_FINAL_MASTER_PLAN/SCRIPTS/SCRIPT_04.md
+?? docs/ENMATH_FINAL_MASTER_PLAN/SCRIPTS/SCRIPT_05.md
+?? docs/ENMATH_FINAL_MASTER_PLAN/SCRIPTS/SCRIPT_06.md
+?? docs/ENMATH_FINAL_MASTER_PLAN/SCRIPTS/SCRIPT_07.md
+?? docs/ENMATH_FINAL_MASTER_PLAN/SCRIPTS/SCRIPT_08.md
+?? docs/ENMATH_FINAL_MASTER_PLAN/SCRIPTS/SCRIPT_09.md
+?? docs/ENMATH_FINAL_MASTER_PLAN/SCRIPTS/SCRIPT_10.md
+?? docs/ENMATH_PROJECT_ANALYSIS_AR.md
+?? docs/FOCUS_SESSION_1_1_1/CHANGED_FILES.md
+?? docs/FOCUS_SESSION_1_1_1/PERFORMANCE.md
+?? docs/FOCUS_SESSION_1_1_1/QA_REPORT.md
+?? docs/FOCUS_SESSION_1_1_1/README.md
+?? docs/FOCUS_SESSION_1_1_1/captures/01_launch.png
+?? docs/FOCUS_SESSION_ACCEPTANCE/gradle-log.txt
+?? docs/FOCUS_SESSION_ACCEPTANCE/home-top.xml
+?? docs/FOCUS_SESSION_ACCEPTANCE/home.xml
+?? docs/G9_4H_INSPECTION/00_BASELINE.md
+?? docs/G9_4H_INSPECTION/01_P0_FINDINGS.md
+?? docs/G9_4H_INSPECTION/02_CHANGELOG.md
+?? docs/G9_4H_INSPECTION/03_UI_AND_DEVICE_QA.md
+?? docs/G9_4H_INSPECTION/04_TEST_BUILD_LINT.md
+?? docs/G9_4H_INSPECTION/05_CONTENT_APPROVAL.md
+?? docs/G9_4H_INSPECTION/06_RELEASE_READINESS.md
+?? docs/G9_4H_INSPECTION/device/02-top.png
+?? docs/G9_4H_INSPECTION/device/02-top.xml
+?? docs/G9_4H_INSPECTION/device/03-tools.png
+?? docs/G9_4H_INSPECTION/device/04-algebra-race.png
+?? docs/G9_4H_INSPECTION/device/05-algebra-wrong.png
+?? docs/G9_4H_INSPECTION/device/06-algebra-retry.png
+?? docs/G9_4H_INSPECTION/device/07-camera.png
+?? docs/G9_4H_INSPECTION/device/08-home.png
+?? docs/G9_4H_INSPECTION/device/09-geometry-sheet.png
+?? docs/G9_4H_INSPECTION/device/10-curriculum.png
+?? docs/G9_4H_INSPECTION/device/11-exam-review.png
+?? docs/G9_4H_INSPECTION/device/12-camera-after-copy.png
+?? docs/G9_FINAL_MASTER_EXECUTION/BASELINE_AUDIT.md
+?? docs/G9_FINAL_MASTER_EXECUTION/BUILD_TEST_REPORT.md
+?? docs/G9_FINAL_MASTER_EXECUTION/CONTENT_APPROVAL_MATRIX.csv
+?? docs/G9_FINAL_MASTER_EXECUTION/DATA_SAFETY_REPORT.md
+?? docs/G9_FINAL_MASTER_EXECUTION/DESIGN_QA_REPORT.md
+?? docs/G9_FINAL_MASTER_EXECUTION/IMPLEMENTATION_TRACEABILITY.md
+?? docs/G9_FINAL_MASTER_EXECUTION/PERFORMANCE_REPORT.md
+?? docs/G9_FINAL_MASTER_EXECUTION/RELEASE_READINESS.md
+?? docs/G9_VISUAL_ACCEPTANCE/ui.xml
+?? docs/G9_VISUAL_ACCEPTANCE/ui_home.xml
+?? docs/G9_VISUAL_ACCEPTANCE/ui_home_top.xml
+?? docs/MOTION_PERFORMANCE_EXECUTION.md
+?? docs/MOTION_PERFORMANCE_INVENTORY.md
+?? docs/STUDENT_COMPACT_UI_2026-11-11/REPORT_AR.md
+?? docs/STUDENT_COMPACT_UI_2026-11-11/after/bac-curriculum.png
+?? docs/STUDENT_COMPACT_UI_2026-11-11/after/bac-dark-200.png
+?? docs/STUDENT_COMPACT_UI_2026-11-11/after/bac-home.png
+?? docs/STUDENT_COMPACT_UI_2026-11-11/after/bac-path.png
+?? docs/STUDENT_COMPACT_UI_2026-11-11/after/bac-profile.png
+?? docs/STUDENT_COMPACT_UI_2026-11-11/after/bac-progress.png
+?? docs/STUDENT_COMPACT_UI_2026-11-11/after/bac-tools.png
+?? docs/STUDENT_COMPACT_UI_2026-11-11/after/companion.png
+?? docs/STUDENT_COMPACT_UI_2026-11-11/after/g9-completed.png
+?? docs/STUDENT_COMPACT_UI_2026-11-11/after/g9-curriculum.png
+?? docs/STUDENT_COMPACT_UI_2026-11-11/after/g9-dark-200.png
+?? docs/STUDENT_COMPACT_UI_2026-11-11/after/g9-home.png
+?? docs/STUDENT_COMPACT_UI_2026-11-11/after/g9-profile.png
+?? docs/STUDENT_COMPACT_UI_2026-11-11/after/g9-progress.png
+?? docs/STUDENT_COMPACT_UI_2026-11-11/after/g9-tools.png
+?? docs/STUDENT_COMPACT_UI_2026-11-11/comparisons/bac-curriculum.jpg
+?? docs/STUDENT_COMPACT_UI_2026-11-11/comparisons/bac-home.jpg
+?? docs/STUDENT_COMPACT_UI_2026-11-11/comparisons/bac-path.jpg
+?? docs/STUDENT_COMPACT_UI_2026-11-11/comparisons/bac-profile.jpg
+?? docs/STUDENT_COMPACT_UI_2026-11-11/comparisons/bac-progress.jpg
+?? docs/STUDENT_COMPACT_UI_2026-11-11/comparisons/bac-tools.jpg
+?? docs/STUDENT_COMPACT_UI_2026-11-11/comparisons/companion.jpg
+?? docs/STUDENT_COMPACT_UI_2026-11-11/comparisons/g9-home.jpg
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/REPORT_AR.md
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/after/bac-curriculum.png
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/after/bac-home.png
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/after/bac-path.png
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/after/bac-profile.png
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/after/bac-progress.png
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/after/bac-restored.png
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/after/bac-tools.png
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/after/companion.png
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/after/g9-completed.png
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/after/g9-curriculum.png
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/after/g9-dark-200.png
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/after/g9-home.png
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/after/g9-profile.png
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/after/g9-progress.png
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/after/g9-result.png
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/after/g9-tools.png
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/after/muadh-profile.png
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/companion-motion.mp4
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/comparisons/bac-curriculum.jpg
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/comparisons/bac-home.jpg
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/comparisons/bac-path.jpg
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/comparisons/bac-profile.jpg
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/comparisons/bac-progress.jpg
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/comparisons/bac-tools.jpg
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/comparisons/companion.jpg
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/comparisons/g9-completed.jpg
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/comparisons/g9-curriculum.jpg
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/comparisons/g9-home.jpg
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/comparisons/g9-profile.jpg
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/comparisons/g9-progress.jpg
+?? docs/STUDENT_FINAL_POLISH_2026-11-11/comparisons/g9-tools.jpg
+?? macrobenchmark/build.gradle.kts
+?? macrobenchmark/src/main/AndroidManifest.xml
+?? macrobenchmark/src/main/java/com/ahmadmol/enmath/macrobenchmark/StartupBenchmark.kt
+?? tools/process_companions.cs
+?? tools/process_companions.exe

@@ -1,0 +1,4 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="practice">{&quot;version&quot;:1,&quot;owner&quot;:&quot;00577ede-d833-40fe-af8d-b7177f619fa8&quot;,&quot;stage&quot;:&quot;G9&quot;,&quot;edition&quot;:&quot;g9-unpublished&quot;,&quot;lesson&quot;:&quot;G9-A-U01-L01&quot;,&quot;attempts&quot;:[{&quot;id&quot;:&quot;0516f344-d735-4d29-85fb-e9ab200f5e08&quot;,&quot;answers&quot;:{&quot;G9-A-U01-L01-Q01&quot;:&quot;2&quot;,&quot;G9-A-U01-L01-Q02&quot;:&quot;٣\/٨&quot;,&quot;G9-A-U01-L01-Q03&quot;:&quot;true&quot;,&quot;G9-A-U01-L01-Q04&quot;:&quot;غير منتهية|دورية&quot;,&quot;G9-A-U01-L01-Q05&quot;:&quot;٥|integer&quot;,&quot;G9-A-U01-L01-Q06&quot;:&quot;-3=integer|2\/5=decimal|π=irrational|√49=integer|√2=irrational&quot;},&quot;missed&quot;:{&quot;G9-A-U01-L01-Q02&quot;:1},&quot;hints&quot;:[&quot;G9-A-U01-L01-Q02&quot;],&quot;startedAt&quot;:1796646182170,&quot;finishedAt&quot;:1796646182308}]}</string>
+</map>

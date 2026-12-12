@@ -92,16 +92,14 @@ fun planDate(at: Long) = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { tim
     val g9 = LocalStudyStage.current == com.ahmadmol.enmath.core.model.StudyStage.G9
     ScreenPage(Modifier.then(if (g9) Modifier.widthIn(max = 640.dp) else Modifier).imePadding().testTag("screen-planner")) {
         if (g9) {
-            Text(tr("My study plan", "خطتي الدراسية"), style = MaterialTheme.typography.headlineSmall)
-            Text(tr("Choose a small weekly goal. Manual plan progress is separate from learning results.", "اختر هدفًا أسبوعيًا صغيرًا. تقدم الخطة اليدوي مستقل عن نتائج التعلّم."), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("Set one goal for this period.", "حدّد هدف هذه الفترة."), color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else StageHero(
             stage = state.user?.studyStage ?: com.ahmadmol.enmath.core.model.StudyStage.BAC,
             title = tr("My study plan", "خطتي الدراسية"),
             subtitle = tr("Achievement at your pace · Damascus time", "إنجاز حسب وتيرتك · توقيت دمشق")
         )
 
-        // Info notice card matching Image 2
-        Card(
+        if (!g9) Card(
             shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(
                 containerColor = if (g9) MaterialTheme.colorScheme.primaryContainer else if (isDarkTheme()) Color(0xFF132238) else Color(0xFFEDF5FD)
@@ -130,6 +128,11 @@ fun planDate(at: Long) = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { tim
                     modifier = Modifier.size(20.dp)
                 )
             }
+        }
+
+        if (!g9) TextButton({ open(com.ahmadmol.enmath.core.navigation.Routes.Focus) },
+            Modifier.heightIn(min = 48.dp).testTag("planner-focus-link")) {
+            Text(tr("Optional: open focus timer", "اختياري: افتح مؤقت التركيز"))
         }
 
         // Period Selection Pills: [شهري, أسبوعي, يومي] (Image 2)
@@ -214,8 +217,7 @@ fun planDate(at: Long) = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { tim
             }
         }
 
-        // Period filter pills: [السابقة, الحالية, الفترة القادمة]
-        PlannerPills(g9, 8.dp) {
+        if (!g9) PlannerPills(g9, 8.dp) {
             Surface(
                 onClick = { at = StudyPeriods.next(start, period) },
                 shape = RoundedCornerShape(14.dp),
@@ -291,8 +293,7 @@ fun planDate(at: Long) = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { tim
                 val active = tasks.filterNot { it.closed }.map { repository.measured(it, state) }
                 val completed = active.count { it.isAchieved() }
 
-                // 3 Stat Cards Row: أهداف مستهدفة, أُنجزت, متبقية (Image 2)
-                SourceMetrics(listOf(
+                if (!(g9 && active.isEmpty())) SourceMetrics(listOf(
                     "${active.size}" to tr("Target goals", "أهداف مستهدفة"),
                     "$completed" to tr("Achieved", "أُنجزت"),
                     "${active.size - completed}" to tr("Remaining", "متبقية")
@@ -312,8 +313,8 @@ fun planDate(at: Long) = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).apply { tim
 
                 if (tasks.isEmpty()) {
                     SourcePendingCard(
-                        title = tr("Your next step starts with a goal", "خطوتك التالية تبدأ بهدف"),
-                        detail = tr("Add a goal for any school subject. Choose a source reference when useful.", "أضف هدفًا لأي مادة دراسية، واربطه بمرجع من المصدر عند الحاجة.")
+                        title = tr("No goals in this period", "لا أهداف في هذه الفترة"),
+                        detail = tr("Add a goal for any school subject.", "أضف هدفًا لأي مادة دراسية.")
                     )
                 }
 

@@ -1,0 +1,9 @@
+# Remaining acceptance work
+
+- Three companion identities have neutral temporary portraits. Approved individual artwork and matching poses/animation files remain required. All nine intents currently fall back to the same owner's placeholder; no animation fidelity is claimed.
+- All 192 Grade 9 questions remain drafts, absent from Release. Free reasoning without validated rules is teacher-deferred. Adaptive promotion, alternate-item generation and a spaced-review schedule are not implemented as certified learning features.
+- The BAC source is still an index, with 28 separate original authoring proposals and no extracted complete official exercise bank. No new official solutions or content locks were invented.
+- Firebase remains local-only. The SDK/adapter, authenticated profile linking, durable production sync queue and deployed UID rules need authorized project access and live security tests. Fake transport tests do not satisfy those checks.
+- 144 current Compose previews cover G9/BAC Home, Tools and Profile across 36 configurations. They use isolated preview data and tall scrollable viewports. Contact sheets and selected full-resolution images were reviewed, not every pixel or device behavior. Additional lesson/practice/result states and real gestures, insets, IME, TalkBack, orientation/process death and frame timing still need device verification. Modal touch dispatch is unreliable in Robolectric; visible semantics actions are used there.
+- Release APK is unsigned. No phone installation, app-data deletion or actual installed-app update was performed. Data retention is supported by scoped fixture regressions and unchanged legacy schemas, not a physical upgrade test.
+- Existing legacy tools/demo/teacher components were retained where appropriate and inherit the shared theme; an exhaustive redesign of every historical screen is not claimed. Streak clock protection is local and can require a time check; it is not server anti-cheat.

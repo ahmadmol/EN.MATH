@@ -302,7 +302,7 @@ class StudentLearningProgressTest {
         )
         val progress = StudentLearningProgressEngine.computeGrade9Progress(completedData)
         assertEquals(1.0f, progress.availablePracticeFraction, 0.01f)
-        assertTrue(progress.availablePracticeProgressText.ar.contains("النشاط التفاعلي المتاح"))
+        assertEquals("أكملت تدريب طبيعة الأعداد", progress.availablePracticeProgressText.ar)
         assertFalse(progress.availablePracticeProgressText.ar.contains("100% من المنهاج"))
 
         // Unstarted: fraction 0.0f

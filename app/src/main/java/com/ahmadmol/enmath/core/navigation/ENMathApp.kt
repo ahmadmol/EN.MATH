@@ -1,8 +1,9 @@
 package com.ahmadmol.enmath.core.navigation
 
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.activity.compose.ReportDrawn
+import androidx.activity.compose.ReportDrawnWhen
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Assignment
@@ -16,14 +17,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.*
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navigation
 import com.ahmadmol.enmath.core.AppViewModel
-import com.ahmadmol.enmath.core.data.LocalDemoRepository
 import com.ahmadmol.enmath.core.data.NaturePracticeGrader
 import com.ahmadmol.enmath.core.design.*
 import com.ahmadmol.enmath.core.design.tokens.ResourcePackPresentation
@@ -38,40 +43,76 @@ import com.ahmadmol.enmath.features.teacher.TeacherReferenceRoutes
 import com.ahmadmol.enmath.features.localgems.LocalGemsScreen
 import com.ahmadmol.enmath.features.localgems.LocalWeeklyReviewScreen
 import com.ahmadmol.enmath.core.localgems.LocalGemsPolicy
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 private class LocalRepositoryHolder(context: android.content.Context) : androidx.lifecycle.ViewModel() {
-    val result = runCatching { LocalDemoRepository(context.applicationContext) }.recoverCatching { failure ->
-        // Wrong preference types / malformed legacy JSON are storage corruption, not an app crash.
-        if (failure is ClassCastException || failure is org.json.JSONException)
-            throw com.ahmadmol.enmath.core.data.CorruptLocalData(failure)
-        throw failure
+    private val initialization = MutableStateFlow<Result<com.ahmadmol.enmath.core.di.AppGraph>?>(null)
+    val result = initialization.asStateFlow()
+
+    init {
+        viewModelScope.launch(Dispatchers.IO) {
+            initialization.value = runCatching {
+                (context.applicationContext as? com.ahmadmol.enmath.ENMathApplication)?.graph()
+                    ?: com.ahmadmol.enmath.core.di.AppGraph.create(context.applicationContext)
+            }
+                .recoverCatching { failure ->
+                    // Legacy preference type and JSON errors require the existing recovery UI.
+                    if (failure is ClassCastException || failure is org.json.JSONException) {
+                        throw com.ahmadmol.enmath.core.data.CorruptLocalData(failure)
+                    }
+                    throw failure
+                }
+        }
     }
 }
 
 @Composable
-fun ENMathApp(providedNav: NavHostController? = null) {
+fun ENMathApp(providedNav: NavHostController? = null, qaRoute: String? = null) {
     val context = LocalContext.current.applicationContext
     val holder: LocalRepositoryHolder = viewModel(factory = object : androidx.lifecycle.ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T = LocalRepositoryHolder(context) as T
     })
-    val repositoryResult = holder.result
+    val initialization by holder.result.collectAsStateWithLifecycle()
+    val repositoryResult = initialization
+    if (repositoryResult == null) {
+        ENMathTheme(ThemeMode.System, Language.Arabic, student = true) {
+            val loadingLabel = tr("Loading", "جارٍ التحميل")
+            Surface(
+                Modifier.fillMaxSize().semantics { contentDescription = loadingLabel },
+                color = MaterialTheme.colorScheme.background,
+            ) {}
+        }
+        return
+    }
     if (repositoryResult.isFailure) {
         val failure = repositoryResult.exceptionOrNull()
         if (failure !is com.ahmadmol.enmath.core.data.CorruptLocalData &&
             failure !is com.ahmadmol.enmath.core.data.LocalDataWriteFailed) throw requireNotNull(failure)
         ENMathTheme(ThemeMode.System, Language.Arabic, student = true) {
-            Surface(Modifier.fillMaxSize()) {
+            ReportDrawn()
+            Surface(Modifier.fillMaxSize().testTag("startup-storage-recovery")) {
                 Column(Modifier.safeDrawingPadding().padding(24.dp), verticalArrangement = Arrangement.Center) {
                     Text("تعذّر قراءة البيانات المحلية — Local data needs recovery", style = MaterialTheme.typography.titleLarge)
-                    Text("حُفظت البيانات الأصلية دون استبدال. أغلق التطبيق واطلب المساعدة لاستعادتها. لا تمسح بيانات التطبيق.\nOriginal data was preserved. Close the app and seek recovery support; do not clear app storage.")
+                    // E02 (AC-E02-03): data from a newer app version is preserved read-only; say so plainly.
+                    if (com.ahmadmol.enmath.core.data.LegacySchema.isNewer(failure)) {
+                        Text("هذه البيانات من إصدار أحدث من التطبيق. حُفظت كما هي ولم يُغيَّر منها شيء. حدّث التطبيق لفتحها.\nThis data comes from a newer version of the app. It was kept unchanged. Update the app to open it.")
+                    } else {
+                        Text("حُفظت البيانات الأصلية دون استبدال. أغلق التطبيق واطلب المساعدة لاستعادتها. لا تمسح بيانات التطبيق.\nOriginal data was preserved. Close the app and seek recovery support; do not clear app storage.")
+                    }
                 }
             }
         }
         return
     }
-    val repository = repositoryResult.getOrThrow()
-    val app: AppViewModel = viewModel(factory = AppViewModel.factory(repository, context))
+    val graph = repositoryResult.getOrThrow()
+    val repository = graph.repository
+    val profiles = graph.profiles
+    val stores = graph.stores
+    val app: AppViewModel = viewModel(factory = AppViewModel.factory(graph.repository, context, graph.stores))
     val demoAllowed = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
     val auth: AuthViewModel = viewModel(factory = AuthViewModel.factory(demoAllowed))
     val solver: SolverViewModel = viewModel()
@@ -87,21 +128,24 @@ fun ENMathApp(providedNav: NavHostController? = null) {
     }
     if (state.user == null && !state.onboarded) {
         ENMathTheme(state.theme, state.language, student = true) {
+            ReportDrawn()
             LocalOnboarding { repository.finishOnboarding() }
         }
         return
     }
     var demoEntry by rememberSaveable { mutableStateOf(false) }
     var avatarOnboarding by rememberSaveable { mutableStateOf(false) }
+    var profileSuccessOnboarding by rememberSaveable { mutableStateOf(false) }
     var renderedProfileId by rememberSaveable { mutableStateOf<String?>(null) }
     var renderedSession by rememberSaveable { mutableStateOf<String?>(null) }
-    if (state.user?.localId == null && state.user?.type != AccountType.Teacher && (!demoEntry || state.user != null)) {
+    if (state.user?.localId == null && state.user?.type != AccountType.Teacher && (!demoAllowed || !demoEntry || state.user != null)) {
         ENMathTheme(state.theme, state.language, student = true) {
+            ReportDrawn()
             LocalIdentityScreen(state,
-                create = { name, stage, guest -> repository.createLocalProfile(name, stage, guest); app.refreshIdentity(); avatarOnboarding = true },
-                select = { id -> repository.selectLocalProfile(id); app.refreshIdentity() },
-                importLegacy = { source, stage, name -> repository.importConfirmedLegacy(source, stage, name); app.refreshIdentity() },
-                acknowledgeGuest = repository::acknowledgeGuestNotice,
+                create = { name, stage, guest -> profiles.createLocalProfile(name, stage, guest); app.refreshIdentity(); avatarOnboarding = !guest },
+                select = { id -> profiles.selectLocalProfile(id); app.refreshIdentity() },
+                importLegacy = { source, stage, name -> profiles.importConfirmedLegacy(source, stage, name); app.refreshIdentity() },
+                acknowledgeGuest = profiles::acknowledgeGuestNotice,
                 debugEntry = if (demoAllowed) ({
                     if (app.logout()) { auth.chooseRole(AccountType.Teacher); demoEntry = true }
                 }) else null)
@@ -110,8 +154,25 @@ fun ENMathApp(providedNav: NavHostController? = null) {
     }
     if (avatarOnboarding && state.user?.localId != null) {
         ENMathTheme(state.theme, state.language, student = true, stage = state.user?.studyStage) {
+            ReportDrawn()
             androidx.activity.compose.BackHandler { avatarOnboarding = false }
-            com.ahmadmol.enmath.features.student.AvatarSelectionScreen(state, repository.studentExperience) { avatarOnboarding = false }
+            com.ahmadmol.enmath.features.student.AvatarSelectionScreen(state, stores.studentExperience) {
+                avatarOnboarding = false
+                profileSuccessOnboarding = true
+            }
+        }
+        return
+    }
+    if (profileSuccessOnboarding && state.user?.localId != null) {
+        ENMathTheme(state.theme, state.language, student = true, stage = state.user?.studyStage) {
+            ReportDrawn()
+            androidx.activity.compose.BackHandler { profileSuccessOnboarding = false }
+            com.ahmadmol.enmath.features.student.ProfileSuccessScreen(
+                state = state,
+                repository = stores.studentExperience,
+                onContinue = { profileSuccessOnboarding = false },
+                onChangeCompanion = { profileSuccessOnboarding = false; avatarOnboarding = true }
+            )
         }
         return
     }
@@ -137,6 +198,19 @@ fun ENMathApp(providedNav: NavHostController? = null) {
         }
     }
 
+    LaunchedEffect(qaRoute, navigationSessionKey(state)) {
+        val target = qaRoute?.takeIf { it == Routes.AlgebraRace || it == Routes.FractionShip } ?: return@LaunchedEffect
+        if (!com.ahmadmol.enmath.core.data.StudentContentManifest.allowsInternal(state, StudyStage.G9)) return@LaunchedEffect
+        repeat(20) {
+            val ready = runCatching { nav.graph }.isSuccess && nav.currentDestination != null
+            if (ready) {
+                if (nav.currentDestination?.route != target) runCatching { nav.navigate(target) { launchSingleTop = true } }
+                return@LaunchedEffect
+            }
+            kotlinx.coroutines.delay(100)
+        }
+    }
+
     LaunchedEffect(nav.currentBackStackEntry) {
         val hasGraph = runCatching { nav.graph }.isSuccess
         if (hasGraph && nav.currentDestination == null && state.user?.localId != null) {
@@ -152,7 +226,7 @@ fun ENMathApp(providedNav: NavHostController? = null) {
         app.gems?.refresh(app.state.value)
         app.replayPendingGems()
     }
-    val experienceRead = com.ahmadmol.enmath.features.student.rememberModernStudent(state, repository.studentExperience)
+    val experienceRead = com.ahmadmol.enmath.features.student.rememberModernStudent(state, stores.studentExperience)
     val modernData = (experienceRead as? com.ahmadmol.enmath.core.data.ModernRead.Ready)?.data
     val selectedAvatar = modernData?.selectedAvatarId
     ENMathTheme(state.theme, state.language, student = state.user?.type != AccountType.Teacher, stage = state.user?.studyStage, avatarId = selectedAvatar, reducedMotion = modernData?.reducedMotion == true) {
@@ -165,12 +239,14 @@ fun ENMathApp(providedNav: NavHostController? = null) {
         val backStack by nav.currentBackStackEntryAsState()
         val visibleEntries by nav.visibleEntries.collectAsStateWithLifecycle()
         val route = backStack?.destination?.route
+        ReportDrawnWhen { route != null && route != Routes.Splash }
         val selectedTab = Routes.selectedTab(route)
         val gemOwner = LocalGemsPolicy.owner(state.user)
         val gemSnackbar = remember(gemOwner) { androidx.compose.material3.SnackbarHostState() }
-        LaunchedEffect(gemOwner, state.language) {
+        LaunchedEffect(gemOwner, state.language, route) {
             app.gems?.notices?.collect { event ->
-                if (event.owner == gemOwner && event.owner == LocalGemsPolicy.owner(app.state.value.user)) {
+                val onFocus = route == Routes.Focus || route?.startsWith("focus/") == true
+                if (!onFocus && event.owner == gemOwner && event.owner == LocalGemsPolicy.owner(app.state.value.user)) {
                     gemSnackbar.showSnackbar(if (state.language == Language.Arabic) "أحسنت! +${event.units} جواهر" else "Well done! +${event.units} gems")
                 }
             }
@@ -179,8 +255,7 @@ fun ENMathApp(providedNav: NavHostController? = null) {
         val tabs = if (teacher) Routes.teacherTabs else Routes.studentTabs(state.user?.studyStage)
         val inMain = route in tabs
         val studentNavigationVisible = showStudentNavigation(
-            route, visibleEntries.filterNot { it.destination is androidx.navigation.NavGraph }
-                .map { it.destination.route }, state.user != null, state.user?.studyStage,
+            route, visibleScreenRoutes(visibleEntries), state.user != null, state.user?.studyStage,
         )
         val teacherReference =
             teacher && route != Routes.TeacherHome && route in TeacherReferenceRoutes.screens
@@ -211,6 +286,7 @@ fun ENMathApp(providedNav: NavHostController? = null) {
                 Routes.Grade9Source -> tr("Source and availability", "المصدر والتوفر")
                 Routes.Grade9Help -> tr("Help", "المساعدة")
                 "planner" -> tr("My study plan", "خطتي الدراسية")
+                Routes.Focus, Routes.FocusLesson -> tr("Focus session", "جلسة إنجاز")
                 "study/review/{id}" -> tr("Review and preparation", "المراجعة والاستعداد")
                 "study/laws" -> tr("Laws and proofs", "القوانين والبراهين")
                 "progress/book/{id}", "progress/unit/{id}" -> tr("Learning evidence", "أدلة التعلم")
@@ -272,16 +348,11 @@ fun ENMathApp(providedNav: NavHostController? = null) {
             }
         }
         fun tab(destination: String) {
-            nav.navigate(destination) {
-                popUpTo(
-                    if (app.state.value.user?.type == AccountType.Teacher) Routes.TeacherHome
-                    else Routes.Home
-                ) {
-                    saveState = true
-                }
-                launchSingleTop = true
-                restoreState = restoreStudentTabState(app.state.value.user?.studyStage, destination, teacher)
-            }
+            nav.navigateToTab(
+                destination,
+                root = if (app.state.value.user?.type == AccountType.Teacher) Routes.TeacherHome else Routes.Home,
+                restore = restoreStudentTabState(app.state.value.user?.studyStage, destination, teacher),
+            )
         }
         fun openLesson(id: String) {
             app.openLesson(id)
@@ -412,6 +483,9 @@ fun ENMathApp(providedNav: NavHostController? = null) {
                             )
                             }
                         }
+                        if (!teacher && route != Routes.Focus && route?.startsWith("focus/") != true) {
+                            com.ahmadmol.enmath.features.focus.FocusMiniBar(state, stores.focusSessions) { open(Routes.Focus) }
+                        }
                         Row(Modifier.weight(1f).fillMaxWidth()) {
                             if (inMain && wide && !reference && (teacher || studentNavigationVisible)) {
                                 if (!teacher) com.ahmadmol.enmath.features.student.ModernStudentRail(selectedTab, ::tab)
@@ -438,12 +512,16 @@ fun ENMathApp(providedNav: NavHostController? = null) {
                                     }
                                 }
                             }
+                        val motion = LocalAppMotion.current
                         NavHost(
                             navController = nav,
                             startDestination = if (state.user?.localId != null) Routes.Main else Routes.Splash,
                             modifier = Modifier.weight(1f),
-                            enterTransition = { fadeIn(tween(180)) },
-                            exitTransition = { fadeOut(tween(120)) },
+                            enterTransition = { EnterTransition.None },
+                            exitTransition = { ExitTransition.None },
+                            // Navigation 2.8 seeks these same transitions during predictive back.
+                            popEnterTransition = { pagePopEnter(motion) },
+                            popExitTransition = { pagePopExit(motion) },
                         ) {
                             composable(Routes.Splash) {
                                 SplashScreen {
@@ -463,68 +541,75 @@ fun ENMathApp(providedNav: NavHostController? = null) {
                                     clearNavigate(Routes.Started)
                                 }
                             }
-                            composable(Routes.Started) {
-                                GetStartedScreen(
-                                    onRole = {
-                                        auth.chooseRole(it)
-                                        nav.navigate(Routes.Login)
-                                    },
-                                    onGuest = {
-                                        app.signIn(
-                                            User(
-                                                if (state.language == Language.Arabic) "ضيف"
-                                                else "Guest",
-                                                "",
-                                                AccountType.Guest,
+                            if (demoAllowed) {
+                                composable(Routes.Started) {
+                                    GetStartedScreen(
+                                        onRole = {
+                                            auth.chooseRole(it)
+                                            nav.navigate(Routes.Login)
+                                        },
+                                        onGuest = {
+                                            app.signIn(
+                                                User(
+                                                    if (state.language == Language.Arabic) "ضيف"
+                                                    else "Guest",
+                                                    "",
+                                                    AccountType.Guest,
+                                                )
                                             )
-                                        )
-                                        clearNavigate(Routes.Main)
-                                    },
-                                )
-                            }
-                            composable(Routes.Login) {
-                                LoginScreen(
-                                    auth,
-                                    ::signIn,
-                                    { nav.navigate(Routes.AccountChoice) },
-                                    {
-                                        auth.clearSecrets()
-                                        nav.navigate(Routes.Forgot)
-                                    },
-                                )
-                            }
-                            composable(Routes.AccountChoice) {
-                                AccountChoiceScreen { role ->
-                                    auth.chooseRole(role)
-                                    nav.navigate(
-                                        if (role == AccountType.Teacher) Routes.RegisterTeacher
-                                        else Routes.RegisterStudent
+                                            clearNavigate(Routes.Main)
+                                        },
                                     )
                                 }
-                            }
-                            composable(Routes.RegisterStudent) {
-                                RegistrationScreen(auth, false) { nav.navigate(Routes.Verify) }
-                            }
-                            composable(Routes.RegisterTeacher) {
-                                RegistrationScreen(auth, true) { nav.navigate(Routes.Verify) }
-                            }
-                            composable(Routes.Verify) {
-                                VerificationScreen(auth) {
-                                    if (auth.resetFlow.value) {
-                                        auth.clearSecrets()
-                                        nav.navigate(Routes.NewPassword)
-                                    } else signIn()
+                                composable(Routes.Login) {
+                                    LoginScreen(
+                                        auth,
+                                        ::signIn,
+                                        { nav.navigate(Routes.AccountChoice) },
+                                        {
+                                            auth.clearSecrets()
+                                            nav.navigate(Routes.Forgot)
+                                        },
+                                    )
                                 }
-                            }
-                            composable(Routes.Forgot) {
-                                ForgotPasswordScreen(auth) { nav.navigate(Routes.Verify) }
-                            }
-                            composable(Routes.NewPassword) {
-                                NewPasswordScreen(auth) {
-                                    nav.navigate(Routes.Login) {
-                                        popUpTo(Routes.Login)
-                                        launchSingleTop = true
+                                composable(Routes.AccountChoice) {
+                                    AccountChoiceScreen { role ->
+                                        auth.chooseRole(role)
+                                        nav.navigate(
+                                            if (role == AccountType.Teacher) Routes.RegisterTeacher
+                                            else Routes.RegisterStudent
+                                        )
                                     }
+                                }
+                                composable(Routes.RegisterStudent) {
+                                    RegistrationScreen(auth, false) { nav.navigate(Routes.Verify) }
+                                }
+                                composable(Routes.RegisterTeacher) {
+                                    RegistrationScreen(auth, true) { nav.navigate(Routes.Verify) }
+                                }
+                                composable(Routes.Verify) {
+                                    VerificationScreen(auth) {
+                                        if (auth.resetFlow.value) {
+                                            auth.clearSecrets()
+                                            nav.navigate(Routes.NewPassword)
+                                        } else signIn()
+                                    }
+                                }
+                                composable(Routes.Forgot) {
+                                    ForgotPasswordScreen(auth) { nav.navigate(Routes.Verify) }
+                                }
+                                composable(Routes.NewPassword) {
+                                    NewPasswordScreen(auth) {
+                                        nav.navigate(Routes.Login) {
+                                            popUpTo(Routes.Login)
+                                            launchSingleTop = true
+                                        }
+                                    }
+                                }
+                            } else {
+                                listOf(Routes.Started, Routes.Login, Routes.AccountChoice, Routes.RegisterStudent,
+                                    Routes.RegisterTeacher, Routes.Verify, Routes.Forgot, Routes.NewPassword).forEach { legacy ->
+                                    composable(legacy) { LaunchedEffect(Unit) { clearNavigate(Routes.Main) } }
                                 }
                             }
                             localGemsGraph(app, { nav.popBackStack() }, ::logout)
@@ -539,7 +624,7 @@ fun ENMathApp(providedNav: NavHostController? = null) {
                                     if (app.canSwitchDemoRole()) ::switchDemoRole else null,
                                 )
                             }
-                            navigation(
+                            if (demoAllowed) navigation(
                                 startDestination = Routes.TeacherHome,
                                 route = Routes.TeacherMain,
                             ) {

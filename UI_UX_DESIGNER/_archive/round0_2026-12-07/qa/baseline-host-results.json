@@ -1,0 +1,14 @@
+{
+  "testDebugUnitTest": {
+    "tests": 544,
+    "failures": 12,
+    "errors": 0,
+    "skipped": 0
+  },
+  "testReleaseUnitTest": {
+    "tests": 493,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  }
+}

@@ -6,12 +6,12 @@
     <string name="entry_copy_4">دروس شاملة، تمارين تفاعلية ومراجعة مستمرة</string>
     <string name="entry_copy_5">نظّم دراستك واستعد للامتحان</string>
     <string name="entry_copy_6">تخطي</string>
-    <string name="entry_copy_7">ابدأ رحلتك بثقة</string>
-    <string name="entry_copy_8">نظّم دراستك وتقدمك</string>
-    <string name="entry_copy_9">تابع تقدمك وحقق أهدافك</string>
-    <string name="entry_copy_10">تعلّم الرياضيات خطوة بخطوة مع شرح واضح وتمارين تفاعلية تناسب المنهج السوري.</string>
-    <string name="entry_copy_11">تابع دروسك وخططك الدراسية وإنجازاتك اليومية في مكان واحد على جهازك.</string>
-    <string name="entry_copy_12">راجع تدريباتك المحفوظة وخطّط لخطوتك التالية نحو أهدافك.</string>
+    <string name="entry_copy_7">تعلّم الرياضيات بطريقتك</string>
+    <string name="entry_copy_8">نظّم دراستك وأنجز أهدافك</string>
+    <string name="entry_copy_9">رفيق رحلة يشجّعك دائمًا</string>
+    <string name="entry_copy_10">دروس تفاعلية وتمارين ذكية مصممة لمساعدتك على فهم المفاهيم الرياضية خطوة بخطوة.</string>
+    <string name="entry_copy_11">حدد وقتك اليومي وتابع تقدمك بانتظام مع خطة دراسية تناسب جدولك وتحقق لك أفضل النتائج.</string>
+    <string name="entry_copy_12">اختر شخصيتك المفضلة لترافقك في رحلتك التعليمية وتشاركك النجاح والتقدم عند كل إنجاز.</string>
     <string name="entry_copy_13">ابدأ الآن</string>
     <string name="entry_copy_14">التالي</string>
     <string name="entry_copy_15">تعذّر الحفظ. أعد التشغيل قبل المحاولة.</string>
@@ -33,7 +33,7 @@
     <string name="entry_copy_31">يُحفظ التعلم والخطة في ملف زائر مستقل لهذه المرحلة. لا يحصل الزائر على جواهر. قد تفقد البيانات عند مسح تخزين التطبيق أو فقد الجهاز. يُستعاد ملف الزائر السابق إن وُجد.</string>
     <string name="entry_copy_32">فهمت، متابعة</string>
     <string name="entry_copy_33">الحفظ على الجهاز فقط. قد يُفقد الملف عند مسح بيانات التطبيق؛ لا توجد استعادة سحابية متصلة.</string>
-    <string name="entry_copy_34">اسم الملف المحلي (اختياري)</string>
+    <string name="entry_copy_34">اسم الطالب</string>
     <string name="entry_copy_35">مرحلة هذا الملف ثابتة. لدراسة مرحلة أخرى أنشئ ملفًا مستقلًا.</string>
     <string name="entry_copy_36">إنشاء ملف طالب محلي</string>
     <string name="entry_copy_37">لا ملفات محفوظة لهذه المرحلة.</string>

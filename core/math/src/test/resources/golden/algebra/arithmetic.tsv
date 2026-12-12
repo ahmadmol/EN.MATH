@@ -1,0 +1,51 @@
+# op	input	args	result	excluded	rules
+simplify	2 + 3 × 4		14		algebra.multiply,algebra.sum
+simplify	(2 + 3) × 4		20		algebra.sum,algebra.multiply
+simplify	2³ × (1 + 2)		24		algebra.sum,algebra.power.compute,algebra.multiply
+simplify	10 − 2 × 3 + 4²		20		algebra.compute,algebra.sum
+simplify	−2² + (−3)²		5		algebra.power.compute,algebra.sum
+simplify	12 ÷ 4 + 1		4		algebra.reduce,algebra.sum
+simplify	3 − (−2)		5		algebra.sum
+simplify	7 − 3 × 2		1		algebra.multiply,algebra.sum
+simplify	18 ÷ 3 × 2		12		algebra.multiply,algebra.reduce
+simplify	(18 ÷ 3) × 2		12		algebra.multiply,algebra.reduce
+simplify	5 × (6 − 4)²		20		algebra.sum,algebra.power.compute,algebra.multiply
+simplify	2 × 3² − 1		17		algebra.power.compute,algebra.multiply,algebra.sum
+simplify	(2 × 3)² − 1		35		algebra.multiply,algebra.power.compute,algebra.sum
+simplify	4 + 3 × (5 − 2)		13		algebra.sum,algebra.multiply,algebra.sum
+simplify	−5 + 8		3		algebra.sum
+simplify	−7 − 4		−11		algebra.sum
+simplify	−3 × (−4)		12		algebra.multiply
+simplify	−12 ÷ 3		−4		algebra.reduce
+simplify	(−2)³		−8		algebra.power.compute
+simplify	−2³		−8		algebra.power.compute
+simplify	2⁴ − 4²		0		algebra.power.compute,algebra.sum
+simplify	100 − 10²		0		algebra.power.compute,algebra.sum
+simplify	3 × 4 − 2 × 5		2		algebra.multiply,algebra.sum
+simplify	(7 − 2)(7 + 2)		45		algebra.sum,algebra.multiply
+simplify	6 − (2 − 5)		9		algebra.sum,algebra.sum
+simplify	−(3 − 8)		5		algebra.sum,algebra.bracket.minus
+simplify	2 × (3 + 4 × 5)		46		algebra.multiply,algebra.sum,algebra.multiply
+simplify	(1 + 2)³		27		algebra.sum,algebra.power.compute
+simplify	3² + 4²		25		algebra.power.compute,algebra.sum
+simplify	10 ÷ 2 − 3		2		algebra.reduce,algebra.sum
+simplify	5 − 2 × (−3)		11		algebra.multiply,algebra.sum
+simplify	(−1)⁵ + (−1)⁴		0		algebra.power.compute,algebra.sum
+simplify	2 × (−3)² − 5		13		algebra.power.compute,algebra.multiply,algebra.sum
+simplify	(4 − 9) × (2 − 6)		20		algebra.sum,algebra.multiply
+simplify	|−5| + 2		7		algebra.abs,algebra.sum
+simplify	|3 − 7|		4		algebra.sum,algebra.abs
+simplify	2 × |−4| − 1		7		algebra.abs,algebra.multiply,algebra.sum
+simplify	0 × 15 + 3		3		algebra.multiply,algebra.sum
+simplify	(6 + 4) ÷ (3 − 1)		5		algebra.sum,algebra.reduce
+simplify	1 − 2 + 3 − 4		−2		algebra.sum
+simplify	2 + 2 × 2²		10		algebra.power.compute,algebra.multiply,algebra.sum
+simplify	9 − 3²		0		algebra.power.compute,algebra.sum
+simplify	(9 − 3)²		36		algebra.sum,algebra.power.compute
+simplify	−4 + 2 × (−3) − (−10)		0		algebra.multiply,algebra.sum
+simplify	8 ÷ (−2) + 1		−3		algebra.reduce,algebra.sum
+simplify	3 × (2 − 7) + 4		−11		algebra.sum,algebra.multiply,algebra.sum
+simplify	(−6) × (−1) × 2		12		algebra.multiply,algebra.multiply
+simplify	5² − 2 × 5 × 3 + 3²		4		algebra.compute,algebra.sum
+simplify	48 ÷ 6 ÷ 2		4		algebra.multiply,algebra.reduce
+simplify	1000 − 999		1		algebra.sum

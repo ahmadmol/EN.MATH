@@ -15,8 +15,15 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build-dir',type=Path,required=True)
     parser.add_argument('--output-dir',type=Path,required=True)
+    parser.add_argument('--qa-dir',type=Path,required=True)
     args=parser.parse_args();args.output_dir.mkdir(parents=True,exist_ok=True)
     evidence=audit(args.build_dir)
+    python_log=args.qa_dir/'python-regression.log'
+    python_text=python_log.read_text(encoding='utf-8')
+    python_match=re.search(r'Ran (\d+) tests? in ',python_text)
+    assert python_match and 'OK' in python_text
+    python_count=int(python_match.group(1))
+    evidence['tests']['Python']=dict(status='PASS',totals=dict(tests=python_count,failures=0,errors=0,skipped=0),suites=[])
     bank=json.loads((ROOT/'app/src/debug/assets/content/g9_original_draft_v1.json').read_text(encoding='utf-8'))
     evidence['content']=dict(questions=len(bank['questions']),lessons=len(bank['lessonMapping']),
         pending_scientific_review=192,scientifically_approved=0,
@@ -36,9 +43,14 @@ def main():
         'app/src/main/java/com/ahmadmol/enmath/core/data/LocalLearnerStore.kt','docs/curriculum/')
     evidence['protected_source_changes']=[path for path in changes if path.startswith(protected)]
     evidence['baseline']=BASE
-    evidence['version']=dict(name='1.1.0',code=7,package='com.ahmadmol.enmath')
+    gradle=(ROOT/'app/build.gradle.kts').read_text(encoding='utf-8')
+    version_name=re.search(r'versionName\s*=\s*"([^"]+)"',gradle)
+    version_code=re.search(r'versionCode\s*=\s*(\d+)',gradle)
+    assert version_name and version_code
+    evidence['version']=dict(name=version_name.group(1),code=int(version_code.group(1)),package='com.ahmadmol.enmath')
     evidence['cloud']=dict(connected=False,sdk_installed=False,live_auth_tests='NOT_RUN',live_firestore_tests='NOT_RUN',local_contract_tests_only=True)
-    evidence['raster_visual_approval']='BLOCKED_OR_PENDING_SEPARATE_RENDER_EVIDENCE'
+    render_path=args.qa_dir/'render-status.json'
+    evidence['raster_visual_approval']=json.loads(render_path.read_text(encoding='utf-8')) if render_path.exists() else dict(status='PENDING')
     assert all(v['status']=='PASS' for v in evidence['tests'].values())
     assert all(v['status']=='PASS' for v in evidence['lint'].values())
     assert len(evidence['apks'])==2 and all(a['crc']==a['demo_gate']=='PASS' and not a['forbidden_entries'] for a in evidence['apks'])

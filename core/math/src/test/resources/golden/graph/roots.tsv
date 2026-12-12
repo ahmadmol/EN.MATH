@@ -1,0 +1,14 @@
+function	on	status	domain	table	asymptotes	intercepts	inflections	sympy
+sqrt(x)	-	exact	[0,+oo[	x=0: f=0 f'=undef | + | x=+oo: lim=+oo	-	Y:0; X:0	-	
+sqrt(x - 1)	-	exact	[1,+oo[	x=1: f=0 f'=undef | + | x=+oo: lim=+oo	-	Y:-; X:1	-	
+sqrt(4 - x^2)	-	exact	[-2,2]	x=-2: f=0 f'=undef | + | x=0: f=2 f'=0 max | - | x=2: f=0 f'=undef	-	Y:2; X:-2|2	-	
+sqrt(x^2 - 1)	-	exact	]-oo,-1] U [1,+oo[	x=-oo: lim=+oo | - | x=-1: f=0 f'=undef | out | x=1: f=0 f'=undef | + | x=+oo: lim=+oo	O-:-1,0; O+:1,0	Y:-; X:-1|1	-	
+x*sqrt(x)	-	exact	[0,+oo[	x=0: f=0 f'=0 | + | x=+oo: lim=+oo	-	Y:0; X:0	-	
+sqrt(x^2 + 1)	-	exact	R	x=-oo: lim=+oo | - | x=0: f=1 f'=0 min | + | x=+oo: lim=+oo	O-:-1,0; O+:1,0	Y:1; X:-	-	
+x - sqrt(x)	-	exact	[0,+oo[	x=0: f=0 f'=undef | - | x=(1/4): f=(-1/4) f'=0 min | + | x=+oo: lim=+oo	-	Y:0; X:0|1	-	
+1/sqrt(x)	-	exact	]0,+oo[	x=0: lim+=+oo | - | x=+oo: lim=0	V:0; H+:0	Y:-; X:-	-	
+sqrt(x^2 + 1) - x	-	exact	R	x=-oo: lim=+oo | - | x=+oo: lim=0	O-:-2,0; H+:0	Y:1; X:-	-	
+sqrt((x - 1)/(x + 2))	-	exact	]-oo,-2[ U [1,+oo[	x=-oo: lim=1 | + | x=-2: lim-=+oo | out | x=1: f=0 f'=undef | + | x=+oo: lim=1	V:-2; H-:1; H+:1	Y:-; X:1	-	
+|x - 1|	-	exact	R	x=-oo: lim=+oo | - | x=1: f=0 f'=undef min | + | x=+oo: lim=+oo	-	Y:1; X:1	-	Abs(x - 1)
+|x^2 - 4|	-	exact	R	x=-oo: lim=+oo | - | x=-2: f=0 f'=undef min | + | x=0: f=4 f'=0 max | - | x=2: f=0 f'=undef min | + | x=+oo: lim=+oo	-	Y:4; X:-2|2	-	Abs(x**2 - 4)
+x |x|	-	exact	R	x=-oo: lim=-oo | + | x=0: f=0 f'=0 | + | x=+oo: lim=+oo	-	Y:0; X:0	0,0	x*Abs(x)

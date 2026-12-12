@@ -116,11 +116,19 @@ object WorkedDraftResponse {
 
 /** Pure geometry shared by drawing, layout and tests; physical mirroring happens exactly once. */
 object JourneyLayout {
+    const val headerCount = 4 // bac: status, greeting, progress, selector. Grade 9 passes 3.
     fun bias(index: Int): Float = listOf(0f, -1f, 0f, 1f)[Math.floorMod(index, 4)]
     fun center(width: Float, nodeWidth: Float, index: Int, rtl: Boolean): Float = width / 2f +
         bias(index) * (if (rtl) -1 else 1) * ((width - nodeWidth).coerceAtLeast(0f) / 2f) * .9f
-    fun unitIndex(catalog: SourceCurriculum, id: String): Int? {
-        var index = 4 // status, greeting, progress, selector
+    fun stationIndex(catalog: SourceCurriculum, id: String, headers: Int = headerCount): Int? {
+        val research = catalog.research(id) ?: return null
+        val unit = catalog.unit(research.unitId) ?: return null
+        val base = unitIndex(catalog, unit.id, headers) ?: return null
+        return base + 1 + unit.researches.indexOf(research)
+    }
+
+    fun unitIndex(catalog: SourceCurriculum, id: String, headers: Int = headerCount): Int? {
+        var index = headers
         catalog.units.forEach { unit ->
             if (unit.id == id) return index
             index += 1 + unit.researches.size
@@ -128,3 +136,31 @@ object JourneyLayout {
         return null
     }
 }
+
+/** Student-facing station state. Draft banks never count as available practice. */
+enum class G9StationFace { Completed, AttemptInProgress, PracticeReady, SavedReference, Unavailable }
+
+fun g9StationFace(
+    lessonId: String,
+    pilotLessonId: String,
+    done: Boolean,
+    inProgress: Boolean,
+    savedReference: Boolean,
+): G9StationFace = when {
+    inProgress -> G9StationFace.AttemptInProgress
+    done -> G9StationFace.Completed
+    lessonId == pilotLessonId -> G9StationFace.PracticeReady
+    savedReference -> G9StationFace.SavedReference
+    else -> G9StationFace.Unavailable
+}
+
+/** Opens the learning player for the original pilot, or a nature attempt the student already saved. */
+fun g9StationOpensPlayer(
+    lessonId: String,
+    pilotLessonId: String,
+    natureLessonId: String,
+    inProgress: Boolean,
+    done: Boolean,
+    natureQuestionsLoaded: Boolean,
+): Boolean = lessonId == pilotLessonId ||
+    (lessonId == natureLessonId && natureQuestionsLoaded && (inProgress || done))

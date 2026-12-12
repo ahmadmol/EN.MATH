@@ -23,10 +23,15 @@ object StudentCatalog {
     }
     const val BAC_EDITION = "bundled-bac-demo-v1"
     const val G9_EDITION = "g9-unpublished"
-    fun scope(s: LearningState): StudentScope? = s.user?.localId?.let {
-        StudentScope(it, requireNotNull(s.user.studyStage), catalog(requireNotNull(s.user.studyStage)).edition, s.generation)
+    fun scope(s: LearningState): StudentScope? {
+        val user = s.user ?: return null
+        val id = user.localId ?: return null
+        val stage = user.studyStage ?: return null
+        val parsed = runCatching { java.util.UUID.fromString(id) }.getOrNull() ?: return null
+        if (user.type == AccountType.Teacher || !parsed.toString().equals(id, ignoreCase = true)) return null
+        return StudentScope(id, stage, catalog(stage).edition, s.generation)
     }
-    fun accepts(s: LearningState, scope: StudentScope) = scope(s) == scope && s.storageIssue == null
+    fun accepts(s: LearningState, scope: StudentScope) = s.catalogAvailable && scope(s) == scope && s.storageIssue == null
     /** Planning/source lookup is distinct from permission to complete a lesson. */
     fun acceptsReference(s: LearningState, ref: ContentRef) =
         if (ref.kind == ContentKind.SOURCE_INDEX) when (ref.stage) {
@@ -48,6 +53,11 @@ object StudentCatalog {
         val sets = s.practiceSets.map { it.id }.toSet()
         return next.completionRefs == s.product.completionRefs && next.learningCommands == s.product.learningCommands && next.commandReceipts == s.product.commandReceipts &&
             s.product.attempts.all { it in next.attempts } &&
+            s.product.submissions.all { it in next.submissions } &&
+            next.submissions.filterNot { it in s.product.submissions }.all { submission ->
+                s.user?.type == AccountType.Student && submission.studentId == s.user.localId &&
+                    s.product.assignments.any { it.id == submission.assignmentId }
+            } &&
             next.pendingGemEvents.map { it.id }.distinct().size == next.pendingGemEvents.size && (next.savedLessons - s.product.savedLessons).all { it in lessonIds } &&
             (next.verifiedLessons.keys - s.product.verifiedLessons.keys).all { it in lessonIds } &&
             next.attempts.filterNot { it in s.product.attempts }.all { a ->
@@ -76,9 +86,12 @@ object StudentCatalog {
         val ref = ref(s, id)
         ref != null && (s.user?.localId == null || s.product.completionRefs[id] == referenceKey(ref))
     }.toSet()
-    fun attempts(s: LearningState) = s.product.attempts.filter { a ->
-        s.practiceSets.any { it.id == a.setId } && a.edition == scope(s)?.edition &&
-            a.stage == s.user?.studyStage && a.commandId != null
+    fun attempts(s: LearningState): List<Attempt> {
+        val scope = scope(s)?.takeIf { accepts(s, it) } ?: return emptyList()
+        return s.product.attempts.filter { a ->
+            catalog(scope.stage).sets.any { it.id == a.setId } && a.edition == scope.edition &&
+                a.stage == scope.stage && a.commandId != null
+        }
     }
     fun hasUnverifiedHistory(s: LearningState) = s.reviewRequired ||
         s.completed.any { it !in completed(s) } || s.product.attempts.any { it !in attempts(s) }

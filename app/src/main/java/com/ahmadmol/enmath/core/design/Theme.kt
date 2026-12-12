@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -147,6 +148,8 @@ fun tr(en: String, ar: String) = if (LocalLanguage.current == Language.Arabic) a
 
 @Composable
 fun ENMathTheme(mode: ThemeMode, language: Language, student: Boolean = false, stage: StudyStage? = null, avatarId: String? = null, reducedMotion: Boolean = false, content: @Composable () -> Unit) {
+    val systemReducedMotion = systemReducesMotion()
+    val motion = if (reducedMotion || systemReducedMotion) AppMotion.Reduced else AppMotion.Standard
     val dark =
         when (mode) {
             ThemeMode.System -> isSystemInDarkTheme()
@@ -174,7 +177,10 @@ fun ENMathTheme(mode: ThemeMode, language: Language, student: Boolean = false, s
             labelSmall = AppTypography.labelSmall.copy(fontFamily = font),
         )
     val activity = LocalActivity.current
+    val composeView = LocalView.current
     SideEffect {
+        composeView.isVerticalScrollBarEnabled = false
+        composeView.isHorizontalScrollBarEnabled = false
         activity?.window?.let { window ->
             WindowCompat.getInsetsController(window, window.decorView).apply {
                 isAppearanceLightStatusBars = !dark
@@ -187,7 +193,8 @@ fun ENMathTheme(mode: ThemeMode, language: Language, student: Boolean = false, s
         LocalIsDarkTheme provides dark,
         LocalStudentExperience provides student,
         LocalStudentAvatarId provides avatarId,
-        LocalReducedMotion provides reducedMotion,
+        LocalAppMotion provides motion,
+        LocalReducedMotion provides motion.reduced,
         LocalStudyStage provides if (student) stage else null,
         LocalLayoutDirection provides
             if (language == Language.Arabic) LayoutDirection.Rtl else LayoutDirection.Ltr,

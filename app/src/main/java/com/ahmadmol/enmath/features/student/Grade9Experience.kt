@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -91,6 +92,7 @@ fun Grade9Scaffold(
     } else {
         rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
     },
+    spacing: Dp = 14.dp,
     content: LazyListScope.() -> Unit
 ) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -98,7 +100,7 @@ fun Grade9Scaffold(
             state = listState,
             modifier = Modifier.widthIn(max = 640.dp).fillMaxSize().testTag(tag),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(spacing),
             content = content
         )
     }
@@ -509,10 +511,10 @@ fun PathStation(research: SourceResearch, lastVisited: Boolean, open: (String) -
 }
 
 @Composable
-fun CurriculumUnitCard(unit: SourceUnit, open: (String) -> Unit) {
+fun CurriculumUnitCard(unit: SourceUnit, open: (String) -> Unit, pilotAvailable: Boolean = false) {
     val isAlgebra = unit.bookId == "G9-ALG"
     val accent = if (isAlgebra) EntryTeal else EntryIndigo
-    val hasPilot = unit.researches.any { it.id == Grade9Pilot.lessonId }
+    val hasPilot = pilotAvailable && unit.researches.any { it.id == Grade9Pilot.lessonId }
 
     OutlinedCard(
         onClick = { open(unit.route) },
@@ -1134,7 +1136,7 @@ fun Grade9LearningPath(
         var subjectStationIndex = 0
         displayedBook.units.forEach { unit ->
             item("unit-${unit.id}") {
-                CurriculumUnitCard(unit, open)
+                CurriculumUnitCard(unit, open, StudentContentManifest.allowsGrade9Activity(state, Grade9Pilot.lessonId))
             }
 
             unit.researches.forEach { research ->
@@ -1200,6 +1202,7 @@ fun Grade9SubjectScreen(state: LearningState, geometry: Boolean, open: (String) 
     var query by rememberSaveable { mutableStateOf("") }
     val book = SourceCurricula.forStage(StudyStage.G9).books.single { it.id == if (geometry) "G9-GEO" else "G9-ALG" }
     val units = grade9SubjectUnits(geometry, query)
+    val pilotAvailable = !geometry && StudentContentManifest.allowsGrade9Activity(state, Grade9Pilot.lessonId)
     val accent = if (geometry) EntryIndigo else EntryTeal
 
     Grade9Scaffold(if (geometry) "screen-g9-geometry" else "screen-g9-algebra") {
@@ -1236,11 +1239,12 @@ fun Grade9SubjectScreen(state: LearningState, geometry: Boolean, open: (String) 
                     Text(
                         text = if (geometry)
                             tr("Geometry content is under preparation. Browsing the index is not completed learning.", "محتوى الهندسة قيد الإعداد. تصفح الفهرس ليس تعلّمًا مكتملًا.")
-                        else
-                            tr("An original reduced-fractions pilot is available. The other Algebra topics remain under preparation.", "يتوفر درس أصلي تجريبي للكسور المختزلة. بقية دروس الجبر قيد الإعداد."),
+                        else if (pilotAvailable)
+                            tr("An original reduced-fractions pilot is available. The other Algebra topics remain under preparation.", "يتوفر درس أصلي تجريبي للكسور المختزلة. بقية دروس الجبر قيد الإعداد.")
+                        else tr("Algebra topics are indexed while content is reviewed.", "موضوعات الجبر مفهرسة بانتظار مراجعة المحتوى."),
                         style = MaterialTheme.typography.bodyMedium
                     )
-                    if (!geometry) {
+                    if (pilotAvailable) {
                         Button(
                             onClick = { open("lesson/${Grade9Pilot.lessonId}") },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -1285,7 +1289,7 @@ fun Grade9SubjectScreen(state: LearningState, geometry: Boolean, open: (String) 
         } else {
             units.forEach { unit ->
                 item("unit-${unit.id}") {
-                    CurriculumUnitCard(unit, open)
+                    CurriculumUnitCard(unit, open, pilotAvailable)
                 }
             }
         }
@@ -1332,7 +1336,8 @@ fun Grade9ExercisesScreen(state: LearningState, open: (String) -> Unit, grade9St
         }
 
         // Active practice hero card for Grade 9 student
-        item("active-practice") {
+        val pilotAvailable = StudentContentManifest.allowsGrade9Activity(state, Grade9Pilot.lessonId)
+        if (pilotAvailable) item("active-practice") {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
@@ -1421,15 +1426,15 @@ fun Grade9ExercisesScreen(state: LearningState, open: (String) -> Unit, grade9St
         item("availability") {
             Grade9Card {
                 val pilotMatches = book.id == "G9-ALG" && (unit == null || unit.id == "G9-ALG-U01") && (research == null || research.id == Grade9Pilot.lessonId)
-                if (pilotMatches) {
+                if (pilotAvailable && pilotMatches) {
                     Text(tr("Reduced fractions · 4 original practice questions", "كسور مختزلة · 4 أسئلة تدريب أصلية"), style = MaterialTheme.typography.titleMedium)
                     Grade9Action(tr("Start or resume practice", "ابدأ التدريب أو استكمله"), "g9/practice", open)
                     Grade9Action(tr("Review the lesson", "راجع الدرس"), "lesson/${Grade9Pilot.lessonId}", open)
                 }
                 Text(tr("Other exercises are under preparation", "بقية التمارين قيد الإعداد"), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    tr("Only the bounded EN.MATH pilot is available. Textbook exercise pages and earlier drafts are not a released question bank.",
-                        "المتاح هو درس EN.MATH التجريبي المحدد فقط. صفحات تمارين الكتاب والمسودات السابقة ليست بنك أسئلة منشورًا."),
+                    if (pilotAvailable) tr("The EN.MATH pilot is available for testing.", "يتوفر درس EN.MATH التجريبي للاختبار.")
+                    else tr("Exercises are indexed while content is reviewed.", "التمارين مفهرسة بانتظار مراجعة المحتوى."),
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(

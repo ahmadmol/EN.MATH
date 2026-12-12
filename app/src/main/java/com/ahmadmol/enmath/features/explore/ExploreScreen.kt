@@ -26,15 +26,21 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ahmadmol.enmath.core.data.MathInput
 import com.ahmadmol.enmath.core.design.*
+import java.math.BigDecimal
+import java.math.MathContext
 import kotlin.math.*
 
 object LabPalette {
@@ -72,7 +78,7 @@ object LabPalette {
 
 fun getFunctionDescription(expression: String, arabic: Boolean = true): String {
     fun text(en: String, ar: String) = if (arabic) ar else en
-    val clean = com.ahmadmol.enmath.core.data.MathInput.graphExpression(expression)
+    val clean = MathInput.graphExpression(expression)
     if (!graphSupported(expression)) return text("Unsupported function; no mathematical conclusion is available.", "دالة غير مدعومة؛ لا يمكن استنتاج خصائصها.")
 
     return when (clean) {
@@ -94,7 +100,7 @@ fun getFunctionDescription(expression: String, arabic: Boolean = true): String {
                     else -> value.toDouble()
                 }
                 val b = linearMatch.groupValues[2].takeIf { it.isNotEmpty() }?.toDouble() ?: 0.0
-                fun number(value: Double) = java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
+                fun number(value: Double) = BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
                 when {
                     a == 0.0 && b == 0.0 -> text("Zero function: every real number is a root.", "الدالة الصفرية: كل عدد حقيقي جذر لها.")
                     a == 0.0 -> text("Constant function: no roots; y-intercept: "+number(b), "دالة ثابتة: لا جذور لها؛ التقاطع الرأسي: "+number(b))
@@ -109,14 +115,29 @@ fun getFunctionDescription(expression: String, arabic: Boolean = true): String {
     }
 }
 
+private const val MaxGraphFunctions = 8
+
+private enum class GraphInputIssue { Unsupported, AlreadyVisible, LimitReached }
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ExploreScreen(initialExpression: String = "", onRoute: ((String) -> Unit)? = null, onSave: ((String) -> Boolean)? = null) {
     val engine = remember { DemoGraphEngine() }
-    var functions by rememberSaveable { mutableStateOf(if (initialExpression.isBlank()) listOf("x^2", "sin(x)", "2x+1") else if (graphSupported(initialExpression)) listOf(initialExpression) else emptyList()) }
+    val initialSupported = remember(engine, initialExpression) {
+        initialExpression.isNotBlank() && engine.prepare(initialExpression) != null
+    }
+    var functions by rememberSaveable {
+        mutableStateOf(when {
+            initialExpression.isBlank() -> listOf("x^2", "sin(x)", "2x+1")
+            initialSupported -> listOf(initialExpression)
+            else -> emptyList()
+        })
+    }
     var hidden by rememberSaveable { mutableStateOf(listOf<String>()) }
-    var input by rememberSaveable { mutableStateOf(initialExpression.takeIf { !graphSupported(it) }.orEmpty()) }
-    var error by rememberSaveable { mutableStateOf(initialExpression.isNotBlank() && !graphSupported(initialExpression)) }
+    var input by rememberSaveable { mutableStateOf(if (initialSupported) "" else initialExpression) }
+    var inputIssue by rememberSaveable {
+        mutableStateOf(if (initialExpression.isNotBlank() && !initialSupported) GraphInputIssue.Unsupported else null)
+    }
     var savedMessage by remember { mutableStateOf<Boolean?>(null) }
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
     var panX by rememberSaveable { mutableFloatStateOf(0f) }
@@ -127,7 +148,6 @@ fun ExploreScreen(initialExpression: String = "", onRoute: ((String) -> Unit)? =
     var valuesExpanded by rememberSaveable { mutableStateOf(false) }
 
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val student = LocalStudentExperience.current
     val graphControls: @Composable () -> Unit = {
         GraphControlBar(
             zoom = zoom,
@@ -164,30 +184,55 @@ fun ExploreScreen(initialExpression: String = "", onRoute: ((String) -> Unit)? =
             input = input,
             onInputChange = {
                 input = it
-                error = false
+                inputIssue = null
             },
             onAddFunction = {
-                if (input.isNotBlank() && graphSupported(input)) {
-                    functions = (functions + input).distinct().take(8)
-                    input = ""
-                    error = false
-                } else {
-                    error = true
+                if (engine.prepare(input) == null) {
+                    inputIssue = GraphInputIssue.Unsupported
+                    return@FunctionInputRow
+                }
+                val normalized = MathInput.graphExpression(input)
+                val existing = functions.firstOrNull { MathInput.graphExpression(it) == normalized }
+                when {
+                    existing != null && existing !in hidden -> inputIssue = GraphInputIssue.AlreadyVisible
+                    existing != null -> {
+                        hidden = hidden - existing
+                        input = ""
+                        inputIssue = null
+                    }
+                    functions.size >= MaxGraphFunctions -> inputIssue = GraphInputIssue.LimitReached
+                    else -> {
+                        functions = functions + input.trim()
+                        input = ""
+                        inputIssue = null
+                    }
                 }
             },
             isDark = isDark
         )
 
-        if (error) {
+        inputIssue?.let { issue ->
+            val message = when (issue) {
+                GraphInputIssue.Unsupported -> tr(
+                    "This function is not supported. Try x^2, sin(x), or 2x+1.",
+                    "هذه الدالة غير مدعومة. جرّب x^2 أو sin(x) أو 2x+1."
+                )
+                GraphInputIssue.AlreadyVisible -> tr("This function is already plotted.", "هذه الدالة مرسومة بالفعل.")
+                GraphInputIssue.LimitReached -> tr(
+                    "You can plot up to $MaxGraphFunctions functions. Remove one to add another.",
+                    "يمكن رسم حتى $MaxGraphFunctions دوال. احذف إحداها لتضيف دالة أخرى."
+                )
+            }
             Surface(
-                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.8f),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth()
+                color = MaterialTheme.colorScheme.errorContainer,
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.fillMaxWidth().testTag("graph-input-feedback")
+                    .semantics { liveRegion = LiveRegionMode.Polite }
             ) {
                 Text(
-                    text = tr("Invalid function. Try x^2, sin(x), or 2x+1.", "صيغة رياضية غير صحيحة. جرّب x^2 أو sin(x) أو 2x+1."),
+                    text = message,
                     color = MaterialTheme.colorScheme.onErrorContainer,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                    style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                 )
             }
@@ -211,7 +256,16 @@ fun ExploreScreen(initialExpression: String = "", onRoute: ((String) -> Unit)? =
             isDark = isDark
         )
 
-        if (student) graphControls()
+        graphControls()
+
+        OutlinedButton(
+            onClick = { valuesExpanded = !valuesExpanded },
+            modifier = Modifier.heightIn(min = 48.dp).testTag("graph-values-toggle")
+        ) {
+            Text(if (valuesExpanded) tr("Hide value tables", "إخفاء جداول القيم")
+                else tr("Show value tables", "عرض جداول القيم"))
+        }
+        if (valuesExpanded) GraphValueTables(functions.filterNot { it in hidden }, engine)
 
         // Function Cards List
         Column(
@@ -226,9 +280,12 @@ fun ExploreScreen(initialExpression: String = "", onRoute: ((String) -> Unit)? =
                     color = LabPalette.functionColors[index % LabPalette.functionColors.size],
                     onToggleVisibility = { visible ->
                         hidden = if (visible) hidden - expr else hidden + expr
+                        inputIssue = null
                     },
                     onDelete = {
                         functions = functions - expr
+                        hidden = hidden - expr
+                        inputIssue = null
                     },
                     isDark = isDark
                 )
@@ -241,43 +298,53 @@ fun ExploreScreen(initialExpression: String = "", onRoute: ((String) -> Unit)? =
         }
         savedMessage?.let { ok -> Text(if (ok) tr("Saved locally in your library", "حُفظت محليًا في مكتبتك") else tr("Save was not confirmed", "لم يُؤكَّد الحفظ")) }
 
-        if (!student) graphControls()
-
-        // Demo Notice & Value Tables
         DemoNotice(label(TextKey.t_729df17606))
+    }
+}
 
-        TextButton(
-            onClick = { valuesExpanded = !valuesExpanded },
-            modifier = Modifier.testTag("graph-values-toggle")
-        ) {
-            Text(
-                text = if (valuesExpanded) tr("Hide value tables", "إخفاء جداول القيم")
-                else tr("Show value tables", "عرض جداول القيم"),
-                color = Color(0xFF168BFF),
-                style = MaterialTheme.typography.labelLarge
-            )
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GraphValueTables(functions: List<String>, engine: GraphEngine) {
+    SectionTitle(label(TextKey.t_1a25d7806a))
+    if (functions.isEmpty()) {
+        Text(tr("Show a function to see its values.", "أظهر دالة لعرض قيمها."))
+        return
+    }
+    Text(
+        tr("Values are rounded to six significant digits.", "القيم مقرّبة إلى ستّ خانات معنوية."),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    functions.forEach { expression ->
+        val values = remember(engine, expression) {
+            val prepared = engine.prepare(expression)
+            (-2..2).map { x ->
+                x to prepared?.evaluate(x.toDouble())?.let {
+                    BigDecimal.valueOf(it).round(MathContext(6)).stripTrailingZeros().toString()
+                }
+            }
         }
-
-        if (valuesExpanded) {
-            SectionTitle(label(TextKey.t_1a25d7806a))
-            functions
-                .filter { it !in hidden }
-                .forEach { f ->
-                    AppCard {
-                        MathText("y = $f")
-                        Spacer(Modifier.height(4.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(Space.md)
-                        ) {
-                            (-2..2).forEach { x ->
-                                val yVal = engine.evaluate(f, x.toDouble())
-                                val yStr = yVal?.let { "%.3f".format(java.util.Locale.US, it) } ?: "—"
-                                MathText("x=$x → y=$yStr")
-                            }
+        AppCard {
+            MathText("y = ${MathInput.graphExpression(expression)}")
+            Spacer(Modifier.height(4.dp))
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Space.md),
+                verticalArrangement = Arrangement.spacedBy(Space.sm)
+            ) {
+                values.forEach { (x, y) ->
+                    val spoken = if (y == null) tr("At x = $x, y is undefined.", "عند x = $x، قيمة y غير معرّفة.")
+                    else tr("At x = $x, y = $y.", "عند x = $x، قيمة y تساوي $y.")
+                    Column(Modifier.clearAndSetSemantics { contentDescription = spoken }) {
+                        if (y == null) {
+                            MathText("x = $x", MaterialTheme.typography.bodyLarge)
+                            Text(tr("Undefined", "غير معرّفة"), style = MaterialTheme.typography.bodyMedium)
+                        } else {
+                            MathText("x = $x → y = $y", MaterialTheme.typography.bodyLarge)
                         }
                     }
                 }
+            }
         }
     }
 }
@@ -813,9 +880,12 @@ fun FunctionCard(
 ) {
     val cardBg = if (LocalStudentExperience.current) MaterialTheme.colorScheme.surface else if (isDark) LabPalette.darkCardBackground else LabPalette.lightCardBackground
     val cardBorder = if (isDark) color.copy(alpha = 0.5f) else color.copy(alpha = 0.3f)
-    val textColor = color
+    val textColor = if (LocalStudentExperience.current) MaterialTheme.colorScheme.onSurface
+    else if (isDark) LabPalette.darkTextPrimary else LabPalette.lightTextPrimary
     val descColor = if (LocalStudentExperience.current) MaterialTheme.colorScheme.onSurfaceVariant else if (isDark) LabPalette.darkTextSecondary else LabPalette.lightTextSecondary
-    val description = getFunctionDescription(functionExpr, LocalLanguage.current == com.ahmadmol.enmath.core.model.Language.Arabic)
+    val arabic = LocalLanguage.current == com.ahmadmol.enmath.core.model.Language.Arabic
+    val description = remember(functionExpr, arabic) { getFunctionDescription(functionExpr, arabic) }
+    val visibilityDescription = tr("Show curve for $functionExpr", "إظهار منحنى الدالة $functionExpr")
 
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -836,7 +906,7 @@ fun FunctionCard(
             IconButton(
                 onClick = onDelete,
                 modifier = Modifier
-                    .size(38.dp)
+                    .size(48.dp)
                     .background(
                         color = if (isDark) Color(0xFF1B2B42) else Color(0xFFF1F5F9),
                         shape = RoundedCornerShape(10.dp)
@@ -844,7 +914,7 @@ fun FunctionCard(
             ) {
                 Icon(
                     imageVector = Icons.Outlined.DeleteOutline,
-                    contentDescription = "حذف الدالة",
+                    contentDescription = tr("Delete function $functionExpr", "حذف الدالة $functionExpr"),
                     tint = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B),
                     modifier = Modifier.size(20.dp)
                 )
@@ -867,11 +937,7 @@ fun FunctionCard(
                     CompositionLocalProvider(
                         LocalLayoutDirection provides LayoutDirection.Ltr
                     ) {
-                        val displayExpr = if (functionExpr.startsWith("y=") || functionExpr.startsWith("f(x)=")) {
-                            functionExpr
-                        } else {
-                            "y = $functionExpr"
-                        }.replace("^2", "²")
+                        val displayExpr = "y = ${MathInput.graphExpression(functionExpr)}".replace("^2", "²")
 
                         Text(
                             text = displayExpr,
@@ -897,6 +963,7 @@ fun FunctionCard(
             Checkbox(
                 checked = isVisible,
                 onCheckedChange = onToggleVisibility,
+                modifier = Modifier.semantics { contentDescription = visibilityDescription },
                 colors = CheckboxDefaults.colors(
                     checkedColor = Color(0xFF168BFF),
                     uncheckedColor = if (isDark) Color(0xFF64748B) else Color(0xFF94A3B8),
