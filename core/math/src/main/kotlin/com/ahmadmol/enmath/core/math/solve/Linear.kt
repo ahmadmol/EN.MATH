@@ -9,6 +9,7 @@ import com.ahmadmol.enmath.core.math.sets.RealSet
 import com.ahmadmol.enmath.core.math.steps.SetRole
 import com.ahmadmol.enmath.core.math.steps.Statement.Relation
 import com.ahmadmol.enmath.core.math.steps.Transform
+import com.ahmadmol.enmath.core.model.StudyStage
 import java.math.BigInteger
 
 /**
@@ -49,10 +50,36 @@ internal object Linear {
             } else {
                 w.within(SetRole.BRANCH) { w.conclude(rule, end.relation, set, v, *args) }
             }
+        } else if (conclude && kind == "linear_inequality" && w.stage == StudyStage.G9 && w.role == SetRole.SOLUTIONS) {
+            bookConclusion(rel, (end as End.Isolated).relation, v, w)
         } else if (conclude) {
             w.finish("$kind.solution", set, v, listOf(rel))
         }
         return set
+    }
+
+    /**
+     * Grade 9 (algebra book pp. 53–56): the answer is the solved inequality itself, not an interval; the last row
+     * reads «فحلول المتراجحة … هي جميع قيم x الأكبر تمامًا من −3». The row rewrites the problem into `x op a`, so the
+     * verifier checks that both have the same solutions; the [Solution] keeps the set (review round 3, M1).
+     */
+    private fun bookConclusion(rel: Relation, solved: Relation, v: String, w: Work) {
+        val suffix = when (solved.op) {
+            RelOp.GT -> "gt"
+            RelOp.GE -> "ge"
+            RelOp.LT -> "lt"
+            RelOp.LE -> "le"
+            else -> "ne"
+        }
+        w.add(
+            "linear_inequality.solution_g9_$suffix",
+            rel,
+            solved,
+            Transform.Rewrite,
+            "rel" to rel.text(),
+            "x" to v,
+            "a" to Fmt.t(solved.rhs)
+        )
     }
 
     fun setOf(end: End, op: RelOp): RealSet = when (end) {
