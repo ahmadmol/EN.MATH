@@ -149,10 +149,28 @@ class Grade9BookFormsTest {
         val factor = o.steps.first()
         val ar = factor.explanation.text(Lang.AR)
         assertTrue(ar, "a = 3" in ar && "b = 2x − 1" in ar)
-        assertEquals("(3 − (2x − 1))(2x + 3 − 1) = 0", factor.after.text())
-        assertEquals("(−2x + 4)(2x + 2) = 0", o.steps[1].after.text())
+        // a then b in the book's order, b in its brackets: [3 − (2x − 1)][3 + (2x − 1)] = (4 − 2x)(2 + 2x).
+        assertEquals("(3 − (2x − 1))(3 + (2x − 1)) = 0", factor.after.text())
+        assertTrue(ar, "(3 − (2x − 1))(3 + (2x − 1))" in ar)
+        assertEquals("(4 − 2x)(2 + 2x) = 0", o.steps[1].after.text())
+        assertTrue("(4 − 2x)(2 + 2x)" in o.steps[1].explanation.text(Lang.AR))
+        assertEquals("4 − 2x = 0 أو 2 + 2x = 0", o.steps[2].after.text())
+        assertEquals("4 − 2x = 0 or 2 + 2x = 0", o.steps[2].after.text(Lang.EN))
         val zp = o.steps.first { it.ruleId == "poly.zero_product" }.explanation.text(Lang.AR)
         assertTrue(zp, "الجداء الصفري" in zp)
+        // The other forms read in the order they are written.
+        val book = mapOf(
+            "(2x − 1)^2 − 9 = 0" to listOf("(2x − 1 − 3)(2x − 1 + 3) = 0", "(2x − 4)(2x + 2) = 0", "2x − 4 = 0 أو 2x + 2 = 0"),
+            "(3x + 5)^2 − 4x^2 = 0" to listOf(
+                "(3x + 5)² − (2x)² = 0",
+                "(3x + 5 − 2x)(3x + 5 + 2x) = 0",
+                "(x + 5)(5x + 5) = 0",
+                "x + 5 = 0 أو 5x + 5 = 0"
+            )
+        )
+        for ((text, rows) in book) {
+            assertEquals(text, rows, solved(text, StudyStage.G9).steps.take(rows.size).map { it.after.text() })
+        }
         // The common bracket of x(x − 2) + 3(x − 2) is taken out.
         val common = solved("x(x − 2) + 3(x − 2) = 0", StudyStage.G9).steps.first()
         assertEquals("(x − 2)(x + 3) = 0", common.after.text())

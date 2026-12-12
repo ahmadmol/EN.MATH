@@ -150,11 +150,14 @@ internal object BookForms {
             w.add("poly.write_squares", cur, written, Transform.Rewrite, "f" to Fmt.t(written.lhs))
             cur = written
         }
-        // (a − b)(a + b) as the book writes it first: b keeps its brackets after the minus sign.
+        // (a − b)(a + b) as the book writes it first, a then b in the given order, b keeping its brackets:
+        // [3 − (2x − 1)][3 + (2x − 1)], then (4 − 2x)(2 + 2x) (p. 50). These rows and the factors after them are
+        // printed as written, not reordered by degree.
         val minusOpen = sum(
             pTerms + if (q is Expr.Add) listOf(Expr.Mul(listOf(Expr.MINUS_ONE, q))) else qTerms.map { X.s(Simplifier.neg(it)) }
         )
-        val open = Relation(Expr.Mul(listOf(minusOpen, sum(pTerms + qTerms))), RelOp.EQ, Expr.ZERO)
+        val plusOpen = sum(pTerms + if (q is Expr.Add) listOf(q) else qTerms)
+        val open = Relation(Expr.Mul(listOf(minusOpen, plusOpen)), RelOp.EQ, Expr.ZERO, asWritten = true)
         w.add(
             "poly.factor_difference_squares_ab",
             cur,
@@ -162,15 +165,15 @@ internal object BookForms {
             Transform.Rewrite,
             "a" to Fmt.t(p),
             "b" to Fmt.t(q),
-            "f" to Fmt.t(open.lhs)
+            "f" to Fmt.written(open.lhs)
         )
         cur = open
-        val form = Relation(Expr.Mul(listOf(minus, plus)), RelOp.EQ, Expr.ZERO)
+        val form = Relation(Expr.Mul(listOf(minus, plus)), RelOp.EQ, Expr.ZERO, asWritten = true)
         if (form.text() != cur.text()) {
-            w.add("poly.reduce_factors", cur, form, Transform.Rewrite, "f" to Fmt.t(form.lhs))
+            w.add("poly.reduce_factors", cur, form, Transform.Rewrite, "f" to Fmt.written(form.lhs))
             cur = form
         }
-        return Polynomial.zeroProduct(cur, listOf(minus to 1, plus to 1), v, w, top)
+        return Polynomial.zeroProduct(cur, listOf(minus to 1, plus to 1), v, w, top, asWritten = true)
     }
 
     // ---- a common bracket ----

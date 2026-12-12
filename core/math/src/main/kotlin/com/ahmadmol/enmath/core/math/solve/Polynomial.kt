@@ -436,7 +436,14 @@ internal object Polynomial {
     }
 
     /** `f1^m1 · f2^m2 ⋯ = 0` → `f1 = 0 or f2 = 0 …`, each factor solved. */
-    internal fun zeroProduct(rel: Relation, factors: List<Pair<Expr, Int>>, v: String, w: Work, top: Boolean): RealSet {
+    internal fun zeroProduct(
+        rel: Relation,
+        factors: List<Pair<Expr, Int>>,
+        v: String,
+        w: Work,
+        top: Boolean,
+        asWritten: Boolean = false
+    ): RealSet {
         if (factors.isEmpty()) unsupported("form")
         val x = Expr.Var(v)
         val polys = factors.map { (f, _) -> X.poly(f, v) ?: unsupported("form") }
@@ -461,7 +468,7 @@ internal object Polynomial {
             }
             return solve(base, v, null, w, conclude = false)
         }
-        val items = factors.map { (f, m) -> Relation(if (m == 1) f else Expr.Pow(f, Expr.num(m)), RelOp.EQ, Expr.ZERO) }
+        val items = factors.map { (f, m) -> Relation(if (m == 1) f else Expr.Pow(f, Expr.num(m)), RelOp.EQ, Expr.ZERO, asWritten) }
         val alts = Statement.AnyOf(items)
         w.add("poly.zero_product", rel, alts, Transform.ZeroProduct)
         // Linear factors are solved at once; higher factors keep their relation and are solved after.

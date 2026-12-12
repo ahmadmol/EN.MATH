@@ -21,9 +21,18 @@ sealed interface Statement {
         override fun text() = ExprPrinter.unicode(expr)
     }
 
-    data class Relation(val lhs: Expr, val op: RelOp, val rhs: Expr) : Statement {
+    /**
+     * `lhs op rhs`. [asWritten] is a display hint only: the sums are printed in the order the step built them (the
+     * book's order, `(4 − 2x)(2 + 2x)`), not in the textbook order of the printer. The mathematics, and what the
+     * verifier checks, are the same.
+     */
+    data class Relation(val lhs: Expr, val op: RelOp, val rhs: Expr, val asWritten: Boolean = false) : Statement {
         val difference: Expr get() = com.ahmadmol.enmath.core.math.expr.Simplifier.sub(lhs, rhs)
-        override fun text() = ExprPrinter.unicode(lhs) + " " + op.symbol + " " + ExprPrinter.unicode(rhs)
+        override fun text() = if (asWritten) {
+            ExprPrinter.unicodeAsWritten(lhs) + " " + op.symbol + " " + ExprPrinter.unicodeAsWritten(rhs)
+        } else {
+            ExprPrinter.unicode(lhs) + " " + op.symbol + " " + ExprPrinter.unicode(rhs)
+        }
     }
 
     /** `A or B or …` (after the zero-product rule). */

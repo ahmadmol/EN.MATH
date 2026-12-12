@@ -22,6 +22,12 @@ object ExprPrinter {
     enum class Style { UNICODE, ASCII, SYMPY }
 
     fun unicode(e: Expr): String = print(e, Style.UNICODE)
+
+    /**
+     * [unicode] with every sum in the order of the tree, not the textbook order: a step that writes the terms as the
+     * book does (`(3 − (2x − 1))(3 + (2x − 1))`, `(4 − 2x)(2 + 2x)`, Grade 9 p. 50) keeps that order.
+     */
+    fun unicodeAsWritten(e: Expr): String = P(Style.UNICODE, asWritten = true).expr(e)
     fun ascii(e: Expr): String = print(e, Style.ASCII)
     fun sympy(e: Expr): String = print(e, Style.SYMPY)
 
@@ -105,7 +111,7 @@ object ExprPrinter {
         else -> null
     }
 
-    private class P(val s: Style) {
+    private class P(val s: Style, val asWritten: Boolean = false) {
         val minus = if (s == Style.UNICODE) "−" else "-"
         val times = when (s) {
             Style.UNICODE -> "·"
@@ -119,7 +125,7 @@ object ExprPrinter {
 
         fun sum(e: Add): String {
             val sb = StringBuilder()
-            displayOrder(e.terms).forEachIndexed { i, t ->
+            (if (asWritten) e.terms else displayOrder(e.terms)).forEachIndexed { i, t ->
                 val negative = isNegativeTerm(t)
                 val body = term(if (negative) positivePart(t) else t)
                 if (i == 0) {

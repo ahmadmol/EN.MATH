@@ -143,6 +143,9 @@ internal class Work(
 
 internal object Fmt {
     fun t(e: Expr): String = ExprPrinter.unicode(e)
+
+    /** [t] in the order the step wrote the terms (see [Relation.asWritten]). */
+    fun written(e: Expr): String = ExprPrinter.unicodeAsWritten(e)
     fun t(r: Rational): String = ExprPrinter.unicode(Expr.Num(r))
 
     /** A number as it is substituted in a formula: negative numbers get brackets, `(−3)`. */
