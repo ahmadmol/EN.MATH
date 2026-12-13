@@ -2,7 +2,10 @@ package com.ahmadmol.enmath.features.student
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -17,12 +20,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -37,6 +42,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.ahmadmol.enmath.core.data.*
 import com.ahmadmol.enmath.core.design.*
+import com.ahmadmol.enmath.core.design.tokens.LocalDamascene
 import com.ahmadmol.enmath.core.localgems.*
 import com.ahmadmol.enmath.core.model.StudyStage
 import com.ahmadmol.enmath.core.navigation.Routes
@@ -141,13 +147,17 @@ import kotlin.math.abs
             else list.animateScrollToItem(index)
         }
     }
+    val palette = LocalDamascene.current
+    val density = LocalDensity.current
+    // Height of the floating next card and arrows, so the last station can scroll clear of them.
+    var overlayHeight by remember { mutableIntStateOf(0) }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             Modifier.widthIn(max = StudentExperienceTokens.contentWidth).fillMaxSize()
-                .absolutePadding(left = 68.dp)
                 .testTag("screen-home"),
             state = list,
-            contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 12.dp, bottom = 28.dp),
+            contentPadding = PaddingValues(start = 14.dp, top = 12.dp, end = 14.dp,
+                bottom = with(density) { overlayHeight.toDp() } + 20.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             item("status") {
@@ -159,9 +169,10 @@ import kotlin.math.abs
                 val gemsLabel = tr("Gems", "الجواهر")
                 val energyLabel = tr("Unlimited energy", "طاقة غير محدودة")
                 val fontScale = LocalDensity.current.fontScale
-                BoxWithConstraints(Modifier.fillMaxWidth().testTag("home-metrics")) {
-                    val columns = if (maxWidth < (320 * fontScale).dp) 2 else 4
-                    val gap = 6.dp
+                // The star lattice sits behind the header only (restraint rule), never behind body text or maths.
+                BoxWithConstraints(Modifier.fillMaxWidth().starLattice(palette.star).padding(10.dp).testTag("home-metrics")) {
+                    val columns = if (maxWidth < (360 * fontScale).dp) 2 else 4
+                    val gap = 8.dp
                     val chip = Modifier.width((maxWidth - gap * (columns - 1)) / columns - 1.dp)
                     FlowRow(maxItemsInEachRow = columns, horizontalArrangement = Arrangement.spacedBy(gap),
                         verticalArrangement = Arrangement.spacedBy(gap)) {
@@ -231,15 +242,16 @@ import kotlin.math.abs
             }
             catalog.units.forEach { unit ->
                 item("unit:${unit.id}") {
-                    Surface(Modifier.fillMaxWidth().testTag("home-unit-${unit.id}"), shape = StudentExperienceTokens.compact,
-                        color = MaterialTheme.colorScheme.primaryContainer) {
+                    // Section cartouche: paper with a gold hairline frame, ordinary radius (cards are never chamfered).
+                    Surface(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 4.dp).testTag("home-unit-${unit.id}"), shape = StudentExperienceTokens.compact,
+                        color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, palette.gold)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("${unit.order}. ${unit.title}", Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 10.dp),
-                                style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Text("${unit.order}. ${unit.title}", Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 10.dp),
+                                style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                             // A small "play" link next to the units the two games practise (fractions, equations).
                             val gameRoute = if (g9Home && gamesAvailable) homeGameRoute(unit.id) else null
                             if (gameRoute != null) TextButton({ open(gameRoute) }, Modifier.heightIn(min = 48.dp).testTag("home-play-${unit.id}")) {
-                                Text(tr("Play", "العب"), color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                Text(tr("Play", "العب"), color = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }
@@ -302,47 +314,63 @@ import kotlin.math.abs
             if (!g9Home) item("weekly-plan") { PlanSummary(state, repository?.planner, open) }
         }
 
-        // Floating Capsule with Up and Down arrows on the side
-        Surface(
-            modifier = Modifier
-                .align(AbsoluteAlignment.BottomLeft)
-                .padding(start = 8.dp, bottom = 12.dp)
-                .size(width = 52.dp, height = 104.dp)
-                .testTag("journey-floating-arrows"),
-            shape = RoundedCornerShape(26.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-            tonalElevation = 6.dp,
-            shadowElevation = 6.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        // Floating layer above the bottom navigation: the arrows capsule and C's solid "next step" card (D-023).
+        val resuming = nextRoute == NaturePracticeGrader.ROUTE || nextRoute == "g9/practice"
+        Box(
+            Modifier.align(Alignment.BottomCenter).widthIn(max = StudentExperienceTokens.contentWidth).fillMaxWidth()
+                .padding(start = 8.dp, end = 8.dp, bottom = 10.dp)
+                .onSizeChanged { overlayHeight = it.height }
         ) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceEvenly
+            Surface(
+                modifier = Modifier
+                    .align(AbsoluteAlignment.BottomLeft)
+                    .size(width = 52.dp, height = 104.dp)
+                    .testTag("journey-floating-arrows"),
+                shape = RoundedCornerShape(26.dp),
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = 6.dp,
+                border = BorderStroke(1.dp, palette.gold)
             ) {
-                IconButton(
-                    onClick = { jumpTo(0) },
-                    modifier = Modifier.size(48.dp).testTag("journey-back-to-top")
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    Icon(
-                        Icons.Rounded.KeyboardArrowUp,
-                        contentDescription = tr("Back to top", "العودة لبداية المسار"),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-                IconButton(
-                    onClick = {
-                        JourneyLayout.stationIndex(catalog, catalog.researches.last().id, pathHeaders)?.let(::jumpTo)
-                    },
-                    modifier = Modifier.size(48.dp).testTag("journey-last")
-                ) {
-                    Icon(
-                        Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = tr("Go to last station", "اذهب لآخر محطة"),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
+                    IconButton(
+                        onClick = { jumpTo(0) },
+                        modifier = Modifier.size(48.dp).testTag("journey-back-to-top")
+                    ) {
+                        Icon(
+                            Icons.Rounded.KeyboardArrowUp,
+                            contentDescription = tr("Back to top", "العودة لبداية المسار"),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            JourneyLayout.stationIndex(catalog, catalog.researches.last().id, pathHeaders)?.let(::jumpTo)
+                        },
+                        modifier = Modifier.size(48.dp).testTag("journey-last")
+                    ) {
+                        Icon(
+                            Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = tr("Go to last station", "اذهب لآخر محطة"),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
             }
+            DamasceneNextCard(
+                caption = tr("Your next step", "خطوتك التالية"),
+                title = if (nextRoute == Routes.Study) tr("Open curriculum", "افتح المنهج") else currentResearch.title,
+                action = when {
+                    nextRoute == Routes.Study -> tr("Open", "افتح")
+                    resuming || !g9Home -> tr("Continue", "تابع")
+                    else -> tr("Start", "ابدأ")
+                },
+                onOpen = { open(nextRoute) },
+                modifier = Modifier.align(Alignment.BottomCenter).absolutePadding(left = 60.dp),
+            )
         }
     }
     if (picker) ModalBottomSheet(onDismissRequest = { picker = false }, sheetState = pickerSheetState) {
@@ -391,8 +419,11 @@ import kotlin.math.abs
 @Composable private fun StatusChip(value: String, description: String, icon: ImageVector, tint: Color, tag: String,
     modifier: Modifier, click: (() -> Unit)? = null) {
     val interaction = if (click == null) Modifier else Modifier.clickable(onClick = click)
-    Row(modifier.heightIn(min = 48.dp).then(interaction).testTag(tag)
-        .semantics { contentDescription = description }.padding(horizontal = 3.dp, vertical = 4.dp),
+    // Solid paper tiles keep the header text off the star lattice behind them.
+    val tile = RoundedCornerShape(14.dp)
+    Row(modifier.heightIn(min = 48.dp).background(MaterialTheme.colorScheme.surface, tile)
+        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, tile).clip(tile).then(interaction).testTag(tag)
+        .semantics { contentDescription = description }.padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         Icon(icon, null, Modifier.size(21.dp), tint = tint)
         Text(value, Modifier.weight(1f).testTag("$tag-label"),
@@ -403,76 +434,44 @@ import kotlin.math.abs
 @Composable private fun JourneyStation(research: SourceResearch, index: Int, avatar: String?, status: String,
     done: Boolean, started: Boolean, review: Boolean, available: Boolean, current: Boolean,
     motionEnabled: Boolean = false, click: () -> Unit) {
-    val density = LocalDensity.current
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val colors = MaterialTheme.colorScheme
-    val connector = colors.outlineVariant
-    BoxWithConstraints(Modifier.fillMaxWidth().testTag("journey-row-${research.id}")) {
-        val cardWidth = minOf(240.dp, maxWidth * if (density.fontScale > 1.4f) .76f else .64f)
-        val widthPx = with(density) { maxWidth.toPx() }
-        val cardPx = with(density) { cardWidth.toPx() }
-        val center = remember(widthPx, cardPx, index, rtl) { JourneyLayout.center(widthPx, cardPx, index, rtl) }
-        val previous = remember(widthPx, cardPx, index, rtl) {
-            JourneyLayout.center(widthPx, cardPx, (index - 1).coerceAtLeast(0), rtl)
-        }
-        Canvas(Modifier.matchParentSize()) {
-            val y = 22.dp.toPx()
-            val path = Path().apply { moveTo(previous, 0f); cubicTo(previous, y * .52f, center, y * .48f, center, y) }
-            drawPath(path, connector, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
-            drawLine(connector, Offset(center, 66.dp.toPx()), Offset(center, size.height), 2.dp.toPx())
-        }
-        val opposite = if (center > widthPx / 2f || (center == widthPx / 2f && !rtl))
-            AbsoluteAlignment.TopLeft else AbsoluteAlignment.TopRight
-        if (avatar != null) {
-            val reserved = if (center == widthPx / 2f) (maxWidth - cardWidth) / 2 else (maxWidth - cardWidth) * .88f
-            val pose = when {
-                current && available && !done -> AvatarPose.ENCOURAGING
-                current -> AvatarPose.IDLE
-                else -> AvatarPose.IDLE
-            }
-            // Animate only the current visible companion; unit markers stay static portraits.
-            StudentAvatar(
-                id = avatar,
-                pose = pose,
-                size = minOf(if (current) 108.dp else 88.dp, reserved),
-                modifier = Modifier.align(opposite).padding(top = 15.dp),
-                motionEnabled = motionEnabled && current,
-            )
-        }
-        val caption = if (current && !done) tr("Current · $status", "الحالية · $status") else status
-        Column(Modifier.width(cardWidth).align(Alignment.TopCenter)
-            .absoluteOffset(x = with(density) { (center - widthPx / 2f).toDp() }).padding(top = 22.dp)
-            .clickable(onClick = click).testTag("home-research-${research.id}").semantics { stateDescription = status },
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Surface(Modifier.size(56.dp).clickable(onClick = click).testTag("station-${research.id}").semantics { contentDescription = research.title + " · " + caption }, CircleShape,
-                color = when {
-                    done -> colors.tertiary
-                    current -> colors.primary
-                    started || available -> colors.primaryContainer
-                    else -> colors.surfaceContainerHigh
-                },
-                contentColor = when {
-                    done -> colors.onTertiary
-                    current -> colors.onPrimary
-                    started || available -> colors.onPrimaryContainer
-                    else -> colors.onSurfaceVariant
-                },
-                border = BorderStroke(1.dp, if (done) colors.tertiary else if (started || available || current) colors.primary else colors.outlineVariant)) {
-                Box(contentAlignment = Alignment.Center) {
-                    val icon = when {
-                        done -> Icons.Rounded.Check
-                        current -> Icons.Rounded.MyLocation
-                        started || available -> Icons.Rounded.PlayArrow
-                        review -> Icons.Rounded.History
-                        else -> Icons.AutoMirrored.Rounded.MenuBook
-                    }
-                    Icon(icon, null, Modifier.size(20.dp))
-                }
-            }
-            Surface(Modifier.clickable(onClick = click).testTag("station-label-${research.id}"), shape = StudentExperienceTokens.compact, color = colors.surfaceContainerLow) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(research.title, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
-                    Text(caption, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, color = colors.onSurfaceVariant)
+    val palette = LocalDamascene.current
+    // Direction B: one central axis; the state shows in the station's shape and stroke, and in the caption.
+    val state = when {
+        review -> StationState.REVIEW_DUE
+        current && !done -> StationState.CURRENT
+        done -> StationState.COMPLETED
+        started || available -> StationState.AVAILABLE
+        else -> StationState.LOCKED
+    }
+    val icon = when {
+        current -> Icons.Rounded.MyLocation
+        started -> Icons.Rounded.Edit
+        else -> Icons.Rounded.PlayArrow
+    }
+    val caption = if (current && !done) tr("Current · $status", "الحالية · $status") else status
+    val pose = if (current && available && !done) AvatarPose.ENCOURAGING else AvatarPose.IDLE
+    Box(Modifier.fillMaxWidth().testTag("journey-row-${research.id}")) {
+        StationAxisRow(
+            index,
+            Modifier.clickable(remember { MutableInteractionSource() }, null, onClick = click)
+                .testTag("home-research-${research.id}").semantics { stateDescription = status },
+            companion = avatar?.let { id -> { side ->
+                // Animate only the current visible companion; unit markers stay static portraits.
+                StudentAvatar(id = id, pose = pose, size = minOf(if (current) 108.dp else 88.dp, side),
+                    motionEnabled = motionEnabled && current)
+            } },
+            station = {
+                DamasceneStation(state, icon, click,
+                    Modifier.testTag("station-${research.id}").semantics { contentDescription = research.title + " · " + caption })
+            },
+        ) {
+            Surface(onClick = click, modifier = Modifier.fillMaxWidth().testTag("station-label-${research.id}"),
+                shape = RoundedCornerShape(14.dp), color = colors.surface,
+                border = BorderStroke(if (current) 1.5.dp else 1.dp, if (current) palette.gold else palette.line)) {
+                Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(research.title, style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
+                    Text(caption, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
             }
         }

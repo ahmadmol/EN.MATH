@@ -92,6 +92,8 @@ fun PrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    // Direction B: the student's primary action is chamfered and 56dp high; teacher buttons are unchanged.
+    val student = LocalStudentExperience.current
     Button(
         onClick = onClick,
         enabled = enabled,
@@ -99,9 +101,10 @@ fun PrimaryButton(
             modifier
                 .fillMaxWidth()
                 .heightIn(
-                    min = com.ahmadmol.enmath.core.design.tokens.ResourceDimensions.prominentButton
+                    min = if (student) DamasceneShapes.primaryHeight
+                    else com.ahmadmol.enmath.core.design.tokens.ResourceDimensions.prominentButton
                 ),
-        shape = MaterialTheme.shapes.small,
+        shape = if (student) DamasceneShapes.button else MaterialTheme.shapes.small,
         contentPadding = PaddingValues(horizontal = Space.lg, vertical = Space.md),
     ) {
         Text(text)

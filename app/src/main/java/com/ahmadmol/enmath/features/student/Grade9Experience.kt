@@ -138,48 +138,8 @@ private fun Grade9Action(title: String, route: String, open: (String) -> Unit, t
 }
 
 /**
- * Connecting curved path segment drawn between two station positions on the zigzag learning journey.
- */
-@Composable
-private fun ZigzagPathSegment(prevBias: Float, currBias: Float, connectingColor: Color, modifier: Modifier = Modifier) {
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Canvas(modifier = modifier.fillMaxWidth().height(42.dp)) {
-        val w = size.width
-        val h = size.height
-        val childWidthPx = 200.dp.toPx()
-        val availableSpace = (w - childWidthPx).coerceAtLeast(0f)
-        val pBias = (prevBias - 0.5f) * 1.5f
-        val cBias = (currBias - 0.5f) * 1.5f
-        val resolvedPrev = if (isRtl) -pBias else pBias
-        val resolvedCurr = if (isRtl) -cBias else cBias
-
-        val startX = w * 0.5f + resolvedPrev * (availableSpace * 0.5f)
-        val endX = w * 0.5f + resolvedCurr * (availableSpace * 0.5f)
-        val path = Path().apply {
-            moveTo(startX, 0f)
-            cubicTo(
-                startX, h * 0.52f,
-                endX, h * 0.48f,
-                endX, h
-            )
-        }
-        drawPath(
-            path = path,
-            color = connectingColor,
-            style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
-        )
-        // Midpoint decorative indicator
-        val midX = (startX + endX) * 0.5f
-        drawCircle(
-            color = connectingColor.copy(alpha = 0.9f),
-            radius = 3.5.dp.toPx(),
-            center = androidx.compose.ui.geometry.Offset(midX, h * 0.5f)
-        )
-    }
-}
-
-/**
- * An interactive station node on the zigzag learning path with smooth touch response.
+ * A station on the central axis of the Grade 9 path (direction B). [bias] and [prevBias] are kept for callers;
+ * the axis is straight, and labels alternate sides by [stationIndex].
  */
 @Composable
 fun PathStationNode(
@@ -196,9 +156,6 @@ fun PathStationNode(
     val inInspection = LocalInspectionMode.current
     val naturePilotEnabled = inInspection || ((LocalContext.current.applicationInfo.flags and
         android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0)
-    val isAlgebra = research.id.startsWith("G9-ALG")
-    val defaultAccent = if (isAlgebra) EntryTeal else EntryIndigo
-    val connectingColor = defaultAccent.copy(alpha = 0.35f)
     val isNaturePilot = naturePilotEnabled && NaturePracticeBank.matches(research)
     val accessibilityLabel = tr("${research.order}. ${research.title}", "${research.order}. ${research.title}") +
         when {
@@ -213,182 +170,57 @@ fun PathStationNode(
             else -> tr(" · Source reference under review", " · مرجع مصدر قيد المراجعة")
         }
 
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        targetValue = if (isPressed) 0.92f else 1.0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "station-press-scale"
-    )
-
-    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (stationIndex > 0) {
-            ZigzagPathSegment(prevBias = prevBias, currBias = bias, connectingColor = connectingColor)
+    val state = when {
+        isNaturePilot && progressStatus == LessonProgressStatus.PRACTICE_COMPLETED -> StationState.COMPLETED
+        isNaturePilot && progressStatus == LessonProgressStatus.NEEDS_REVIEW -> StationState.REVIEW_DUE
+        isSuggested -> StationState.CURRENT
+        else -> StationState.AVAILABLE
+    }
+    val icon = when {
+        isNaturePilot && progressStatus == LessonProgressStatus.STARTED -> Icons.Outlined.Edit
+        isNaturePilot || isPilot -> Icons.Outlined.PlayArrow
+        lastVisited -> Icons.Outlined.BookmarkAdded
+        else -> Icons.AutoMirrored.Outlined.MenuBook
+    }
+    val status = when {
+        isNaturePilot -> when (progressStatus) {
+            LessonProgressStatus.PRACTICE_COMPLETED -> tr("Practice completed", "اكتمل التدريب")
+            LessonProgressStatus.NEEDS_REVIEW -> tr("Review recommended", "يُنصح بالمراجعة")
+            LessonProgressStatus.STARTED -> tr("In progress", "قيد التقدم")
+            else -> tr("Interactive practice · Available", "تدريب تفاعلي · متاح")
         }
-
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = BiasAlignment(horizontalBias = (bias - 0.5f) * 1.5f, verticalBias = 0f)
+        isPilot -> tr("Original pilot · Available", "درس أصلي · متاح")
+        lastVisited -> tr("Last visited · Under review", "آخر زيارة · قيد المراجعة")
+        else -> tr("Source reference · Under review", "مرجع مصدر · قيد المراجعة")
+    }
+    val palette = com.ahmadmol.enmath.core.design.tokens.LocalDamascene.current
+    StationAxisRow(
+        stationIndex,
+        station = {
+            DamasceneStation(state, icon, { open(if (isNaturePilot) NaturePracticeGrader.ROUTE else research.route) },
+                Modifier.testTag("station-${research.id}").semantics { this.contentDescription = accessibilityLabel })
+        },
+    ) {
+        Surface(
+            onClick = { open(if (isNaturePilot) "lesson/${research.id}" else research.route) },
+            modifier = Modifier.fillMaxWidth().testTag("station-label-${research.id}"),
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, if (isSuggested) palette.gold else palette.line),
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.widthIn(max = 200.dp)
-            ) {
-                // Interactive Station Node Button
-                Surface(
-                    onClick = {
-                        open(
-                            if (isNaturePilot) NaturePracticeGrader.ROUTE
-                            else research.route
-                        )
-                    },
-                    interactionSource = interactionSource,
-                    shape = CircleShape,
-                    color = when {
-                        isNaturePilot -> when (progressStatus) {
-                            LessonProgressStatus.PRACTICE_COMPLETED -> Color(0xFF0D9488)
-                            LessonProgressStatus.NEEDS_REVIEW -> Color(0xFF4F46E5)
-                            LessonProgressStatus.STARTED -> defaultAccent
-                            else -> defaultAccent
-                        }
-                        isPilot -> defaultAccent
-                        lastVisited -> MaterialTheme.colorScheme.primaryContainer
-                        else -> MaterialTheme.colorScheme.surface
-                    },
-                    border = BorderStroke(
-                        width = if (isNaturePilot || isPilot || isSuggested) 3.dp else 2.dp,
-                        color = when {
-                            isNaturePilot -> when (progressStatus) {
-                                LessonProgressStatus.PRACTICE_COMPLETED -> Color(0xFFF59E0B)
-                                LessonProgressStatus.NEEDS_REVIEW -> Color(0xFF818CF8)
-                                else -> Color.White.copy(alpha = 0.95f)
-                            }
-                            isPilot -> Color.White.copy(alpha = 0.95f)
-                            isSuggested -> defaultAccent
-                            lastVisited -> MaterialTheme.colorScheme.primary
-                            else -> MaterialTheme.colorScheme.outlineVariant
-                        }
-                    ),
-                    shadowElevation = if (isNaturePilot || isPilot) 8.dp else 3.dp,
-                    modifier = Modifier
-                        .size(68.dp)
-                        .scale(pressScale)
-                        .testTag("station-${research.id}")
-                        .semantics {
-                            this.contentDescription = accessibilityLabel
-                        }
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        if (isNaturePilot) {
-                            when (progressStatus) {
-                                LessonProgressStatus.PRACTICE_COMPLETED -> Icon(
-                                    imageVector = Icons.Outlined.Check,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(36.dp)
-                                )
-                                LessonProgressStatus.NEEDS_REVIEW -> Icon(
-                                    imageVector = Icons.Outlined.Replay,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(32.dp)
-                                )
-                                LessonProgressStatus.STARTED -> Icon(
-                                    imageVector = Icons.Outlined.Edit,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(32.dp)
-                                )
-                                else -> Icon(
-                                    imageVector = Icons.Outlined.PlayArrow,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(36.dp)
-                                )
-                            }
-                        } else if (isPilot) {
-                            Icon(
-                                imageVector = Icons.Outlined.PlayArrow,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(36.dp)
-                            )
-                        } else {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Icon(
-                                    imageVector = if (lastVisited) Icons.Outlined.BookmarkAdded else Icons.AutoMirrored.Outlined.MenuBook,
-                                    contentDescription = null,
-                                    tint = if (lastVisited) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                                Text(
-                                    text = "${research.order}",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = if (lastVisited) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(6.dp))
-
-                // Station Label Card
-                Surface(
-                    onClick = {
-                        open(
-                            if (isNaturePilot) "lesson/${research.id}"
-                            else research.route
-                        )
-                    },
-                    modifier = Modifier.testTag("station-label-${research.id}"),
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
-                    shadowElevation = 1.dp
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = research.title,
-                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = when {
-                                isNaturePilot -> when (progressStatus) {
-                                    LessonProgressStatus.PRACTICE_COMPLETED -> tr("Practice completed", "اكتمل التدريب")
-                                    LessonProgressStatus.NEEDS_REVIEW -> tr("Review recommended", "يُنصح بالمراجعة")
-                                    LessonProgressStatus.STARTED -> tr("In progress", "قيد التقدم")
-                                    else -> tr("Interactive practice · Available", "تدريب تفاعلي · متاح")
-                                }
-                                isPilot -> tr("Original pilot · Available", "درس أصلي · متاح")
-                                lastVisited -> tr("Last visited · Under review", "آخر زيارة · قيد المراجعة")
-                                else -> tr("Source reference · Under review", "مرجع مصدر · قيد المراجعة")
-                            },
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            color = when {
-                                isNaturePilot -> when (progressStatus) {
-                                    LessonProgressStatus.PRACTICE_COMPLETED -> Color(0xFF0D9488)
-                                    LessonProgressStatus.NEEDS_REVIEW -> Color(0xFF4F46E5)
-                                    else -> defaultAccent
-                                }
-                                isPilot -> defaultAccent
-                                lastVisited -> MaterialTheme.colorScheme.primary
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
+            Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                Text(
+                    text = research.title,
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = status,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (state == StationState.AVAILABLE) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                )
             }
         }
     }
@@ -891,6 +723,7 @@ fun Grade9LearningPath(
     }
     val activeListState = if (activeSubject == Grade9Subject.ALGEBRA) algebraListState else geometryListState
 
+    Box(Modifier.fillMaxSize()) {
     Grade9Scaffold("screen-home", listState = activeListState) {
         if (showPicker) {
             // First-time Subject Choice: Clean, focused onboarding between Algebra and Geometry
@@ -1192,7 +1025,18 @@ fun Grade9LearningPath(
                 Grade9Action(tr("My gems: ", "جواهري: ") + gemBalanceText(gems, LocalGemsPolicy.owner(state.user), state.language), "gems/wallet", open)
             }
         }
+        // Room for the floating next card below.
+        item("next-card-space") { Spacer(Modifier.height(132.dp)) }
         }
+    }
+    // C's solid floating "next step" card (D-023), driven by the existing grade9NextStudy choice.
+    if (!showPicker) DamasceneNextCard(
+        caption = tr("Your next step", "خطوتك التالية"),
+        title = tr(nextStudy.title.en, nextStudy.title.ar),
+        action = tr("Start", "ابدأ"),
+        onOpen = { open(nextStudy.route) },
+        modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = 640.dp).padding(horizontal = 12.dp, vertical = 10.dp),
+    )
     }
 }
 
