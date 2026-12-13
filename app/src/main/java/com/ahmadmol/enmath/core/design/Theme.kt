@@ -11,11 +11,15 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import androidx.core.view.WindowCompat
 import com.ahmadmol.enmath.R
 import com.ahmadmol.enmath.core.model.*
+import com.ahmadmol.enmath.core.design.tokens.DamasceneTokens
+import com.ahmadmol.enmath.core.design.tokens.LocalDamascene
 
 object Space {
     val xs = 4.dp
@@ -156,17 +160,18 @@ fun ENMathTheme(mode: ThemeMode, language: Language, student: Boolean = false, s
             ThemeMode.Dark -> true
             ThemeMode.Light -> false
         }
-    val font =
-        FontFamily(Font(if (language == Language.Arabic) R.font.ibm_plex_arabic else R.font.inter))
+    val font = AppFonts.body(language)
+    // Direction B: Readex Pro for display and headlines on student screens; the body stays Plex Arabic / Inter.
+    val display = if (student) AppFonts.display else font
     val typography =
         AppTypography.copy(
-            displaySmall = AppTypography.displaySmall.copy(fontFamily = font),
-            displayLarge = AppTypography.displayLarge.copy(fontFamily = font),
-            displayMedium = AppTypography.displayMedium.copy(fontFamily = font),
-            headlineLarge = AppTypography.headlineLarge.copy(fontFamily = font),
-            headlineMedium = AppTypography.headlineMedium.copy(fontFamily = font),
-            headlineSmall = AppTypography.headlineSmall.copy(fontFamily = font),
-            titleLarge = AppTypography.titleLarge.copy(fontFamily = font),
+            displaySmall = AppTypography.displaySmall.copy(fontFamily = display),
+            displayLarge = AppTypography.displayLarge.copy(fontFamily = display),
+            displayMedium = AppTypography.displayMedium.copy(fontFamily = display),
+            headlineLarge = AppTypography.headlineLarge.copy(fontFamily = display),
+            headlineMedium = AppTypography.headlineMedium.copy(fontFamily = display),
+            headlineSmall = AppTypography.headlineSmall.copy(fontFamily = display),
+            titleLarge = AppTypography.titleLarge.copy(fontFamily = display),
             titleMedium = AppTypography.titleMedium.copy(fontFamily = font),
             titleSmall = AppTypography.titleSmall.copy(fontFamily = font),
             bodyLarge = AppTypography.bodyLarge.copy(fontFamily = font),
@@ -196,6 +201,7 @@ fun ENMathTheme(mode: ThemeMode, language: Language, student: Boolean = false, s
         LocalAppMotion provides motion,
         LocalReducedMotion provides motion.reduced,
         LocalStudyStage provides if (student) stage else null,
+        LocalDamascene provides DamasceneTokens.palette(dark, stage),
         LocalLayoutDirection provides
             if (language == Language.Arabic) LayoutDirection.Rtl else LayoutDirection.Ltr,
     ) {
@@ -208,38 +214,26 @@ fun ENMathTheme(mode: ThemeMode, language: Language, student: Boolean = false, s
     }
 }
 
-/** Student reference palette; role-scoped so teacher styling keeps its existing theme. */
+/** Student palette: direction B ("Damascene geometry"), teal and gold for G9, indigo and gold for Bac. Teacher styling keeps its theme. */
 fun studentColorScheme(dark: Boolean, stage: StudyStage? = null): ColorScheme =
-    if (stage == StudyStage.G9) {
-        if (dark) DarkColorScheme.copy(primary = Color(0xFF79DBD2), onPrimary = Color(0xFF003B39),
-            primaryContainer = Color(0xFF104847), onPrimaryContainer = Color(0xFFBDF8EF),
-            background = Color(0xFF0B1920), surface = Color(0xFF10232A),
-            surfaceContainerLowest = Color(0xFF09171D), surfaceContainerLow = Color(0xFF12282F),
-            surfaceContainer = Color(0xFF173038), surfaceContainerHigh = Color(0xFF1C3840),
-            surfaceContainerHighest = Color(0xFF23434A), surfaceVariant = Color(0xFF23434A),
-            outlineVariant = Color(0xFF36575C), secondary = Color(0xFF89D2E0),
-            secondaryContainer = Color(0xFF123F4B), onSecondaryContainer = Color(0xFFC5F2FA))
-        else LightColorScheme.copy(primary = Color(0xFF007F7B), onPrimary = Color.White,
-            primaryContainer = Color(0xFFDDF8F4), onPrimaryContainer = Color(0xFF004C49),
-            background = Color(0xFFF5FCFC),
-            surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF0FAF8),
-            surfaceContainer = Color(0xFFE8F5F3), surfaceContainerHigh = Color(0xFFE1EFED),
-            surfaceContainerHighest = Color(0xFFD9EAE7), surfaceVariant = Color(0xFFD9EAE7),
-            outlineVariant = Color(0xFFC4DBD7), secondary = Color(0xFF176A7C),
-            secondaryContainer = Color(0xFFDFF4FA), onSecondaryContainer = Color(0xFF123F4B))
-    } else if (stage == StudyStage.BAC) {
-        if (dark) DarkColorScheme else LightColorScheme.copy(background = Color(0xFFF8F8FF))
-    } else
-    if (dark) DarkColorScheme.copy(
-        primary = Color(0xFF9BBCFF), onPrimary = Color(0xFF002C70),
-        primaryContainer = Color(0xFF163763), onPrimaryContainer = Color(0xFFDCE9FF),
-        secondary = Color(0xFF80DBB1), secondaryContainer = Color(0xFF123F32),
-        onSecondaryContainer = Color(0xFFC5F8DF), background = Color(0xFF0B1424),
-    ) else LightColorScheme.copy(
-        primary = Color(0xFF2563EB), onPrimary = Color.White,
-        primaryContainer = Color(0xFFEBF3FF), onPrimaryContainer = Color(0xFF174388),
-        secondary = Color(0xFF0F8250), secondaryContainer = Color(0xFFD1F4E2),
-        onSecondaryContainer = Color(0xFF065F46), background = Color(0xFFF4F7FB),
-        onSurface = Color(0xFF0F172A), onSurfaceVariant = Color(0xFF475569),
-        outlineVariant = Color(0xFFE2E8F0), surfaceVariant = Color(0xFFF1F5FA),
+    DamasceneTokens.colorScheme(DamasceneTokens.palette(dark, stage))
+
+/** Bundled OFL fonts. Variable Readex Pro carries its weights; Plex Arabic ships Regular and Bold only. */
+object AppFonts {
+    @OptIn(ExperimentalTextApi::class)
+    private fun readex(weight: Int) =
+        Font(R.font.readex_pro, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
+
+    val display = FontFamily(readex(400), readex(500), readex(600), readex(700))
+    val plexArabic = FontFamily(
+        Font(R.font.ibm_plex_arabic, FontWeight.Normal),
+        Font(R.font.ibm_plex_arabic, FontWeight.Medium),
+        Font(R.font.ibm_plex_arabic_bold, FontWeight.SemiBold),
+        Font(R.font.ibm_plex_arabic_bold, FontWeight.Bold),
     )
+    val inter = FontFamily(Font(R.font.inter))
+    /** STIX Two Math, used only by the native equation surface (MathRender). */
+    val math = FontFamily(Font(R.font.stix_two_math))
+
+    fun body(language: Language) = if (language == Language.Arabic) plexArabic else inter
+}

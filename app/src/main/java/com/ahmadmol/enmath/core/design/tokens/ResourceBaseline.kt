@@ -135,46 +135,49 @@ object ResourceDimensions {
 fun ResourcePackPresentation(enabled: Boolean, content: @Composable () -> Unit) {
     val dark = MaterialTheme.colorScheme.background.luminance() < .5f
     val font = MaterialTheme.typography.bodyMedium.fontFamily
+    // Students keep direction B (DESIGN-B-1213): their stage palette and Readex Pro headlines pass through unchanged.
+    val student = com.ahmadmol.enmath.core.design.LocalStudentExperience.current
+    val display = if (student) MaterialTheme.typography.headlineLarge.fontFamily else font
     val type =
         MaterialTheme.typography.copy(
             displayLarge =
                 TextStyle(
-                    fontFamily = font,
+                    fontFamily = display,
                     fontSize = 42.sp,
                     lineHeight = 54.sp,
                     fontWeight = FontWeight(700),
                 ),
             displayMedium =
                 TextStyle(
-                    fontFamily = font,
+                    fontFamily = display,
                     fontSize = 36.sp,
                     lineHeight = 48.sp,
                     fontWeight = FontWeight(700),
                 ),
             headlineLarge =
                 TextStyle(
-                    fontFamily = font,
+                    fontFamily = display,
                     fontSize = 28.sp,
                     lineHeight = 38.sp,
                     fontWeight = FontWeight(700),
                 ),
             headlineMedium =
                 TextStyle(
-                    fontFamily = font,
+                    fontFamily = display,
                     fontSize = 24.sp,
                     lineHeight = 34.sp,
                     fontWeight = FontWeight(700),
                 ),
             headlineSmall =
                 TextStyle(
-                    fontFamily = font,
+                    fontFamily = display,
                     fontSize = 22.sp,
                     lineHeight = 32.sp,
                     fontWeight = FontWeight(700),
                 ),
             titleLarge =
                 TextStyle(
-                    fontFamily = font,
+                    fontFamily = display,
                     fontSize = 20.sp,
                     lineHeight = 30.sp,
                     fontWeight = FontWeight(600),
@@ -239,7 +242,7 @@ fun ResourcePackPresentation(enabled: Boolean, content: @Composable () -> Unit) 
     CompositionLocalProvider(LocalResourceBaseline provides enabled) {
         MaterialTheme(
             colorScheme =
-                if (!enabled) MaterialTheme.colorScheme
+                if (!enabled || student) MaterialTheme.colorScheme
                 else if (dark)
                     ResourceDarkColorScheme.copy(
                         primary = ApprovedHomeVisuals.darkPrimary,

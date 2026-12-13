@@ -49,7 +49,7 @@ fun MathRender(value: String, style: TextStyle = MaterialTheme.typography.titleL
                 ) {
                     val equation = remember(value) { nativeEquationParts(value) }
                     val mathStyle =
-                        style.copy(textDirection = TextDirection.Ltr, fontFamily = FontFamily.Serif)
+                        style.copy(textDirection = TextDirection.Ltr, fontFamily = AppFonts.math)
                     if (equation.limit != null)
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("lim", style = mathStyle)
