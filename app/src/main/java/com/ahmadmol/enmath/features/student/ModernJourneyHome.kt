@@ -362,7 +362,7 @@ import kotlin.math.abs
             }
             DamasceneNextCard(
                 caption = tr("Your next step", "خطوتك التالية"),
-                title = if (nextRoute == Routes.Study) tr("Open curriculum", "افتح المنهج") else currentResearch.title,
+                title = if (nextRoute == Routes.Study) tr("Your curriculum", "منهجك") else currentResearch.title,
                 action = when {
                     nextRoute == Routes.Study -> tr("Open", "افتح")
                     resuming || !g9Home -> tr("Continue", "تابع")
