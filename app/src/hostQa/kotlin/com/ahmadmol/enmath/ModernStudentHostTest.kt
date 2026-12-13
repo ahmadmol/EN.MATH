@@ -259,6 +259,8 @@ class ModernStudentHostTest {
         // The saved result is reopened by tapping it in the activity log (the Home research card that
         // used to carry it was removed before E01; see S00 BASELINE_HOST_FAILURES).
         ui.runOnIdle { nav.navigate(Routes.Home); nav.navigate(Routes.Activity) }
+        // XP, gems, streak and achievements now come first; the saved attempt is further down the list.
+        ui.onNodeWithTag("screen-learning-activity").performScrollToNode(hasTestTag("activity-qa-${data.results.single().id}"))
         click("activity-qa-${data.results.single().id}")
         ui.onNodeWithTag("screen-original-qa-result").assertExists()
         ui.runOnIdle { assertEquals(data.results.single().id, nav.currentBackStackEntry?.arguments?.getString("id")) }

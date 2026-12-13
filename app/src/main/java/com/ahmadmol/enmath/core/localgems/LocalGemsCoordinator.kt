@@ -102,6 +102,18 @@ class LocalGemsCoordinator(private val storage: LocalGemsStorage, private val sc
     fun assignment(state: LearningState, id: String, answers: Map<String,String>) {
         val captured=answers.toMap();change(state) { account,at -> LocalLearningGems.assignment(account,state,id,captured,at) }
     }
+    /**
+     * G9 question sessions and games finished with at least 80% right on the first try: the same small PRACTICE grant
+     * as BAC practice, once per session key, dated when the session finished (sessions from before this profile's
+     * gems were activated stay excluded). Safe to call repeatedly.
+     */
+    fun sessions(state: LearningState, sessions: List<com.ahmadmol.enmath.core.data.RewardSession>) {
+        val eligible = com.ahmadmol.enmath.core.data.LearningRewards.gemSessions(sessions).sortedBy { it.finishedAt }
+        if (eligible.isEmpty()) return
+        change(state) { account, at ->
+            eligible.fold(account) { acc, s -> LocalGemsPolicy.award(acc, GemReward.PRACTICE, s.key, minOf(s.finishedAt, at)) }
+        }
+    }
     fun finishWeekly(state: LearningState, expectedOwner: String?, review: GemWeeklyReview, answers: Map<String,String>) {
         if(active?.owner!=expectedOwner) return
         val captured=answers.toMap();change(state) { account,at -> LocalLearningGems.finishWeekly(account,state,review,captured,at) }

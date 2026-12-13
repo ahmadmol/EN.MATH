@@ -96,7 +96,8 @@ fun NavGraphBuilder.studentGraph(
     }
     composable(Routes.Activity) {
         val state by app.state.collectAsStateWithLifecycle()
-        ModernProgressScreen(state, app.stores, ::route, activity = true)
+        val gems = app.gems?.ui?.collectAsStateWithLifecycle()?.value
+        ModernProgressScreen(state, app.stores, ::route, activity = true, gems = gems)
     }
     composable("training") {
         val state by app.state.collectAsStateWithLifecycle()
@@ -249,13 +250,13 @@ fun NavGraphBuilder.studentGraph(
     }
     composable(Routes.AlgebraRace) {
         val state by app.state.collectAsStateWithLifecycle()
-        if (!StudentContentManifest.allowsInternal(state, StudyStage.G9)) { StageContentUnavailable { route(Routes.Study) }; return@composable }
-        AlgebraRaceGame(onBack = { nav.popBackStack() })
+        if (!MathGames.available(state)) { StageContentUnavailable { route(Routes.Study) }; return@composable }
+        AlgebraRaceGame(state, app.stores?.studentExperience, onBack = { nav.popBackStack() })
     }
     composable(Routes.FractionShip) {
         val state by app.state.collectAsStateWithLifecycle()
-        if (!StudentContentManifest.allowsInternal(state, StudyStage.G9)) { StageContentUnavailable { route(Routes.Study) }; return@composable }
-        FractionShipGame(onBack = { nav.popBackStack() })
+        if (!MathGames.available(state)) { StageContentUnavailable { route(Routes.Study) }; return@composable }
+        FractionShipGame(state, app.stores?.studentExperience, onBack = { nav.popBackStack() })
     }
     listOf(Routes.Grade9Algebra, Routes.Grade9Geometry, Routes.Grade9Exercises,
         Routes.Grade9Source, Routes.Grade9Help).forEach { destination ->
@@ -545,7 +546,8 @@ fun NavGraphBuilder.studentGraph(
     composable(Routes.Progress) {
         val state by app.state.collectAsStateWithLifecycle()
         val ticket = LearningRules.sessionOwner(state)
-        if (state.user?.localId != null) { ModernProgressScreen(state, app.stores, ::route); return@composable }
+        val gems = app.gems?.ui?.collectAsStateWithLifecycle()?.value
+        if (state.user?.localId != null) { ModernProgressScreen(state, app.stores, ::route, gems = gems); return@composable }
         SourceProgressScreen(state, ::route, app.stores?.planner, grade9Study = app.stores?.grade9Study, naturePractice = app.stores?.naturePractice)
     }
     composable("progress/coverage") {
