@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EN.MATH · استوديو التصميم L3</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/studio.css">
+</head>
+<body>
+<header class="sh">
+  <a class="brand" href="index.html" aria-label="EN.MATH">
+    <svg viewBox="0 0 100 100" width="30" height="30" aria-hidden="true"><g fill="currentColor"><rect x="18" y="18" width="64" height="64" rx="10"/><rect x="18" y="18" width="64" height="64" rx="10" transform="rotate(45 50 50)"/></g><circle cx="50" cy="50" r="12" fill="var(--st-bg)"/></svg>
+    <span><b>EN.MATH</b><small data-i18n="studio">استوديو التصميم · المستوى 3</small></span>
+  </a>
+  <nav class="tabs" role="tablist" aria-label="Studio">
+    <button role="tab" data-tab="preview" aria-selected="true" data-i18n="tPreview">المعاينة</button>
+    <button role="tab" data-tab="gallery" data-i18n="tGallery">معرض الشاشات</button>
+    <button role="tab" data-tab="compare" data-i18n="tCompare">مقارنة رباعية</button>
+    <button role="tab" data-tab="art" data-i18n="tArt">الشخصيات والرسومات</button>
+    <button role="tab" data-tab="system" data-i18n="tSystem">نظام التصميم</button>
+    <button role="tab" data-tab="inventory" data-i18n="tInventory">جرد الشاشات</button>
+  </nav>
+  <div class="sh-end">
+    <button class="pill-btn" data-ctl="lang" data-v="ar" aria-pressed="true">ع</button>
+    <button class="pill-btn" data-ctl="lang" data-v="en">EN</button>
+  </div>
+</header>
+
+<!-- controls shared by every view -->
+<div class="ctlbar" role="toolbar" aria-label="Preview controls">
+  <div class="grp"><span class="lbl" data-i18n="cStage">المرحلة</span>
+    <div class="seg"><button data-ctl="stage" data-v="g9" data-i18n="g9">التاسع</button><button data-ctl="stage" data-v="bac" data-i18n="bac">البكالوريا</button></div></div>
+  <div class="grp"><span class="lbl" data-i18n="cTheme">المظهر</span>
+    <div class="seg"><button data-ctl="theme" data-v="light" data-i18n="light">فاتح</button><button data-ctl="theme" data-v="dark" data-i18n="dark">داكن</button></div></div>
+  <div class="grp"><span class="lbl" data-i18n="cDevice">الجهاز</span>
+    <div class="seg" data-devs></div></div>
+  <div class="grp"><span class="lbl" data-i18n="cText">النص</span>
+    <div class="seg"><button data-ctl="fs" data-v="1">100%</button><button data-ctl="fs" data-v="1.15">115%</button><button data-ctl="fs" data-v="1.3">130%</button><button data-ctl="fs" data-v="1.5">150%</button></div></div>
+  <div class="grp"><span class="lbl" data-i18n="cMotion">الحركة</span>
+    <div class="seg"><button data-ctl="motion" data-v="full" data-i18n="mFull">كاملة</button><button data-ctl="motion" data-v="reduced" data-i18n="mReduced">مخففة</button></div></div>
+</div>
+
+<main>
+  <!-- PREVIEW -->
+  <section class="view" data-view="preview">
+    <aside class="side" data-side>
+      <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" data-q data-i18n-ph="search" placeholder="ابحث عن شاشة…"></div>
+      <div class="sc-list" data-list></div>
+    </aside>
+    <div class="stage" data-stagebox>
+      <div class="stage-top">
+        <button class="icon-btn" data-act="side" aria-label="Screens"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <button class="icon-btn" data-act="prev" aria-label="Previous screen"><svg viewBox="0 0 24 24" class="fl"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <div class="now"><b data-now>—</b><small data-nowsub></small></div>
+        <button class="icon-btn" data-act="next" aria-label="Next screen"><svg viewBox="0 0 24 24" class="fl"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="phone-area" data-area>
+        <div class="phone" data-phone><iframe data-frame title="EN.MATH app preview"></iframe></div>
+      </div>
+      <div class="states" data-states></div>
+    </div>
+    <aside class="info" data-info>
+      <div class="card">
+        <span class="over" data-i18n="iScreen">الشاشة الحالية</span>
+        <h2 data-iname>—</h2>
+        <p class="mono" data-iid></p>
+        <dl class="meta"><dt data-i18n="iSec">القسم</dt><dd data-isec></dd><dt data-i18n="iSpec">المرجع</dt><dd data-ispec></dd><dt data-i18n="iStages">المراحل</dt><dd data-istages></dd><dt data-i18n="iStates">الحالات</dt><dd data-istatesn></dd></dl>
+        <div class="row-btns">
+          <button class="btn" data-act="back" data-i18n="aBack">رجوع</button>
+          <button class="btn" data-act="home" data-i18n="aHome">الرئيسية</button>
+          <button class="btn" data-act="reload" data-i18n="aReload">إعادة</button>
+          <a class="btn" data-alone target="_blank" data-i18n="aAlone">افتح وحدها</a>
+        </div>
+      </div>
+      <div class="card">
+        <span class="over" data-i18n="iFlows">جولات جاهزة</span>
+        <div class="flows" data-flows></div>
+        <div class="flow-step" data-flowstep hidden>
+          <button class="btn" data-act="fprev" data-i18n="fPrev">السابق</button><span data-flowpos></span><button class="btn pri" data-act="fnext" data-i18n="fNext">التالي</button>
+        </div>
+      </div>
+      <div class="card tip"><span class="over" data-i18n="iKeys">اختصارات</span><p data-i18n="keys">[ و ] للشاشة السابقة والتالية · Esc للرجوع داخل التطبيق</p></div>
+    </aside>
+  </section>
+
+  <!-- GALLERY -->
+  <section class="view" data-view="gallery" hidden>
+    <div class="g-head"><div class="chips" data-gchips></div><span class="count" data-gcount></span></div>
+    <div class="g-body" data-gallery></div>
+  </section>
+
+  <!-- COMPARE -->
+  <section class="view" data-view="compare" hidden>
+    <div class="c-head">
+      <label class="sel"><span data-i18n="cScreen">الشاشة</span><select data-csel></select></label>
+      <label class="sel"><span data-i18n="cState">الحالة</span><select data-cstate></select></label>
+      <label class="chk"><input type="checkbox" data-csync checked> <span data-i18n="cSync">مزامنة التنقل بين الأربع</span></label>
+    </div>
+    <div class="c-grid" data-cgrid></div>
+  </section>
+
+  <!-- CHARACTERS & ART -->
+  <section class="view" data-view="art" hidden>
+    <iframe class="sys-frame" data-artframe title="Characters and illustrations"></iframe>
+  </section>
+
+  <!-- DESIGN SYSTEM -->
+  <section class="view" data-view="system" hidden>
+    <iframe class="sys-frame" data-sysframe title="Design system"></iframe>
+  </section>
+
+  <!-- INVENTORY -->
+  <section class="view" data-view="inventory" hidden>
+    <div class="inv-head"><div class="kpis" data-kpis></div><button class="btn pri" data-act="csv" data-i18n="csv">تصدير CSV</button></div>
+    <div class="inv-wrap"><table class="inv" data-inv></table></div>
+  </section>
+</main>
+<script src="js/studio.js"></script>
+</body>
+</html>

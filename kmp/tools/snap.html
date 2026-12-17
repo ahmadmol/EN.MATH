@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../UI_UX_DESIGNER/level_03_professional_redesign/css/tokens.css">
+<link rel="stylesheet" href="../../UI_UX_DESIGNER/level_03_professional_redesign/css/app.css">
+<style>html,body{background:transparent!important;margin:0;overflow:hidden}#s{position:absolute;left:0;top:0;display:grid;place-items:center}#s>*{flex:none}</style></head>
+<body><div id="app" style="display:none"></div><div id="s"></div>
+<script>const PR='../../UI_UX_DESIGNER/level_03_professional_redesign/';
+['js/icons.js','js/math.js','js/companion.js','js/art.js','js/art-char.js','js/art-ill.js','js/core.js','js/data.js','js/exercises.js',
+ 'js/screens/entry.js','js/screens/home.js','js/screens/learn.js','js/screens/player.js','js/screens/tools.js','js/screens/assess.js','js/screens/review.js','js/screens/plan.js','js/screens/progress.js','js/screens/games.js','js/screens/me.js','js/screens/system.js']
+ .forEach(s=>document.write('<script src="'+PR+s+'"><\/script>'));</script>
+<script>
+/* snap.html?e=<js expression returning markup>&w=<px>&h=<px>&stage=g9|bac&theme=light|dark : renders the markup alone, transparent background */
+const q=new URLSearchParams(location.search);
+document.documentElement.dataset.stage=q.get('stage')||'g9';document.documentElement.dataset.theme=q.get('theme')||'light';
+document.documentElement.dataset.static='';document.documentElement.lang='ar';document.documentElement.dir='rtl';
+EMA.mount&&EMA.mount();EMA.style&&EMA.style();
+const s=document.getElementById('s');s.style.width=(q.get('w')||480)+'px';s.style.height=(q.get('h')||480)+'px';
+s.innerHTML=eval(q.get('e'));
+s.querySelectorAll('.art').forEach(a=>a.classList.add('still'));
+</script></body></html>

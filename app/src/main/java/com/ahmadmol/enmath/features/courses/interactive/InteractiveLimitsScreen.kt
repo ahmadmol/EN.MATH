@@ -1,17 +1,24 @@
 package com.ahmadmol.enmath.features.courses.interactive
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Draw
+import androidx.compose.material.icons.outlined.Functions
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ahmadmol.enmath.core.data.*
 import com.ahmadmol.enmath.core.design.*
@@ -62,8 +69,67 @@ fun InteractiveLessonScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     val block = blocks.getOrNull(index)
     key(index) {
-        LessonPage("screen-interactive-lesson") {
-            EducationalInfoBanner(tr("Demo lesson · independent learning evidence", "درس تجريبي · أدلة تعلّم مستقلة"))
+        val q = block?.question()
+        val value = q?.let { answers[it.id] }.orEmpty()
+        val correct = q?.let(vm::correct) == true
+        var hintOpen by rememberSaveable(block?.id.orEmpty()) { mutableStateOf(false) }
+        val hint = q?.hint?.text().orEmpty()
+
+        val previous: @Composable ColumnScope.() -> Unit = {
+            if (index > 0) {
+                TextButton(
+                    { vm.move(index - 1, blocks) },
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("lesson-previous"),
+                    colors = ButtonDefaults.textButtonColors(contentColor = L3.c.pri),
+                ) { Text(tr("Previous idea", "الفكرة السابقة"), style = MaterialTheme.typography.labelLarge) }
+            }
+        }
+        val continueAction: @Composable ColumnScope.() -> Unit = {
+            LessonAction(
+                tr("Continue", "متابعة"),
+                {
+                    focus.clearFocus()
+                    keyboard?.hide()
+                    vm.move(index + 1, blocks)
+                },
+                q == null || (checked && correct), "lesson-continue",
+            )
+        }
+        val questionActions: @Composable ColumnScope.() -> Unit = {
+            if (q != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(L3.s2)) {
+                if (hint.isNotBlank()) LessonHintToggle(hintOpen, { hintOpen = !hintOpen }, "lesson-hint")
+                LessonAction(
+                    tr("Verify my answer", "تحقّق من إجابتي"),
+                    {
+                        focus.clearFocus()
+                        keyboard?.hide()
+                        vm.check(q)
+                    },
+                    value.isNotBlank() && !checked, "lesson-check", verify = true, modifier = Modifier.weight(1f),
+                )
+            }
+            continueAction()
+            previous()
+        }
+
+        LessonPage(
+            "screen-interactive-lesson",
+            answers = if (q != null) ({
+                LessonQuestionAnswers(q, value, { vm.answer(q.id, it) }, checked, correct,
+                    !(checked && correct), "lesson-option-", "lesson-answer")
+                if (hintOpen) LessonHintCard(hint)
+            }) else null,
+            dock = when {
+                block == null -> null
+                q != null -> ({
+                    if (checked) LessonFeedback(correct, explain(q).text(), docked = true, actions = questionActions)
+                    else LearnFooter { questionActions() }
+                })
+                block is LessonBlock.Completion -> if (index > 0) ({ LearnFooter { previous() } }) else null
+                else -> ({ LearnFooter { continueAction(); previous() } })
+            },
+        ) {
+            LearnNotice(tr("Demo lesson · independent learning evidence", "درس تجريبي · أدلة تعلّم مستقلة"))
             LessonProgressCard(
                 "$title · ${tr("Guided practice", "تدريب موجّه")}",
                 if (blocks.isEmpty()) 0 else index + 1, blocks.size,
@@ -75,111 +141,76 @@ fun InteractiveLessonScreen(
                 )
                 return@LessonPage
             }
-            val q = block.question()
-            val value = q?.let { answers[it.id] }.orEmpty()
-            val correct = q?.let(vm::correct) == true
-            Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
-                color = if (q == null) MaterialTheme.colorScheme.surface else androidx.compose.ui.graphics.Color.Transparent) {
-                Column(Modifier.padding(if (q == null) 16.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Column(
-                        Modifier.testTag("block-${block.id}"),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        when (block) {
-                            is LessonBlock.Explanation -> {
-                                ExperienceSection(block.title.text())
-                                Text(block.body.text(), style = MaterialTheme.typography.bodyLarge)
-                            }
-                            is LessonBlock.Visual -> {
-                                Row(verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Text(tr("Explore the idea", "استكشف الفكرة"), Modifier.weight(1f),
-                                        style = MaterialTheme.typography.headlineSmall)
-                                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary.copy(alpha = .08f)) {
-                                        Icon(Icons.Outlined.Lightbulb, null, Modifier.padding(12.dp).size(24.dp),
-                                            tint = MaterialTheme.colorScheme.primary)
-                                    }
-                                }
-                                MathProse(block.caption.text(), MaterialTheme.typography.bodyLarge.copy(
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant))
-                                visualContent(block)
-                            }
-                            is LessonBlock.Equation -> {
-                                ExperienceSection(tr("A rule you can use", "قاعدة يمكنك استخدامها"))
-                                MathLine(block.expression)
-                                Text(block.reason.text())
-                            }
-                            is LessonBlock.WorkedExample -> {
-                                MathLine(block.expression, large = false)
-                                WorkedExample(
-                                    tr("Worked example", "مثال محلول"),
-                                    block.steps.map { it.first to it.second.text() },
-                                )
-                            }
-                            is LessonBlock.Hint -> {
-                                ExperienceSection(tr("Before the checkpoint", "قبل نقطة التحقق"))
-                                LessonHint(block.body.text(), block.id, "lesson-hint")
-                                Text(
-                                    tr(
-                                        "Use this reminder before the final checkpoint.",
-                                        "استعن بهذا التذكير قبل نقطة التحقق الأخيرة.",
-                                    )
-                                )
-                            }
-                            is LessonBlock.Completion -> {
-                                ExperienceSection(block.title.text(), block.body.text())
-                                if (!completed)
-                                    PrimaryButton(
-                                        tr("Complete lesson", "إكمال الدرس"),
-                                        { if (vm.claimCompletion(blocks)) onComplete() },
-                                        Modifier.testTag("complete-lesson"),
-                                    )
-                                else {
-                                    CompletedLabel()
-                                    PrimaryButton(
-                                        tr("Practice the idea", "تدرّب على الفكرة"),
-                                        onPractice,
-                                        Modifier.testTag("lesson-practice"),
-                                    )
-                                }
-                            }
-                            else ->
-                                if (q != null) {
-                                    LessonQuestion(q, value, { vm.answer(q.id, it) }, checked, correct,
-                                        !(checked && correct), "lesson-option-", "lesson-answer")
-                                    LessonHint(q.hint.text(), block.id, "lesson-hint")
-                                    if (checked) {
-                                        LessonFeedback(correct, explain(q).text())
-                                    }
-                                    LessonAction(
-                                        tr("Verify my answer", "تحقّق من إجابتي"),
-                                        {
-                                            focus.clearFocus()
-                                            keyboard?.hide()
-                                            vm.check(q)
-                                        },
-                                        value.isNotBlank() && !checked, "lesson-check", verify = true,
-                                    )
-                                }
+            val p = L3.c
+            Column(
+                Modifier.testTag("block-${block.id}"),
+                verticalArrangement = Arrangement.spacedBy(L3.s4),
+            ) {
+                when (block) {
+                    is LessonBlock.Explanation -> {
+                        LearnStepHead(Icons.Outlined.Lightbulb, tr("The idea", "الفكرة"), title = block.title.text())
+                        L3Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(if (learnBac) 18.dp else 22.dp), padding = PaddingValues(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 16.dp)) {
+                            Text(block.body.text(), style = MaterialTheme.typography.bodyLarge, color = p.ink)
                         }
                     }
-                    if (block !is LessonBlock.Completion)
-                        LessonAction(
-                            tr("Continue", "متابعة"),
-                            {
-                                focus.clearFocus()
-                                keyboard?.hide()
-                                vm.move(index + 1, blocks)
-                            },
-                            q == null || (checked && correct), "lesson-continue",
+                    is LessonBlock.Visual -> {
+                        LearnStepHead(Icons.Outlined.TouchApp, tr("Explore", "استكشف"), title = tr("Explore the idea", "استكشف الفكرة"))
+                        MathProse(block.caption.text(), MaterialTheme.typography.bodyLarge.copy(color = p.ink2))
+                        visualContent(block)
+                    }
+                    is LessonBlock.Equation -> {
+                        LearnStepHead(Icons.Outlined.Functions, tr("Rule", "قاعدة"), title = tr("A rule you can use", "قاعدة يمكنك استخدامها"))
+                        LearnKeyIdea(block.expression) {
+                            Text(block.reason.text(), style = MaterialTheme.typography.bodyMedium, color = p.ink)
+                        }
+                    }
+                    is LessonBlock.WorkedExample -> {
+                        LearnStepHead(Icons.Outlined.Draw, tr("Worked example", "مثال محلول"))
+                        LearnQuestionCard { LearnMathLine(block.expression, fontSize = if (learnBac) 22.sp else 24.sp, startAligned = false) }
+                        LearnSteps {
+                            block.steps.forEachIndexed { i, (equation, reason) ->
+                                LearnStep(i + 1, tr("Step ${i + 1}", "الخطوة ${i + 1}"), equation, reason.text(), latest = i == block.steps.lastIndex)
+                            }
+                        }
+                    }
+                    is LessonBlock.Hint -> {
+                        LearnStepHead(Icons.Outlined.Lightbulb, tr("Before the checkpoint", "قبل نقطة التحقق"), tone = L3Tone.Hint)
+                        LessonHint(block.body.text(), block.id, "lesson-hint")
+                        Text(
+                            tr(
+                                "Use this reminder before the final checkpoint.",
+                                "استعن بهذا التذكير قبل نقطة التحقق الأخيرة.",
+                            ),
+                            style = MaterialTheme.typography.bodyMedium, color = p.ink2,
                         )
-                    if (index > 0) {
-                        TextButton({ vm.move(index - 1, blocks) }, Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("lesson-previous")) {
-                            Text(tr("Previous idea", "الفكرة السابقة"))
+                    }
+                    is LessonBlock.Completion -> {
+                        LearnCelebration(AvatarPose.COMPLETED)
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(L3.s2)) {
+                            Text(block.title.text(), style = MaterialTheme.typography.headlineMedium, color = p.ink, textAlign = TextAlign.Center)
+                            MathProse(block.body.text(), MaterialTheme.typography.bodyMedium.copy(color = p.ink2, textAlign = TextAlign.Center))
+                        }
+                        if (!completed)
+                            PrimaryButton(
+                                tr("Complete lesson", "إكمال الدرس"),
+                                { if (vm.claimCompletion(blocks)) onComplete() },
+                                Modifier.testTag("complete-lesson"),
+                            )
+                        else {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                                L3Tag(label(TextKey.t_ac2e05afaf), L3Tone.Ok, leading = { Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(14.dp)) })
+                            }
+                            PrimaryButton(
+                                tr("Practice the idea", "تدرّب على الفكرة"),
+                                onPractice,
+                                Modifier.testTag("lesson-practice"),
+                            )
                         }
                     }
+                    else -> if (q != null) LessonQuestionPrompt(q)
                 }
             }
         }
     }
 }
+

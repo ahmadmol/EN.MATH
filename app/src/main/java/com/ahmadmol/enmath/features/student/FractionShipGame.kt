@@ -16,8 +16,11 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -411,50 +414,54 @@ fun FractionShipGame(
 
 @Composable private fun FractionShipScene(progress: Float) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val water = Color(0xFF0E4C6E)
-    val hull = Color(0xFFD97706)
-    Canvas(Modifier.fillMaxWidth().height(156.dp).testTag("fraction-ship-scene")) {
+    val p = com.ahmadmol.enmath.core.design.L3.c
+    // Level 03 scene: warm sky, layered sea, stone arch bridges that lift as each fraction is matched, a clay boat.
+    Canvas(Modifier.fillMaxWidth().height(168.dp).clip(RoundedCornerShape(20.dp)).testTag("fraction-ship-scene")) {
         val w = size.width
         val h = size.height
-        drawRect(water.copy(alpha = .85f))
-        val wave = Path().apply {
-            moveTo(0f, h * .62f)
-            quadraticTo(w * .25f, h * .5f, w * .5f, h * .62f)
-            quadraticTo(w * .75f, h * .74f, w, h * .58f)
-            lineTo(w, h)
-            lineTo(0f, h)
-            close()
+        drawRect(Brush.verticalGradient(listOf(lerpC(p.surface, p.acc, if (p.dark) .22f else .18f), lerpC(p.surface, p.hint, if (p.dark) .22f else .14f))))
+        drawCircle(lerpC(p.acc, p.surface, .25f), h * .11f, Offset(if (rtl) w * .18f else w * .82f, h * .2f))
+        val seaTop = h * .55f
+        val sea = Color(0xFF3A8FD4)
+        drawRect(Brush.verticalGradient(listOf(lerpC(sea, p.surface, .2f), lerpC(sea, Color.Black, if (p.dark) .4f else .2f)), seaTop, h), Offset(0f, seaTop), Size(w, h - seaTop))
+        repeat(3) { row ->
+            val y = seaTop + 14f + row * 18f
+            val wave = Path().apply {
+                moveTo(0f, y)
+                var x = 0f
+                while (x < w) { quadraticTo(x + 18f, y - 6f, x + 36f, y); x += 36f }
+            }
+            drawPath(wave, Color.White.copy(alpha = .22f - row * .05f), style = androidx.compose.ui.graphics.drawscope.Stroke(2.5f))
         }
-        drawPath(wave, Color(0xFF1677A8))
         val t = progress.coerceIn(0f, 1f)
-        val shipX = if (rtl) w * (0.78f - 0.62f * t) else w * (0.1f + 0.62f * t)
-        drawShip(shipX, h * .48f, hull)
         repeat(4) { index ->
             val bridgeT = (index + 1) / 4f
             val x = if (rtl) w * (0.78f - 0.62f * bridgeT) else w * (0.1f + 0.62f * bridgeT)
             val open = t + 0.02f >= bridgeT
-            drawLine(if (open) Color(0xFF8D6A32) else Color(0xFFB9C4D4), Offset(x - 18f, h * .7f), Offset(x + 18f, h * .7f), 6f)
-            drawLine(if (open) Color(0xFF8D6A32) else Color(0xFFB9C4D4), Offset(x - 16f, h * .7f), Offset(x, h * .52f), 3f)
-            drawLine(if (open) Color(0xFF8D6A32) else Color(0xFFB9C4D4), Offset(x + 16f, h * .7f), Offset(x, h * .52f), 3f)
+            val stone = if (open) p.ok else lerpC(p.surface3, p.ink3, .25f)
+            val lift = if (open) 18f else 0f
+            drawRoundRect(stone, Offset(x - 26f, seaTop - 4f), Size(8f, 26f), CornerRadius(3f, 3f))
+            drawRoundRect(stone, Offset(x + 18f, seaTop - 4f), Size(8f, 26f), CornerRadius(3f, 3f))
+            drawRoundRect(stone, Offset(x - 28f, seaTop - 12f - lift), Size(56f, 8f), CornerRadius(4f, 4f))
+            if (open) drawCircle(Color.White, 5f, Offset(x, seaTop - 26f - lift))
         }
+        val shipX = if (rtl) w * (0.78f - 0.62f * t) else w * (0.1f + 0.62f * t)
+        drawShip(shipX - 27f, seaTop + 4f, p.acc, lerpC(p.acc, Color.Black, .25f), p.surface)
     }
 }
 
-private fun DrawScope.drawShip(x: Float, y: Float, hull: Color) {
+private fun lerpC(a: Color, b: Color, t: Float) = com.ahmadmol.enmath.core.design.lerpColor(a, b, t)
+
+private fun DrawScope.drawShip(x: Float, y: Float, hull: Color, shade: Color, sailColor: Color) {
+    drawOval(Color.Black.copy(alpha = .18f), Offset(x + 4f, y + 18f), Size(50f, 8f))
     val body = Path().apply {
-        moveTo(x, y)
-        lineTo(x + 54f, y)
-        lineTo(x + 44f, y + 18f)
-        lineTo(x + 10f, y + 18f)
-        close()
+        moveTo(x, y); lineTo(x + 58f, y); lineTo(x + 46f, y + 20f); lineTo(x + 12f, y + 20f); close()
     }
-    drawPath(body, hull)
-    drawLine(Color.White, Offset(x + 28f, y), Offset(x + 28f, y - 28f), 3f)
-    val sail = Path().apply {
-        moveTo(x + 30f, y - 26f)
-        lineTo(x + 48f, y - 4f)
-        lineTo(x + 30f, y - 4f)
-        close()
-    }
-    drawPath(sail, Color(0xFFF4F7FB))
+    drawPath(body, Brush.verticalGradient(listOf(hull, shade), y, y + 20f))
+    drawRect(Color.White.copy(alpha = .4f), Offset(x + 6f, y + 3f), Size(46f, 3f))
+    drawLine(Color(0xFF6B4A2B), Offset(x + 29f, y), Offset(x + 29f, y - 34f), 3.5f)
+    val sail = Path().apply { moveTo(x + 31f, y - 32f); lineTo(x + 52f, y - 6f); lineTo(x + 31f, y - 6f); close() }
+    drawPath(sail, sailColor)
+    val jib = Path().apply { moveTo(x + 27f, y - 26f); lineTo(x + 27f, y - 6f); lineTo(x + 12f, y - 6f); close() }
+    drawPath(jib, sailColor.copy(alpha = .85f))
 }

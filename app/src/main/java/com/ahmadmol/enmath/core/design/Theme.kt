@@ -188,7 +188,10 @@ fun ENMathTheme(mode: ThemeMode, language: Language, student: Boolean = false, s
             }
         }
     }
+    // Level 03: the student app takes the prototype's palette (G9 jade / BAC indigo × light / dark) and type scale.
+    val l3 = L3Palettes.of(stage, dark)
     CompositionLocalProvider(
+        LocalL3 provides l3,
         LocalLanguage provides language,
         LocalIsDarkTheme provides dark,
         LocalStudentExperience provides student,
@@ -200,46 +203,14 @@ fun ENMathTheme(mode: ThemeMode, language: Language, student: Boolean = false, s
             if (language == Language.Arabic) LayoutDirection.Rtl else LayoutDirection.Ltr,
     ) {
         MaterialTheme(
-            colorScheme = if (student) studentColorScheme(dark, stage) else if (dark) DarkColorScheme else LightColorScheme,
-            typography = typography,
+            colorScheme = if (student) l3ColorScheme(l3) else if (dark) DarkColorScheme else LightColorScheme,
+            typography = if (student) l3Typography(language) else typography,
             shapes = AppShapes,
             content = content,
         )
     }
 }
 
-/** Student reference palette; role-scoped so teacher styling keeps its existing theme. */
-fun studentColorScheme(dark: Boolean, stage: StudyStage? = null): ColorScheme =
-    if (stage == StudyStage.G9) {
-        if (dark) DarkColorScheme.copy(primary = Color(0xFF79DBD2), onPrimary = Color(0xFF003B39),
-            primaryContainer = Color(0xFF104847), onPrimaryContainer = Color(0xFFBDF8EF),
-            background = Color(0xFF0B1920), surface = Color(0xFF10232A),
-            surfaceContainerLowest = Color(0xFF09171D), surfaceContainerLow = Color(0xFF12282F),
-            surfaceContainer = Color(0xFF173038), surfaceContainerHigh = Color(0xFF1C3840),
-            surfaceContainerHighest = Color(0xFF23434A), surfaceVariant = Color(0xFF23434A),
-            outlineVariant = Color(0xFF36575C), secondary = Color(0xFF89D2E0),
-            secondaryContainer = Color(0xFF123F4B), onSecondaryContainer = Color(0xFFC5F2FA))
-        else LightColorScheme.copy(primary = Color(0xFF007F7B), onPrimary = Color.White,
-            primaryContainer = Color(0xFFDDF8F4), onPrimaryContainer = Color(0xFF004C49),
-            background = Color(0xFFF5FCFC),
-            surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF0FAF8),
-            surfaceContainer = Color(0xFFE8F5F3), surfaceContainerHigh = Color(0xFFE1EFED),
-            surfaceContainerHighest = Color(0xFFD9EAE7), surfaceVariant = Color(0xFFD9EAE7),
-            outlineVariant = Color(0xFFC4DBD7), secondary = Color(0xFF176A7C),
-            secondaryContainer = Color(0xFFDFF4FA), onSecondaryContainer = Color(0xFF123F4B))
-    } else if (stage == StudyStage.BAC) {
-        if (dark) DarkColorScheme else LightColorScheme.copy(background = Color(0xFFF8F8FF))
-    } else
-    if (dark) DarkColorScheme.copy(
-        primary = Color(0xFF9BBCFF), onPrimary = Color(0xFF002C70),
-        primaryContainer = Color(0xFF163763), onPrimaryContainer = Color(0xFFDCE9FF),
-        secondary = Color(0xFF80DBB1), secondaryContainer = Color(0xFF123F32),
-        onSecondaryContainer = Color(0xFFC5F8DF), background = Color(0xFF0B1424),
-    ) else LightColorScheme.copy(
-        primary = Color(0xFF2563EB), onPrimary = Color.White,
-        primaryContainer = Color(0xFFEBF3FF), onPrimaryContainer = Color(0xFF174388),
-        secondary = Color(0xFF0F8250), secondaryContainer = Color(0xFFD1F4E2),
-        onSecondaryContainer = Color(0xFF065F46), background = Color(0xFFF4F7FB),
-        onSurface = Color(0xFF0F172A), onSurfaceVariant = Color(0xFF475569),
-        outlineVariant = Color(0xFFE2E8F0), surfaceVariant = Color(0xFFF1F5FA),
-    )
+/** Student palette = the Level 03 palette for the stage (role-scoped so teacher styling keeps its existing theme). */
+fun studentColorScheme(dark: Boolean, stage: StudyStage? = null): ColorScheme = l3ColorScheme(L3Palettes.of(stage, dark))
+

@@ -806,7 +806,7 @@ fun MathKeyboard(group: Int, onGroup: (Int) -> Unit, onKey: (String) -> Unit) {
                     onClick = { onGroup(index) },
                     shape = RoundedCornerShape(12.dp),
                     color = if (isSelected) {
-                        if (isDark) (if (LocalStudentExperience.current) MaterialTheme.colorScheme.secondaryContainer else Color(0xFF0D5C4D)) else (if (LocalStudentExperience.current) MaterialTheme.colorScheme.secondaryContainer else Color(0xFFA7F3D0))
+                        if (isDark) (if (LocalStudentExperience.current) MaterialTheme.colorScheme.primaryContainer else Color(0xFF0D5C4D)) else (if (LocalStudentExperience.current) MaterialTheme.colorScheme.primaryContainer else Color(0xFFA7F3D0))
                     } else {
                         if (isDark) (if (LocalStudentExperience.current) MaterialTheme.colorScheme.surfaceVariant else Color(0xFF142D4D)) else (if (LocalStudentExperience.current) MaterialTheme.colorScheme.surfaceVariant else Color(0xFFF1F5F9))
                     },
@@ -820,7 +820,7 @@ fun MathKeyboard(group: Int, onGroup: (Int) -> Unit, onKey: (String) -> Unit) {
                             fontSize = 13.sp
                         ),
                         color = if (isSelected) {
-                            if (isDark) (if (LocalStudentExperience.current) MaterialTheme.colorScheme.onSecondaryContainer else Color(0xFFECFDF5)) else (if (LocalStudentExperience.current) MaterialTheme.colorScheme.onSecondaryContainer else Color(0xFF064E3B))
+                            if (isDark) (if (LocalStudentExperience.current) MaterialTheme.colorScheme.onPrimaryContainer else Color(0xFFECFDF5)) else (if (LocalStudentExperience.current) MaterialTheme.colorScheme.onPrimaryContainer else Color(0xFF064E3B))
                         } else {
                             if (isDark) (if (LocalStudentExperience.current) MaterialTheme.colorScheme.onSurfaceVariant else Color(0xFFA6B7D2)) else (if (LocalStudentExperience.current) MaterialTheme.colorScheme.onSurfaceVariant else Color(0xFF475569))
                         },
@@ -896,7 +896,14 @@ fun MathKeyboard(group: Int, onGroup: (Int) -> Unit, onKey: (String) -> Unit) {
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         rowKeys.forEach { keyLabel ->
-                            val keyBg = if (isDark) (if (LocalStudentExperience.current) MaterialTheme.colorScheme.secondaryContainer else Color(0xFF1E3A5F)) else (if (LocalStudentExperience.current) MaterialTheme.colorScheme.secondaryContainer else Color(0xFFD1FAE5))
+                            // Level 03 keypad: digits on raised surface keys, operators on the soft primary, letters/functions on surface-2.
+                            val l3 = com.ahmadmol.enmath.core.design.L3.c
+                            val l3Key = when {
+                                keyLabel.length == 1 && (keyLabel[0].isDigit() || keyLabel == ".") -> l3.surface
+                                keyLabel in setOf("+", "−", "-", "×", "÷", "=", "^", "xʸ", "a/b", "√") -> l3.priSoft
+                                else -> l3.surface2
+                            }
+                            val keyBg = if (LocalStudentExperience.current) l3Key else if (isDark) Color(0xFF1E3A5F) else Color(0xFFD1FAE5)
                             val keyText = if (isDark) (if (LocalStudentExperience.current) MaterialTheme.colorScheme.onSurface else Color(0xFFF5F8FF)) else (if (LocalStudentExperience.current) MaterialTheme.colorScheme.onSurface else Color(0xFF0F172A))
 
                             Surface(
@@ -922,8 +929,10 @@ fun MathKeyboard(group: Int, onGroup: (Int) -> Unit, onKey: (String) -> Unit) {
                                     .weight(1f)
                                     .studentMinHeight(44.dp)
                                     .testTag("key-$keyLabel"),
-                                shape = RoundedCornerShape(10.dp),
-                                color = keyBg
+                                shape = RoundedCornerShape(if (LocalStudentExperience.current) 12.dp else 10.dp),
+                                color = keyBg,
+                                border = if (LocalStudentExperience.current) BorderStroke(1.dp, com.ahmadmol.enmath.core.design.L3.c.line) else null,
+                                shadowElevation = if (LocalStudentExperience.current && !isDark) 1.dp else 0.dp
                             ) {
                                 Box(
                                     modifier = Modifier.fillMaxSize(),

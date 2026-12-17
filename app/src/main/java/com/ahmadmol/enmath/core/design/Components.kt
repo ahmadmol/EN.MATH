@@ -92,6 +92,11 @@ fun PrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    if (LocalStudentExperience.current) {
+        // Level 03 raised button (r16, 56 dp, top sheen, tinted shadow, spring press).
+        L3Button(text, onClick, modifier.fillMaxWidth(), enabled = enabled)
+        return
+    }
     Button(
         onClick = onClick,
         enabled = enabled,
@@ -176,6 +181,13 @@ fun AppCard(
     tonal: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (LocalStudentExperience.current) {
+        // Level 03 card: surface on paper, hairline, soft e1 depth; tappable cards press.
+        L3Card(modifier.fillMaxWidth(), onClick = onClick, tint = if (tonal) L3.c.surface2 else null, padding = PaddingValues(Space.lg)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.md), content = content)
+        }
+        return
+    }
     val colors =
         CardDefaults.cardColors(
             containerColor =

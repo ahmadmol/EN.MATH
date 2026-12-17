@@ -1,0 +1,35 @@
+base main-thread doFrame n 838 p50 5.8 p95 18.1 p99 25.6 max 45.0 ms; >16.7ms: 55; >33ms: 2
+   decodeBitmap           n 7 p50 13.3 p95 21.3 max 23.9 sum 104 ms
+   Recomposer:recompose   n 830 p50 0.6 p95 1.4 max 32.0 sum 680 ms
+   traversal              n 830 p50 3.9 p95 15.3 max 32.8 sum 4104 ms
+   longest frame 45.0 ms:
+         38.1 animation
+           32.0 Recomposer:recompose
+             30.5 Compose:recompose
+               23.9 decodeBitmap
+         6.7 traversal
+           6.6 draw-VRI[MainActivity]
+             5.4 Record View#draw()
+               3.8 AndroidOwner:measureAndLayout
+   longest frame 33.9 ms:
+         32.8 traversal
+           32.7 draw-VRI[MainActivity]
+             32.1 syncAndDrawFrame
+               32.1 postAndWait
+new main-thread doFrame n 838 p50 10.4 p95 18.1 p99 20.0 max 24.8 ms; >16.7ms: 88; >33ms: 0
+   decodeBitmap           n 4 p50 12.8 p95 15.3 max 15.7 sum 54 ms
+   Recomposer:recompose   n 837 p50 0.4 p95 0.7 max 21.3 sum 410 ms
+   traversal              n 837 p50 9.3 p95 17.2 max 22.0 sum 8759 ms
+   longest frame 24.8 ms:
+         21.6 animation
+           21.3 Recomposer:recompose
+             20.1 Compose:recompose
+               13.1 decodeBitmap
+         3.1 traversal
+           3.0 draw-VRI[MainActivity]
+             2.6 Record View#draw()
+   longest frame 23.0 ms:
+         22.0 traversal
+           21.9 draw-VRI[MainActivity]
+             21.4 syncAndDrawFrame
+               21.3 postAndWait

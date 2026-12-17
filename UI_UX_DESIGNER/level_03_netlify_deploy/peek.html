@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EN.MATH · Single screen</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1d2420; overflow: hidden; }
+  body { display: grid; place-items: center; }
+  .wrap { position: relative; }
+  iframe { border: 0; border-radius: 28px; background: #fff; transform-origin: 0 0; position: absolute; inset: 0 auto auto 0; box-shadow: 0 20px 60px rgba(0,0,0,.4); }
+</style>
+</head>
+<body>
+<!-- Shows one app screen at real phone size, scaled to fit the window. Query string is passed to app.html; w/h pick the phone size. -->
+<div class="wrap" id="w"><iframe id="f" title="EN.MATH app screen"></iframe></div>
+<script>
+  const q = new URLSearchParams(location.search);
+  const W = +(q.get('w') || 393), H = +(q.get('h') || 852);
+  q.delete('w'); q.delete('h');
+  const f = document.getElementById('f'), w = document.getElementById('w');
+  f.src = 'app.html?' + q.toString();
+  f.style.width = W + 'px'; f.style.height = H + 'px';
+  const fit = () => { const s = Math.min((innerWidth - 16) / W, (innerHeight - 16) / H, 1); f.style.transform = `scale(${s})`; w.style.width = W * s + 'px'; w.style.height = H * s + 'px'; };
+  addEventListener('resize', fit); fit();
+</script>
+</body>
+</html>

@@ -22,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -49,13 +51,11 @@ object StudentExperienceTokens {
 }
 val LocalStudentAvatarId = staticCompositionLocalOf<String?> { null }
 
-@Composable fun avatarName(id: String?) = when (id) {
-    "muadh" -> tr("Muadh", "معاذ")
-    "waseem" -> tr("Waseem", "وسيم")
-    "lama" -> tr("Lama", "لمى")
-    "sara" -> tr("Sara", "سارة")
-    "omar" -> tr("Omar", "عمر")
-    else -> tr("Choose your companion", "اختر رفيق رحلتك")
+/** Level 03: saved companion ids map to the stage's girl or boy character (Leen / Yazan in G9, Salma / Karim in BAC). */
+@Composable fun avatarName(id: String?): String {
+    if (id == null || id !in com.ahmadmol.enmath.core.data.StudentAvatars.ids) return tr("Choose your companion", "اختر رفيق رحلتك")
+    val kind = L3Characters.kindFor(id, LocalStudyStage.current)
+    return tr(L3Characters.nameEn(kind), L3Characters.nameAr(kind))
 }
 
 @Composable fun studentFacingName(user: User?): String {
@@ -65,13 +65,27 @@ val LocalStudentAvatarId = staticCompositionLocalOf<String?> { null }
     return raw.ifBlank { tr("Student", "طالب") }
 }
 
-@Composable fun avatarSubtitle(id: String?) = when (id) {
-    "sara" -> tr("Inspiring & Organized", "الملهمة والمنظمة")
-    "lama" -> tr("Persistent & Cheerful", "المثابرة والمرحة")
-    "omar" -> tr("Thinker & Analytical", "المفكر والمحلل")
-    "waseem" -> tr("Energetic & Confident", "النشيط والواثق")
-    "muadh" -> tr("Supportive Companion", "المشجع الوفي")
-    else -> ""
+@Composable fun avatarSubtitle(id: String?): String {
+    if (id == null || id !in com.ahmadmol.enmath.core.data.StudentAvatars.ids) return ""
+    return when (L3Characters.kindFor(id, LocalStudyStage.current)) {
+        L3Kind.G9F -> tr("Grade 9, bright and upbeat", "طالبة في التاسع، نشيطة ومتفائلة")
+        L3Kind.G9M -> tr("Grade 9, curious and playful", "طالب في التاسع، فضولي ومرح")
+        L3Kind.BacM -> tr("BAC, calm and organised", "طالب بكالوريا، هادئ ومنظّم")
+        L3Kind.BacF -> tr("BAC, focused and confident", "طالبة بكالوريا، مركّزة وواثقة")
+    }
+}
+
+/** Saved poses → Level 03 moods. */
+fun l3MoodFor(pose: AvatarPose): L3Mood = when (pose) {
+    AvatarPose.IDLE -> L3Mood.Idle
+    AvatarPose.WELCOME -> L3Mood.Welcome
+    AvatarPose.THINKING -> L3Mood.Think
+    AvatarPose.CORRECT -> L3Mood.Correct
+    AvatarPose.TRY_AGAIN -> L3Mood.Retry
+    AvatarPose.COMPLETED -> L3Mood.Success
+    AvatarPose.CELEBRATING -> L3Mood.Celebrate
+    AvatarPose.ENCOURAGING -> L3Mood.Cheer
+    AvatarPose.STREAK -> L3Mood.Achieve
 }
 
 private fun companionDrawable(owner: String?, pose: AvatarPose): Int? {
@@ -92,6 +106,23 @@ private fun companionDrawable(owner: String?, pose: AvatarPose): Int? {
     motionEnabled: Boolean = true,
 ) {
     val owner = StudentAvatars.poseOwner(id, pose)
+    if (owner != null && LocalStudentExperience.current) {
+        // Level 03: the rendered 3D character for the student's stage, with its own motion (see L3Character).
+        val kind = L3Characters.kindFor(owner, LocalStudyStage.current)
+        val lifecycleOwner = LocalLifecycleOwner.current.lifecycle
+        val resumed by lifecycleOwner.currentStateFlow.collectAsState()
+        val label = avatarName(owner)
+        L3Character(
+            kind = kind,
+            mood = l3MoodFor(pose),
+            size = size,
+            bust = size < 72.dp,
+            animate = motionEnabled && resumed == Lifecycle.State.RESUMED,
+            modifier = modifier.testTag("student-avatar-$owner"),
+            contentDescription = label,
+        )
+        return
+    }
     val artwork = companionDrawable(owner, pose)
     val hasPoseArt = owner != null && artwork != null && artwork != StudentAvatars.idleArtwork(owner)
     val reduce = LocalReducedMotion.current
@@ -187,25 +218,35 @@ private fun companionDrawable(owner: String?, pose: AvatarPose): Int? {
     }
 }
 
+/** Level 03 bottom navigation: quiet surface with a hairline, the active tab gets a tonal pill and a spring pop. */
 @Composable fun ModernStudentBottomBar(items: List<CleanNavItem>, selected: String?, tagPrefix: String, open: (String) -> Unit) {
-    val colors = MaterialTheme.colorScheme
+    val p = L3.c
+    val reduce = LocalReducedMotion.current
     val style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, lineHeight = 15.sp)
-    Surface(Modifier.fillMaxWidth().testTag("student-nav-surface"), color = colors.surface) {
+    Surface(Modifier.fillMaxWidth().testTag("student-nav-surface"), color = p.surface) {
         Column {
-            HorizontalDivider(color = colors.outlineVariant)
-            Row(Modifier.fillMaxWidth().navigationBarsPadding().selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+            HorizontalDivider(color = p.line)
+            Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(top = 4.dp).selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
                 items.forEach { item ->
                     val active = item.route == selected
-                    val tint = if (active) colors.primary else colors.onSurfaceVariant
-                    Column(Modifier.weight(1f).heightIn(min = 56.dp)
+                    val pill by androidx.compose.animation.animateColorAsState(if (active) p.priCont else Color.Transparent, tween(if (reduce) 0 else L3.dMd), label = "nav-pill")
+                    val tint by androidx.compose.animation.animateColorAsState(if (active) p.onPriCont else p.ink3, tween(if (reduce) 0 else L3.dMd), label = "nav-tint")
+                    val pop by androidx.compose.animation.core.animateFloatAsState(
+                        if (active && !reduce) 1f else 0.94f,
+                        androidx.compose.animation.core.spring(dampingRatio = 0.5f, stiffness = androidx.compose.animation.core.Spring.StiffnessMedium),
+                        label = "nav-pop",
+                    )
+                    Column(Modifier.weight(1f).heightIn(min = 60.dp)
                         .selectable(active, onClick = { open(item.route) }, role = Role.Tab)
                         .testTag(tagPrefix + item.route).semantics { contentDescription = item.accessibilityTitle }
-                        .padding(horizontal = 2.dp, vertical = 7.dp),
+                        .padding(horizontal = 2.dp, vertical = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)) {
-                        Icon(item.icon, null, Modifier.size(22.dp), tint = tint)
-                        Text(item.title, Modifier.fillMaxWidth(), color = tint, style = style,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, textAlign = TextAlign.Center)
+                        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
+                        Box(Modifier.size(width = 58.dp, height = 30.dp).clip(L3.rFull).background(pill), contentAlignment = Alignment.Center) {
+                            Icon(item.icon, null, Modifier.size(22.dp).graphicsLayer { scaleX = pop; scaleY = pop }, tint = tint)
+                        }
+                        Text(item.title, Modifier.fillMaxWidth(), color = if (active) p.ink else p.ink3, style = style,
+                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium, textAlign = TextAlign.Center)
                     }
                 }
             }

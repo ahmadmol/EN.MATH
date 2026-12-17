@@ -18,11 +18,13 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -430,38 +432,57 @@ fun AlgebraRaceGame(
 
 @Composable private fun AlgebraRaceTrack(progress: Float) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val scheme = MaterialTheme.colorScheme
-    Canvas(Modifier.fillMaxWidth().height(156.dp).testTag("algebra-race-scene")) {
+    val p = com.ahmadmol.enmath.core.design.L3.c
+    // Level 03 scene: soft sky, two rolling hills, a clay road with gold lane marks, flag gates and a chequered finish.
+    Canvas(Modifier.fillMaxWidth().height(168.dp).clip(RoundedCornerShape(20.dp)).testTag("algebra-race-scene")) {
         val w = size.width
         val h = size.height
-        val roadTop = h * 0.42f
-        val roadHeight = h * 0.4f
-        drawRoundRect(scheme.primaryContainer.copy(alpha = .35f), cornerRadius = CornerRadius(28f, 28f))
-        drawRect(Color(0xFF243044), Offset(0f, roadTop), Size(w, roadHeight))
-        var dash = 16f
+        drawRect(Brush.verticalGradient(listOf(lerp(p.surface, p.hint, if (p.dark) .30f else .22f), lerp(p.surface, p.pri, if (p.dark) .18f else .10f))))
+        drawCircle(lerp(p.gold, p.surface, .35f), h * .12f, Offset(if (rtl) w * .16f else w * .84f, h * .2f))
+        val far = Path().apply { moveTo(0f, h * .5f); quadraticTo(w * .3f, h * .22f, w * .62f, h * .46f); quadraticTo(w * .82f, h * .34f, w, h * .44f); lineTo(w, h); lineTo(0f, h); close() }
+        drawPath(far, lerp(p.surface, p.pri, if (p.dark) .30f else .26f))
+        val near = Path().apply { moveTo(0f, h * .6f); quadraticTo(w * .45f, h * .44f, w, h * .58f); lineTo(w, h); lineTo(0f, h); close() }
+        drawPath(near, lerp(p.surface, p.pri, if (p.dark) .45f else .42f))
+        val roadTop = h * .62f
+        val roadHeight = h * .28f
+        drawRect(Color.Black.copy(alpha = .10f), Offset(0f, roadTop + roadHeight), Size(w, 6f))
+        drawRect(if (p.dark) Color(0xFF2B3346) else Color(0xFF3A4458), Offset(0f, roadTop), Size(w, roadHeight))
+        drawRect(Color.White.copy(alpha = .10f), Offset(0f, roadTop), Size(w, 3f))
+        var dash = 14f
         while (dash < w) {
-            drawRoundRect(scheme.primary.copy(alpha = .85f), Offset(dash, roadTop + roadHeight / 2f), Size(22f, 4f), CornerRadius(2f, 2f))
-            dash += 40f
+            drawRoundRect(p.gold, Offset(dash, roadTop + roadHeight / 2f - 2f), Size(22f, 4f), CornerRadius(2f, 2f))
+            dash += 42f
         }
-        val finishX = if (rtl) 16f else w - 28f
-        drawRect(Color.White, Offset(finishX, roadTop + 8f), Size(6f, roadHeight - 16f))
-        drawRect(scheme.primary, Offset(finishX + 6f, roadTop + 8f), Size(6f, roadHeight - 16f))
+        val finishX = if (rtl) 14f else w - 30f
+        val cell = roadHeight / 6f
+        repeat(6) { r -> repeat(2) { c ->
+            drawRect(if ((r + c) % 2 == 0) Color.White else Color(0xFF1B2130), Offset(finishX + c * 8f, roadTop + r * cell), Size(8f, cell))
+        } }
         val t = progress.coerceIn(0f, 1f)
-        val carX = if (rtl) w * (0.72f - 0.58f * t) else w * (0.08f + 0.58f * t)
-        drawRaceCar(carX, roadTop + roadHeight * 0.18f, scheme.primary, scheme.onPrimary)
         repeat(4) { index ->
             val gateT = (index + 1) / 4f
-            val gateX = if (rtl) w * (0.72f - 0.58f * gateT) else w * (0.08f + 0.58f * gateT)
+            val gateX = if (rtl) w * (0.74f - 0.58f * gateT) else w * (0.1f + 0.58f * gateT)
             val passed = t + 0.02f >= gateT
-            drawLine(if (passed) scheme.primary else scheme.outline, Offset(gateX, roadTop + 4f), Offset(gateX, roadTop + roadHeight - 4f), 3f)
-            drawCircle(if (passed) scheme.primary else scheme.outline, 5f, Offset(gateX, roadTop + 4f))
+            val pole = if (passed) p.ok else p.line2
+            drawLine(pole, Offset(gateX, roadTop + roadHeight), Offset(gateX, roadTop - 30f), 4f)
+            val flag = Path().apply { moveTo(gateX, roadTop - 30f); lineTo(gateX + (if (rtl) -20f else 20f), roadTop - 23f); lineTo(gateX, roadTop - 16f); close() }
+            drawPath(flag, if (passed) p.ok else p.surface3)
         }
+        val carX = if (rtl) w * (0.74f - 0.58f * t) else w * (0.1f + 0.58f * t)
+        drawRaceCar(carX - 39f, roadTop + roadHeight * .12f, p.pri, p.pri2, lerp(Color.White, p.priCont, .3f))
     }
 }
 
-private fun DrawScope.drawRaceCar(x: Float, y: Float, body: Color, glass: Color) {
-    drawRoundRect(body, Offset(x, y), Size(78f, 28f), CornerRadius(12f, 12f))
-    drawRoundRect(glass, Offset(x + 22f, y - 12f), Size(32f, 16f), CornerRadius(8f, 8f))
-    drawCircle(Color(0xFF10141C), 7f, Offset(x + 16f, y + 28f))
-    drawCircle(Color(0xFF10141C), 7f, Offset(x + 60f, y + 28f))
+private fun lerp(a: Color, b: Color, t: Float) = com.ahmadmol.enmath.core.design.lerpColor(a, b, t)
+
+private fun DrawScope.drawRaceCar(x: Float, y: Float, body: Color, shade: Color, glass: Color) {
+    drawOval(Color.Black.copy(alpha = .22f), Offset(x + 4f, y + 30f), Size(74f, 10f))
+    drawRoundRect(Brush.verticalGradient(listOf(body, shade), y, y + 28f), Offset(x, y + 4f), Size(78f, 26f), CornerRadius(13f, 13f))
+    drawRoundRect(Brush.verticalGradient(listOf(body, shade), y - 12f, y + 6f), Offset(x + 18f, y - 10f), Size(40f, 18f), CornerRadius(9f, 9f))
+    drawRoundRect(glass, Offset(x + 24f, y - 6f), Size(28f, 10f), CornerRadius(5f, 5f))
+    drawRoundRect(Color.White.copy(alpha = .35f), Offset(x + 8f, y + 8f), Size(60f, 4f), CornerRadius(2f, 2f))
+    listOf(x + 18f, x + 60f).forEach { cx ->
+        drawCircle(Color(0xFF151A24), 8f, Offset(cx, y + 30f))
+        drawCircle(Color(0xFFB8C0CE), 3.5f, Offset(cx, y + 30f))
+    }
 }

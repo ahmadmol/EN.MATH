@@ -7,7 +7,13 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.background
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -79,41 +85,69 @@ fun PracticeScreen(
     var reveal by remember(index) { mutableStateOf(false) }
     val q = questionIds.getOrNull(index)?.let(product::question)
     key(index) {
-        LessonPage("screen-practice") {
-            if (!assignment) EducationalInfoBanner(tr("Demo practice · separate from source exercises", "تدريب تجريبي · مستقل عن تمارين المصدر"))
-            if (q == null) {
-                EmptyState(label(TextKey.t_4ae0bbc92c), label(TextKey.t_d8b994addd))
-                return@LessonPage
-            }
-            LessonProgressCard(title, index + 1, questionIds.size, "learning-progress")
-            LessonQuestion(q, answers[q.id].orEmpty(), { vm.answer(q.id, it) }, checked && !assignment,
-                vm.correct(q), !checked || assignment)
-            if (hints) LessonHint(q.hint.text(), hint, vm::hint)
-            if (checked && !assignment) {
-                LessonFeedback(vm.correct(q), q.explanation.text())
-                if (!vm.correct(q)) SecondaryButton(label(TextKey.t_3b273d414e), vm::retry)
-                TextButton({ reveal = true }) { Text(label(TextKey.t_9e72a9bde6)) }
-                if (reveal) EquationCard(q.answer)
-            }
-            if (!assignment)
+        val value = q?.let { answers[it.id] }.orEmpty()
+        val hintText = q?.hint?.text().orEmpty()
+        val showHint = hints && hintText.isNotBlank()
+        val verify: @Composable RowScope.() -> Unit = {
+            if (q != null && !assignment)
                 LessonAction(tr("Verify my answer", "تحقّق من إجابتي"), {
                     focus.clearFocus()
                     keyboard?.hide()
                     vm.check(q)
                 },
-                    answers[q.id].orEmpty().isNotBlank() && !checked, "check-answer", verify = true)
-            LessonAction(
-                if (index == questionIds.lastIndex) label(TextKey.t_85731572ae) else tr("Continue", "متابعة"),
-                {
-                    focus.clearFocus()
-                    keyboard?.hide()
-                    if (index < questionIds.lastIndex) {
-                        vm.next(index, requireChecked = !assignment)
-                    } else if (assignment) confirm = true
-                    else if (vm.claimFinish(questionIds)) onFinish(answers, vm.seconds())
-                },
-                (checked || assignment) && answers[q.id].orEmpty().isNotBlank(), "quiz-next",
-            )
+                    value.isNotBlank() && !checked, "check-answer", verify = true, modifier = Modifier.weight(1f))
+        }
+        val actions: @Composable ColumnScope.() -> Unit = {
+            if (q != null) {
+                if (showHint || !assignment) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(L3.s2)) {
+                    if (showHint) LessonHintToggle(hint, vm::hint, "hint")
+                    verify()
+                }
+                LessonAction(
+                    if (index == questionIds.lastIndex) label(TextKey.t_85731572ae) else tr("Continue", "متابعة"),
+                    {
+                        focus.clearFocus()
+                        keyboard?.hide()
+                        if (index < questionIds.lastIndex) {
+                            vm.next(index, requireChecked = !assignment)
+                        } else if (assignment) confirm = true
+                        else if (vm.claimFinish(questionIds)) onFinish(answers, vm.seconds())
+                    },
+                    (checked || assignment) && value.isNotBlank(), "quiz-next",
+                )
+            }
+        }
+        LessonPage(
+            "screen-practice",
+            answers = if (q != null) ({
+                LessonQuestionAnswers(q, value, { vm.answer(q.id, it) }, checked && !assignment,
+                    vm.correct(q), !checked || assignment)
+                if (showHint && hint) LessonHintCard(hintText)
+            }) else null,
+            dock = when {
+                q == null -> null
+                checked && !assignment -> ({
+                    LessonFeedback(vm.correct(q), q.explanation.text(), docked = true, extra = {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(L3.s2)) {
+                            if (!vm.correct(q)) L3Button(label(TextKey.t_3b273d414e), vm::retry, kind = L3ButtonKind.Tonal)
+                            TextButton({ reveal = true }, Modifier.heightIn(min = Space.touch),
+                                colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current)) {
+                                Text(label(TextKey.t_9e72a9bde6), style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
+                        if (reveal) PracticeRevealedAnswer(q.answer)
+                    }, actions = actions)
+                })
+                else -> ({ LearnFooter { actions() } })
+            },
+        ) {
+            if (!assignment) LearnNotice(tr("Demo practice · separate from source exercises", "تدريب تجريبي · مستقل عن تمارين المصدر"))
+            if (q == null) {
+                EmptyState(label(TextKey.t_4ae0bbc92c), label(TextKey.t_d8b994addd))
+                return@LessonPage
+            }
+            LessonProgressCard(title, index + 1, questionIds.size, "learning-progress")
+            LessonQuestionPrompt(q)
         }
     }
     if (confirm)
@@ -136,6 +170,24 @@ fun PracticeScreen(
                 TextButton({ confirm = false }) { Text(label(TextKey.t_823a3ad20c)) }
             },
         )
+}
+
+/** The revealed model answer inside the feedback sheet: a clean surface plate with the maths. */
+@Composable
+private fun PracticeRevealedAnswer(answer: String) {
+    if (!LocalStudentExperience.current) {
+        EquationCard(answer)
+        return
+    }
+    val p = L3.c
+    Column(
+        Modifier.fillMaxWidth().clip(L3.rMd).background(p.surface).padding(horizontal = L3.s4, vertical = L3.s3),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(tr("Model answer", "الإجابة النموذجية"), style = MaterialTheme.typography.labelMedium, color = p.ink2)
+        MathRender(answer, L3MathStyle.copy(fontSize = 22.sp, lineHeight = 30.sp, color = p.mathInk), Color.Transparent,
+            contentPadding = PaddingValues(vertical = 4.dp))
+    }
 }
 
 @Composable
