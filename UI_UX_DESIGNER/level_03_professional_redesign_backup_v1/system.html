@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-stage="g9" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F6F4EE">
+<title>EN.MATH · نظام التصميم</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  /* design-system page layout only; every component below is the app's own CSS */
+  html, body { height: auto; overflow: auto; }
+  body { background: var(--bg); }
+  .ds { display: grid; grid-template-columns: 220px minmax(0, 1fr); max-width: 1320px; margin: 0 auto; }
+  .ds-nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 28px 18px; border-inline-end: 1px solid var(--line); }
+  .ds-nav a { display: block; padding: 8px 12px; border-radius: 10px; color: var(--ink-2); text-decoration: none; font-size: .9rem; font-weight: 500; }
+  .ds-nav a:hover { background: var(--surface-2); color: var(--ink); }
+  .ds-nav .brand { display: flex; align-items: center; gap: 10px; color: var(--pri); margin-bottom: 18px; padding: 0 12px; }
+  .ds-nav .brand b { font: 600 1rem var(--f-latin); letter-spacing: .04em; color: var(--ink); }
+  .ds-main { padding: 28px 36px 120px; min-width: 0; }
+  .ds-sec { padding: 28px 0 36px; border-bottom: 1px solid var(--line); scroll-margin-top: 10px; }
+  .ds-sec > h2 { font: 600 1.75rem/1.2 var(--f-display); }
+  .ds-sec > p.lead { color: var(--ink-2); margin-top: 8px; max-width: 70ch; line-height: 1.7; }
+  .ds-sec h3 { font: 600 1.05rem var(--f-display); margin: 28px 0 12px; }
+  .ds-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .ds-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .ds-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 16px; }
+  .ds-cap { font-size: .75rem; color: var(--ink-3); margin-top: 8px; font-family: var(--f-latin); }
+  .ds-hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; margin-top: 18px; }
+  .ds-hero .ds-box { display: flex; flex-direction: column; justify-content: center; }
+  .construct { display: flex; align-items: center; gap: 12px; justify-content: center; padding: 10px 0; flex-wrap: wrap; }
+  .construct svg { width: 84px; height: 84px; }
+  .construct .op { font: 600 1.4rem var(--f-latin); color: var(--ink-3); }
+  .themes4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+  .th { background: var(--bg); color: var(--ink); border-radius: var(--r-lg); padding: 16px; border: 1px solid var(--line); }
+  .th h4 { font: 600 .95rem var(--f-display); } .th small { color: var(--ink-2); font-size: .75rem; }
+  .sw { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: .78rem; }
+  .sw i { width: 30px; height: 30px; border-radius: 9px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); flex: none; }
+  .sw span { flex: 1; color: var(--ink-2); } .sw code { font: .72rem var(--f-latin); color: var(--ink-3); direction: ltr; }
+  .th .mini { margin-top: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .type-row { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: baseline; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+  .type-row code { font: .75rem var(--f-latin); color: var(--ink-3); direction: ltr; text-align: start; }
+  .fam { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+  .fam .ds-box b { font-size: 1.6rem; display: block; line-height: 1.3; }
+  .sp { display: flex; align-items: center; gap: 12px; font: .78rem var(--f-latin); color: var(--ink-3); margin: 6px 0; direction: ltr; }
+  .sp i { height: 14px; background: var(--pri); border-radius: 3px; display: block; opacity: .75; }
+  .rad { width: 84px; height: 84px; background: var(--pri-cont); border: 1.5px solid var(--pri); }
+  .elev { width: 150px; height: 96px; background: var(--surface); border-radius: var(--r-md); display: grid; place-items: center; font: .8rem var(--f-latin); color: var(--ink-2); }
+  .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+  .icons div { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font: .68rem var(--f-latin); color: var(--ink-3); }
+  .icons .ico { width: 26px; height: 26px; color: var(--ink); }
+  .phone-demo { position: relative; width: 340px; max-width: 100%; height: 300px; border-radius: 28px; overflow: hidden; background: var(--bg); border: 1px solid var(--line); isolation: isolate; }
+  .phone-demo .sheet, .phone-demo .fb, .phone-demo .toast, .phone-demo .dlg, .phone-demo .scrim { animation: none !important; }
+  .phone-demo .nav { position: absolute; inset: auto 0 0 0; }
+  .moods { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+  .moods div { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; font-size: .75rem; color: var(--ink-2); }
+  .tiles { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-end; }
+  .tiles > div { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: .75rem; color: var(--ink-2); }
+  .mot { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .mot .ds-box { cursor: pointer; }
+  .track { height: 40px; position: relative; background: var(--surface-2); border-radius: 12px; margin-top: 10px; overflow: hidden; }
+  .track i { position: absolute; top: 8px; inset-inline-start: 8px; width: 24px; height: 24px; border-radius: 8px; background: var(--pri); }
+  .track.go i { inset-inline-start: calc(100% - 32px); }
+  .dodont { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .dodont .ds-box { border-top: 4px solid var(--ok); } .dodont .ds-box.dont { border-top-color: var(--bad); }
+  .dodont ul { margin: 8px 0 0; padding-inline-start: 1.2em; line-height: 1.9; color: var(--ink-2); font-size: .92rem; }
+  @media (max-width: 980px) { .ds { grid-template-columns: 1fr; } .ds-nav { display: none; } .ds-main { padding: 18px; } .themes4 { grid-template-columns: repeat(2, 1fr); } .ds-hero, .dodont { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="ds">
+  <nav class="ds-nav" id="nav"></nav>
+  <main class="ds-main" id="main"></main>
+</div>
+<script src="js/icons.js"></script>
+<script src="js/math.js"></script>
+<script src="js/companion.js"></script>
+<script src="js/core.js"></script>
+<script src="js/dsys.js"></script>
+</body>
+</html>

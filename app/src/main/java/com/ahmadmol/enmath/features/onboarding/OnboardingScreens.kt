@@ -3,6 +3,7 @@ package com.ahmadmol.enmath.features.onboarding
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -13,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -46,45 +48,26 @@ private val pages =
 fun SplashScreen(onReady: () -> Unit) {
     val callback by rememberUpdatedState(onReady)
     LaunchedEffect(Unit) { withFrameNanos { }; callback() }
-    EntryBackdrop(com.ahmadmol.enmath.R.drawable.bg_splash_night) {
+    val p = L3.c
+    Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(p.pri, p.pri2))).testTag("screen-splash")) {
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth(1.4f).height(220.dp).offset(y = 90.dp)
+            .clip(androidx.compose.foundation.shape.CircleShape).background(p.onPri.copy(alpha = .12f)))
+        L3Character(L3Kind.G9F, L3Mood.Welcome, 250.dp, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp))
         Column(
-            Modifier.fillMaxSize().testTag("screen-splash").padding(horizontal = 24.dp, vertical = 40.dp),
+            Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 56.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Spacer(Modifier.height(40.dp))
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                androidx.compose.foundation.Image(
-                    androidx.compose.ui.res.painterResource(com.ahmadmol.enmath.R.drawable.ic_enmath),
-                    null,
-                    Modifier.size(120.dp)
-                )
-                Text(
-                    "EN.MATH",
-                    color = Color.White,
-                    fontWeight = FontWeight.ExtraBold,
-                    style = MaterialTheme.typography.displayMedium,
-                    letterSpacing = 1.sp
-                )
-                Text(
-                    entryText(com.ahmadmol.enmath.R.string.entry_copy_44),
-                    color = Color(0xFFB4C2D8),
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
-            }
-            Text(
-                entryText(com.ahmadmol.enmath.R.string.entry_copy_45),
-                Modifier.padding(bottom = 24.dp),
-                color = Color(0xFF12D5C7),
-                fontWeight = FontWeight.Medium,
-                style = MaterialTheme.typography.labelLarge,
-                textAlign = TextAlign.Center
+            Spacer(Modifier.height(24.dp))
+            androidx.compose.foundation.Image(
+                androidx.compose.ui.res.painterResource(com.ahmadmol.enmath.R.drawable.ic_enmath), null,
+                Modifier.size(96.dp).clip(L3.rLg)
             )
+            Text("EN.MATH", color = p.onPri, fontFamily = L3Fonts.latin, fontWeight = FontWeight.SemiBold, fontSize = 32.sp, letterSpacing = 1.2.sp)
+            Text(entryText(com.ahmadmol.enmath.R.string.entry_copy_44), color = p.onPri.copy(alpha = .86f),
+                style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 16.dp))
+            Text(entryText(com.ahmadmol.enmath.R.string.entry_copy_45), color = p.onPri, style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center, modifier = Modifier.clip(L3.rFull).background(p.onPri.copy(alpha = .14f)).padding(horizontal = 14.dp, vertical = 6.dp))
         }
     }
 }

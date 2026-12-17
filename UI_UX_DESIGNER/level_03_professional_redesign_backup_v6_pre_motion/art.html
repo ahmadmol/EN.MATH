@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-stage="g9" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EN.MATH · الشخصيات والرسومات</title>
+<link rel="stylesheet" href="css/tokens.css">
+<style>
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body, 'IBM Plex Sans Arabic', sans-serif)}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 24px 80px}
+  header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;margin-bottom:8px}
+  h1{font:700 30px/1.2 var(--f-display, 'Readex Pro', sans-serif);margin:4px 0 6px}
+  .sub{color:var(--ink-2);margin:0;max-width:640px;line-height:1.7}
+  .tg{display:flex;gap:6px;flex-wrap:wrap}
+  .tg button{font:500 13px/1 inherit;font-family:inherit;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+  .tg button[aria-pressed="true"]{background:var(--pri);border-color:var(--pri);color:var(--on-pri)}
+  h2{font:700 21px/1.3 var(--f-display, 'Readex Pro', sans-serif);margin:40px 0 4px}
+  .hint{color:var(--ink-3);font-size:13px;margin:0 0 16px}
+  .cast{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+  .hero{background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:18px 18px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
+  .hero[aria-pressed="true"]{outline:2px solid var(--pri);outline-offset:2px}
+  .hero b{font:700 17px/1.3 var(--f-display, 'Readex Pro', sans-serif)}
+  .hero small{color:var(--ink-3)}
+  .moods{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+  .mood{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:12px 10px 10px;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .mood span{font-size:12.5px;color:var(--ink-2)}
+  .ills{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px}
+  .ill-c{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px 8px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+  .ill-c span{font-size:12px;color:var(--ink-2);line-height:1.35}
+  .ill-c code{font:11px 'Inter',monospace;color:var(--ink-3);direction:ltr}
+  .group{font:600 13px/1 inherit;color:var(--ink-3);margin:22px 0 10px;letter-spacing:.02em}
+  .player{display:grid;grid-template-columns:minmax(260px,320px) 1fr;gap:16px;align-items:stretch}
+  .pl-stage{background:var(--surface);border:1px solid var(--line);border-radius:24px;display:grid;place-items:end center;min-height:320px;overflow:hidden;position:relative}
+  .pl-stage[data-bg="dark"]{background:#12161c}
+  .pl-side{display:flex;flex-direction:column;gap:12px}
+  .pl-side .tg button[data-play][aria-pressed="true"]{background:var(--pri);color:var(--on-pri)}
+  .pl-now{font:600 15px/1.3 var(--f-display, 'Readex Pro', sans-serif)}
+  .mood{cursor:pointer;position:relative}
+  .mood .rp{position:absolute;top:8px;inset-inline-end:8px;font:600 11px/1 inherit;color:var(--ink-3)}
+  .screens{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+  .scr{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .scr .ph{width:166px;height:360px;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:var(--surface);position:relative}
+  .scr iframe{width:393px;height:852px;border:0;transform:scale(.4225);transform-origin:0 0;position:absolute;inset:0 auto auto 0}
+  .scr a{font-size:12px;color:var(--ink-2)}
+  @media (max-width:700px){.player{grid-template-columns:1fr}}
+  .sizes{display:flex;align-items:end;gap:18px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><div class="hint" style="margin:0" data-t="eyebrow"></div><h1 data-t="title"></h1><p class="sub" data-t="sub"></p></div>
+    <div class="tg" data-ctl></div>
+  </header>
+  <section><h2 data-t="cast"></h2><p class="hint" data-t="castHint"></p><div class="cast" data-cast></div></section>
+  <section><h2 data-t="player"></h2><p class="hint" data-t="playerHint"></p><div class="player"><div class="pl-stage" data-pl-stage></div><div class="pl-side"><div class="pl-now" data-pl-now></div><div class="tg" data-pl-btns></div><div class="tg" data-pl-ctl></div></div></div></section>
+  <section><h2 data-t="moods"></h2><p class="hint" data-t="moodsHint"></p><div class="moods" data-moods></div></section>
+  <section><h2 data-t="sizes"></h2><p class="hint" data-t="sizesHint"></p><div class="sizes" data-sizes></div></section>
+  <section><h2 data-t="screens"></h2><p class="hint" data-t="screensHint"></p><div class="screens" data-screens></div></section>
+  <section><h2 data-t="ills"></h2><p class="hint" data-t="illsHint"></p><div data-ills></div></section>
+</div>
+<script src="js/art.js"></script>
+<script src="js/art-char.js"></script>
+<script src="js/art-ill.js"></script>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  const S = { stage: q.get('stage') || 'g9', theme: q.get('theme') || 'light', lang: q.get('lang') || 'ar', pick: null };
+  const L = {
+    ar: { eyebrow: 'المستوى 3 · الهوية البصرية', title: 'الشخصيات والرسومات', sub: 'أربع شخصيات بأسلوب ثلاثي الأبعاد ناعم، ومكتبة رسومات من مدرسة فنية واحدة: إضاءة من أعلى اليسار، ظلال تلامس ناعمة، بلا حدود خارجية.', cast: 'الشخصيات', castHint: 'اختر شخصية لعرض حالاتها كلها.', moods: 'الحالات والتعابير', moodsHint: 'الملامح والملابس ثابتة في كل الحالات؛ تتغير الوضعية والتعبير فقط.', sizes: 'الأحجام في الواجهة', sizesHint: 'نفس الشخصية من البطاقة الكبيرة حتى أيقونة الشريط.', ills: 'مكتبة الرسومات', illsHint: 'كل رسمة تعمل في الوضعين الفاتح والداكن وفي المرحلتين.', g9: 'التاسع', bac: 'البكالوريا', light: 'فاتح', dark: 'داكن', player: 'تشغيل الحركات', playerHint: 'اختر حالة لتشغيلها، واضغطها مجددًا لإعادتها. «تشغيل الكل» يمرّ على الحالات بالترتيب ليُظهر الانتقال بينها.', playAll: 'تشغيل الكل', stop: 'إيقاف', replay: 'إعادة', bgLight: 'خلفية فاتحة', bgDark: 'خلفية داكنة', screens: 'داخل الشاشات الفعلية', screensHint: 'الشخصية المختارة كما تظهر في شاشات التطبيق نفسها (المرحلة والوضع الحاليان).', open: 'فتح الشاشة' },
+    en: { eyebrow: 'Level 3 · Visual identity', title: 'Characters & illustrations', sub: 'Four characters in a soft 3D style and an illustration library from one art school: key light from the top-left, soft contact shadows, no outlines.', cast: 'The cast', castHint: 'Pick a character to see all of their states.', moods: 'States & expressions', moodsHint: 'Face and clothes stay fixed in every state; only pose and expression change.', sizes: 'Sizes in the interface', sizesHint: 'The same character from a large card down to a bar icon.', ills: 'Illustration library', illsHint: 'Every illustration works in light and dark and in both stages.', g9: 'Grade 9', bac: 'BAC', light: 'Light', dark: 'Dark', player: 'Play the motion', playerHint: 'Pick a state to play it; pick it again to replay. “Play all” steps through the states in order to show the transitions.', playAll: 'Play all', stop: 'Stop', replay: 'Replay', bgLight: 'Light backdrop', bgDark: 'Dark backdrop', screens: 'In the real screens', screensHint: 'The selected character as it appears in the app screens themselves (current stage and theme).', open: 'Open screen' },
+  };
+  const t = (k) => L[S.lang][k] || k;
+  S.mood = 'welcome'; S.bg = 'light'; S.auto = null;
+  function play(id) {
+    S.mood = id;
+    const st = document.querySelector('[data-pl-stage]'); if (!st || !S.pick) return;
+    st.dataset.bg = S.bg;
+    st.innerHTML = EMA.char(S.pick, id, { size: 300 });
+    const M = [{ id: 'idle', ar: 'السكون', en: 'Idle' }].concat(EMA.MOODS || []);
+    const m = M.find((x) => x.id === id) || M[0];
+    document.querySelector('[data-pl-now]').textContent = `${(EMA.CHARS[S.pick] || {})[S.lang] || ''} · ${m[S.lang]}`;
+    document.querySelectorAll('[data-play]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.play === id)));
+  }
+  function stopAuto() { if (S.auto) { clearInterval(S.auto); S.auto = null; } }
+  function apply() {
+    const h = document.documentElement; h.dataset.stage = S.stage; h.dataset.theme = S.theme; h.lang = S.lang; h.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-t]').forEach((e) => (e.textContent = t(e.dataset.t)));
+    const b = (k, v, l) => `<button data-k="${k}" data-v="${v}" aria-pressed="${S[k] === v}">${l}</button>`;
+    document.querySelector('[data-ctl]').innerHTML = b('stage', 'g9', t('g9')) + b('stage', 'bac', t('bac')) + b('theme', 'light', t('light')) + b('theme', 'dark', t('dark')) + b('lang', 'ar', 'ع') + b('lang', 'en', 'EN');
+    const C = window.EMA && EMA.CHARS ? EMA.CHARS : {};
+    const kinds = Object.keys(C);
+    if (!S.pick || !C[S.pick] || C[S.pick].stage !== S.stage) S.pick = kinds.find((k) => C[k].stage === S.stage && C[k].def) || kinds.find((k) => C[k].stage === S.stage) || kinds[0];
+    document.querySelector('[data-cast]').innerHTML = kinds.map((k) => `<button class="hero" data-pick="${k}" aria-pressed="${k === S.pick}">${EMA.char(k, 'welcome', { size: 180 })}<b>${C[k][S.lang]}</b><small>${C[k].d[S.lang]}</small></button>`).join('') || '<p class="hint">—</p>';
+    const M = (EMA.MOODS || []);
+    document.querySelector('[data-moods]').innerHTML = S.pick ? M.map((m) => `<div class="mood" data-replay="${m.id}" role="button" tabindex="0" title="${t('replay')}"><span class="rp">↻</span><span data-c>${EMA.char(S.pick, m.id, { size: 132 })}</span><span>${m[S.lang]}</span></div>`).join('') : '';
+    const PM = [{ id: 'idle', ar: 'السكون', en: 'Idle' }].concat(M);
+    document.querySelector('[data-pl-btns]').innerHTML = PM.map((m) => `<button data-play="${m.id}" aria-pressed="${m.id === S.mood}">${m[S.lang]}</button>`).join('');
+    document.querySelector('[data-pl-ctl]').innerHTML = `<button data-all>${S.auto ? t('stop') : t('playAll')}</button><button data-bg="light" aria-pressed="${S.bg === 'light'}">${t('bgLight')}</button><button data-bg="dark" aria-pressed="${S.bg === 'dark'}">${t('bgDark')}</button>`;
+    play(S.mood);
+    const SCR = ['home', 'profile', 'companion', 'me', 'plan', 'focus-break', 'focus-done', 'station-summary'];
+    const sk = `${S.pick}|${S.stage}|${S.theme}|${S.lang}`;
+    const box = document.querySelector('[data-screens]');
+    if (box.dataset.k !== sk) {
+      box.dataset.k = sk;
+      box.innerHTML = S.pick ? SCR.map((id) => { const u = `app.html?screen=${id}&stage=${S.stage}&theme=${S.theme}&lang=${S.lang}&avatar=${S.pick}`; return `<div class="scr"><div class="ph"><iframe loading="lazy" src="${u}" title="${id}" tabindex="-1"></iframe></div><a href="peek.html?${u.split('?')[1]}" target="_blank">${id} · ${t('open')}</a></div>`; }).join('') : '';
+    }
+    document.querySelector('[data-sizes]').innerHTML = S.pick ? [168, 120, 88, 64, 44, 32].map((s) => `<div style="display:flex;flex-direction:column;align-items:center;gap:6px">${EMA.char(S.pick, 'idle', { size: s, crop: s < 70 ? 'bust' : 'half' })}<code style="font:11px Inter;color:var(--ink-3)">${s}px</code></div>`).join('') : '';
+    const I = EMA.I || {};
+    const groups = {};
+    Object.entries(I).forEach(([k, d]) => { const g = (d.tags && d.tags[0]) || 'misc'; (groups[g] = groups[g] || []).push([k, d]); });
+    document.querySelector('[data-ills]').innerHTML = Object.entries(groups).map(([g, list]) => `<div class="group">${g}</div><div class="ills">${list.map(([k, d]) => `<div class="ill-c">${EMA.ill(k, { size: 96 })}<span>${d[S.lang] || k}</span><code>${k}</code></div>`).join('')}</div>`).join('') || '<p class="hint">—</p>';
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-k]'); if (b) { S[b.dataset.k] = b.dataset.v; apply(); return; }
+    const p = e.target.closest('[data-pick]'); if (p) { S.pick = p.dataset.pick; S.stage = (EMA.CHARS[S.pick] || {}).stage || S.stage; apply(); return; }
+    const pl = e.target.closest('[data-play]'); if (pl) { stopAuto(); apply(); play(pl.dataset.play); return; }
+    const bg = e.target.closest('[data-bg]'); if (bg) { S.bg = bg.dataset.bg; apply(); return; }
+    if (e.target.closest('[data-all]')) {
+      if (S.auto) { stopAuto(); apply(); return; }
+      const ids = ['idle'].concat((EMA.MOODS || []).map((m) => m.id)); let i = 0;
+      S.auto = setInterval(() => { i = (i + 1) % ids.length; play(ids[i]); }, 2600); apply(); play(ids[0]); return;
+    }
+    const r = e.target.closest('[data-replay]'); if (r) { r.querySelector('[data-c]').innerHTML = EMA.char(S.pick, r.dataset.replay, { size: 132 }); }
+  });
+  window.addEventListener('message', (e) => { const d = e.data || {}; if (d.src === 'studio' && d.type === 'set' && d.st) { Object.assign(S, { stage: d.st.stage || S.stage, theme: d.st.theme || S.theme, lang: d.st.lang || S.lang }); apply(); } });
+  apply();
+})();
+</script>
+</body>
+</html>

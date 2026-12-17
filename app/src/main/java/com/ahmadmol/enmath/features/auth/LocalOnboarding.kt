@@ -63,63 +63,33 @@ import kotlinx.coroutines.launch
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .weight(1f, fill = false)
-                            .padding(vertical = 12.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Image(
-                            painter = painterResource(
-                                when (page) {
-                                    0 -> R.drawable.entry_hero_onboarding_01_learn
-                                    1 -> R.drawable.entry_hero_onboarding_02_study
-                                    else -> R.drawable.entry_hero_onboarding_03_progress
-                                }
-                            ),
-                            contentDescription = null,
-                            modifier = Modifier
-                                .fillMaxWidth(0.92f)
-                                .heightIn(max = 340.dp)
-                                .clip(RoundedCornerShape(24.dp)),
-                            contentScale = ContentScale.Fit
-                        )
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-                        tonalElevation = 2.dp,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-                    ) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = when (page) {
-                                    0 -> entryText(R.string.entry_copy_7)
-                                    1 -> entryText(R.string.entry_copy_8)
-                                    else -> entryText(R.string.entry_copy_9)
-                                },
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = when (page) {
-                                    0 -> entryText(R.string.entry_copy_10)
-                                    1 -> entryText(R.string.entry_copy_11)
-                                    else -> entryText(R.string.entry_copy_12)
-                                },
-                                style = MaterialTheme.typography.bodyMedium,
-                                textAlign = TextAlign.Center,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 8.dp)
-                            )
+                    val p = L3.c
+                    Box(Modifier.fillMaxWidth().weight(1f, fill = false).padding(top = 28.dp, bottom = 8.dp), contentAlignment = Alignment.Center) {
+                        when (page) {
+                            0 -> L3EntryScene(com.ahmadmol.enmath.core.model.StudyStage.G9, 280.dp, girlMood = L3Mood.Study, single = L3Kind.G9F)
+                            1 -> L3EntryScene(com.ahmadmol.enmath.core.model.StudyStage.G9, 280.dp, girlMood = L3Mood.Retry, single = L3Kind.G9M, tone = p.acc)
+                            else -> L3EntryScene(com.ahmadmol.enmath.core.model.StudyStage.BAC, 280.dp, girlMood = L3Mood.Welcome)
                         }
+                    }
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = when (page) {
+                                0 -> entryText(R.string.entry_copy_7)
+                                1 -> entryText(R.string.entry_copy_8)
+                                else -> entryText(R.string.entry_copy_9)
+                            },
+                            style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, color = p.ink
+                        )
+                        Text(
+                            text = when (page) {
+                                0 -> entryText(R.string.entry_copy_10)
+                                1 -> entryText(R.string.entry_copy_11)
+                                else -> entryText(R.string.entry_copy_12)
+                            },
+                            style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, color = p.ink2,
+                            modifier = Modifier.widthIn(max = 340.dp)
+                        )
                     }
                 }
             }
@@ -140,26 +110,14 @@ import kotlinx.coroutines.launch
                     )
                 }
             }
-            Button(
+            L3Button(
+                text = if (pager.currentPage == 2) entryText(R.string.entry_copy_13) else entryText(R.string.entry_copy_14),
                 onClick = {
                     if (pager.currentPage == 2) finish()
                     else scope.launch { pager.scrollToPage(pager.currentPage + 1) }
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 54.dp)
-                    .testTag("onboarding-continue"),
-                shape = RoundedCornerShape(27.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                )
-            ) {
-                Text(
-                    text = if (pager.currentPage == 2) entryText(R.string.entry_copy_13) else entryText(R.string.entry_copy_14),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
-                )
-            }
+                modifier = Modifier.fillMaxWidth().testTag("onboarding-continue")
+            )
             if (error) {
                 Text(
                     entryText(R.string.entry_copy_15),

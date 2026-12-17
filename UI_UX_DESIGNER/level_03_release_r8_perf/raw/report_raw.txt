@@ -1,0 +1,77 @@
+STARTUP (ms, 10 runs each): median / p90 / min-max
+  base  cold  {'COLD'} median 692  p90 850  [540-1122]
+  base  warm  {'WARM'} median 190  p90 361  [143-380]
+  base  hot   {'HOT'} median 80  p90 101  [72-164]
+  new   cold  {'COLD'} median 591  p90 957  [520-1991]
+  new   warm  {'WARM'} median 142  p90 161  [132-164]
+  new   hot   {'HOT'} median 80  p90 148  [61-204]
+
+s1_single
+  base  gfx {'frames': '1257', 'jank': '0.00', 'p50': '28', 'p90': '29', 'p95': '29', 'p99': '31', 'g50': '12', 'g90': '12', 'g95': '13', 'g99': '14', 'slowui': '0', 'deadline': '0'}
+  base  cpu% {'main': 1.6, 'other': 1.5, 'RenderThread': 3.8, 'total': 6.9}
+  base  mem {'pss': '266264', 'native': '99740', 'java': '36160', 'graphics': '114448', 'acts': '1', 'views': '9'}
+  new   gfx {'frames': '1262', 'jank': '0.00', 'p50': '28', 'p90': '29', 'p95': '30', 'p99': '31', 'g50': '12', 'g90': '12', 'g95': '13', 'g99': '14', 'slowui': '0', 'deadline': '0'}
+  new   cpu% {'main': 1.5, 'other': 0.9, 'RenderThread': 3.7, 'Dispatchers': 0.0, 'AnimatedImage': 0.0, 'total': 6.1}
+  new   mem {'pss': '245632', 'native': '92104', 'java': '30624', 'graphics': '106380', 'acts': '1', 'views': '9'}
+
+s1b_single
+  base  gfx {'frames': '1256', 'jank': '0.00', 'p50': '28', 'p90': '30', 'p95': '31', 'p99': '34', 'g50': '12', 'g90': '12', 'g95': '14', 'g99': '16', 'slowui': '0', 'deadline': '0'}
+  base  cpu% {'main': 1.7, 'other': 1.0, 'RenderThread': 3.8, 'total': 6.5}
+  base  mem {'pss': '297057', 'native': '115020', 'java': '31364', 'graphics': '134884', 'acts': '1', 'views': '9'}
+  new   gfx {'frames': '1265', 'jank': '0.00', 'p50': '18', 'p90': '19', 'p95': '19', 'p99': '22', 'g50': '12', 'g90': '12', 'g95': '13', 'g99': '14', 'slowui': '0', 'deadline': '0'}
+  new   cpu% {'main': 1.9, 'other': 0.8, 'RenderThread': 3.5, 'Dispatchers': 0.0, 'AnimatedImage': 0.0, 'total': 6.2}
+  new   mem {'pss': '268720', 'native': '102236', 'java': '27932', 'graphics': '122388', 'acts': '1', 'views': '9'}
+
+s2_two
+  base  gfx {'frames': '1255', 'jank': '0.00', 'p50': '32', 'p90': '32', 'p95': '32', 'p99': '34', 'g50': '15', 'g90': '16', 'g95': '16', 'g99': '17', 'slowui': '0', 'deadline': '0'}
+  base  cpu% {'main': 1.5, 'other': 1.5, 'RenderThread': 3.7, 'total': 6.8}
+  base  mem {'pss': '181688', 'native': '64908', 'java': '17920', 'graphics': '83292', 'acts': '1', 'views': '8'}
+  new   gfx {'frames': '1268', 'jank': '0.00', 'p50': '30', 'p90': '32', 'p95': '32', 'p99': '36', 'g50': '13', 'g90': '16', 'g95': '16', 'g99': '18', 'slowui': '0', 'deadline': '0'}
+  new   cpu% {'main': 1.5, 'other': 0.9, 'RenderThread': 3.4, 'Dispatchers': 0.0, 'AnimatedImage': 0.0, 'total': 5.9}
+  new   mem {'pss': '188899', 'native': '71364', 'java': '20040', 'graphics': '81796', 'acts': '1', 'views': '8'}
+
+s3_states
+  base  gfx {'frames': '1856', 'jank': '0.05', 'p50': '19', 'p90': '21', 'p95': '22', 'p99': '28', 'g50': '13', 'g90': '15', 'g95': '15', 'g99': '18', 'slowui': '1', 'deadline': '1'}
+  base  cpu% {'main': 2.1, 'other': 1.2, 'RenderThread': 3.9, 'total': 7.2}
+  base  mem {'pss': '284285', 'native': '107604', 'java': '31664', 'graphics': '123896', 'acts': '1', 'views': '9'}
+  new   gfx {'frames': '1895', 'jank': '0.00', 'p50': '28', 'p90': '31', 'p95': '31', 'p99': '32', 'g50': '12', 'g90': '13', 'g95': '14', 'g99': '15', 'slowui': '0', 'deadline': '0'}
+  new   cpu% {'main': 1.7, 'other': 1.2, 'RenderThread': 4.2, 'Dispatchers': 0.1, 'AnimatedImage': 0.3, 'total': 7.4}
+  new   mem {'pss': '334588', 'native': '136504', 'java': '36804', 'graphics': '139256', 'acts': '1', 'views': '9'}
+
+s3b_states
+  base  gfx {'frames': '1861', 'jank': '0.00', 'p50': '30', 'p90': '32', 'p95': '32', 'p99': '36', 'g50': '12', 'g90': '15', 'g95': '15', 'g99': '17', 'slowui': '0', 'deadline': '0'}
+  base  cpu% {'main': 1.7, 'other': 1.2, 'RenderThread': 3.5, 'total': 6.4}
+  base  mem {'pss': '339696', 'native': '133512', 'java': '32768', 'graphics': '152276', 'acts': '1', 'views': '9'}
+  new   gfx {'frames': '1904', 'jank': '0.05', 'p50': '18', 'p90': '20', 'p95': '21', 'p99': '25', 'g50': '12', 'g90': '13', 'g95': '14', 'g99': '16', 'slowui': '1', 'deadline': '1'}
+  new   cpu% {'main': 1.7, 'other': 1.0, 'RenderThread': 4.6, 'Dispatchers': 0.1, 'AnimatedImage': 0.2, 'total': 7.7}
+  new   mem {'pss': '365511', 'native': '145720', 'java': '37700', 'graphics': '160424', 'acts': '1', 'views': '9'}
+
+s4_nav
+  base  gfx {'frames': '2909', 'jank': '7.87', 'p50': '28', 'p90': '57', 'p95': '85', 'p99': '97', 'g50': '12', 'g90': '4950', 'g95': '4950', 'g99': '4950', 'slowui': '192', 'deadline': '229'}
+  base  cpu% {'main': 2.1, 'other': 1.4, 'RenderThread': 3.9, 'total': 7.4}
+  base  mem {'pss': '336315', 'native': '109772', 'java': '35388', 'graphics': '169304', 'acts': '1', 'views': '9'}
+  new   gfx {'frames': '3145', 'jank': '7.22', 'p50': '28', 'p90': '57', 'p95': '85', 'p99': '97', 'g50': '12', 'g90': '4950', 'g95': '4950', 'g99': '4950', 'slowui': '196', 'deadline': '227'}
+  new   cpu% {'main': 1.9, 'other': 1.2, 'RenderThread': 5.2, 'Dispatchers': 0.1, 'AnimatedImage': 0.5, 'total': 9.0}
+  new   mem {'pss': '385266', 'native': '126384', 'java': '43212', 'graphics': '192972', 'acts': '1', 'views': '9'}
+
+LEAK TREND (after 10, 20, 30 more nav loops; then 10 s in background)
+  base  1   {'pss': '319291', 'native': '111816', 'java': '35884', 'graphics': '149540', 'acts': '1', 'views': '9'}
+  base  2   {'pss': '321000', 'native': '112252', 'java': '36836', 'graphics': '149848', 'acts': '1', 'views': '9'}
+  base  3   {'pss': '307568', 'native': '66128', 'java': '20068', 'graphics': '149868', 'acts': '1', 'views': '9'}
+  base  bg  {'pss': '165770', 'native': '52940', 'java': '12164', 'graphics': '23108', 'acts': '1', 'views': '9'}
+  new   1   {'pss': '410225', 'native': '143528', 'java': '71268', 'graphics': '172576', 'acts': '1', 'views': '9'}
+  new   2   {'pss': '398646', 'native': '142960', 'java': '66384', 'graphics': '166312', 'acts': '1', 'views': '9'}
+  new   3   {'pss': '430815', 'native': '142708', 'java': '68304', 'graphics': '196732', 'acts': '1', 'views': '9'}
+  new   bg  {'pss': '173473', 'native': '103292', 'java': '25444', 'graphics': '21936', 'acts': '1', 'views': '9'}
+
+MAIN THREAD (atrace, 12 state changes on the profile)
+  base  Choreographer#doFrame    {'n': 844, 'p50': 5.77, 'p95': 18.1, 'p99': 25.56, 'max': 45.0, 'sum': 5507.7}
+  base  decodeBitmap             {'n': 7, 'p50': 13.27, 'p95': 21.3, 'p99': 23.36, 'max': 23.9, 'sum': 103.5}
+  base  Recomposer:recompose     {'n': 830, 'p50': 0.59, 'p95': 1.38, 'p99': 4.18, 'max': 32.0, 'sum': 680.4}
+  base  traversal                {'n': 842, 'p50': 3.81, 'p95': 15.3, 'p99': 22.39, 'max': 32.8, 'sum': 4154.9}
+  base  Record View#draw()       {'n': 834, 'p50': 0.54, 'p95': 1.26, 'p99': 3.04, 'max': 5.4, 'sum': 574.9}
+  new   Choreographer#doFrame    {'n': 921, 'p50': 10.08, 'p95': 18.33, 'p99': 41.47, 'max': 222.9, 'sum': 10473.3}
+  new   decodeBitmap             {'n': 4, 'p50': 12.78, 'p95': 15.31, 'p99': 15.63, 'max': 15.7, 'sum': 53.5}
+  new   Recomposer:recompose     {'n': 837, 'p50': 0.42, 'p95': 0.72, 'p99': 2.3, 'max': 21.3, 'sum': 409.8}
+  new   traversal                {'n': 877, 'p50': 9.18, 'p95': 17.28, 'p99': 19.46, 'max': 31.2, 'sum': 9004.5}
+  new   Record View#draw()       {'n': 845, 'p50': 0.52, 'p95': 0.91, 'p99': 2.17, 'max': 3.1, 'sum': 474.1}

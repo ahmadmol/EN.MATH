@@ -102,9 +102,11 @@ fun LocalIdentityScreen(state: LearningState, create: (String, StudyStage, Boole
                                 PrimaryButton(entryText(com.ahmadmol.enmath.R.string.entry_copy_25), { page = "create" })
                             }
                         }
-                        profiles.forEach { profile -> OutlinedButton({ attempt { select(profile.id) } }, Modifier.fillMaxWidth().heightIn(min=56.dp).testTag("local-profile-${profile.id}")) {
-                            Text("${profile.name} · ${studentStageLabel(profile.stage)} · ${if(profile.guest) entryText(com.ahmadmol.enmath.R.string.entry_copy_38) else entryText(com.ahmadmol.enmath.R.string.entry_copy_39)}")
-                        } }
+                        profiles.forEach { profile ->
+                            EntryAction(profile.name.ifBlank { studentStageLabel(profile.stage) },
+                                "${studentStageLabel(profile.stage)} · ${if(profile.guest) entryText(com.ahmadmol.enmath.R.string.entry_copy_38) else entryText(com.ahmadmol.enmath.R.string.entry_copy_39)}",
+                                R.drawable.entry_ic_user, Modifier.testTag("local-profile-${profile.id}"), stage = profile.stage, enabled = !busy) { attempt { select(profile.id) } }
+                        }
                     }
                 }
                 if (state.legacyCandidates.isNotEmpty()) AppCard {

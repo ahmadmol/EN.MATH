@@ -1,0 +1,44 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body><div id="app"></div>
+<script>const PR='../../UI_UX_DESIGNER/level_03_professional_redesign/';
+['js/icons.js','js/math.js','js/companion.js','js/art.js','js/art-char.js','js/art-ill.js','js/core.js','js/data.js','js/exercises.js',
+ 'js/screens/entry.js','js/screens/home.js','js/screens/learn.js','js/screens/player.js','js/screens/tools.js','js/screens/assess.js','js/screens/review.js','js/screens/plan.js','js/screens/progress.js','js/screens/games.js','js/screens/me.js','js/screens/system.js']
+ .forEach(s=>document.write('<script src="'+PR+s+'"><\/script>'));</script>
+<script>
+(function(){
+  const out={icons:{},screens:[],ills:{},warn:[]};
+  const f=(n)=>+(+n).toFixed(3);
+  const rot=(x,y,a,cx,cy)=>{const r=a*Math.PI/180,c=Math.cos(r),s=Math.sin(r);return [f(cx+(x-cx)*c-(y-cy)*s),f(cy+(x-cx)*s+(y-cy)*c)];};
+  function toPath(el,name){
+    const t=el.tagName.toLowerCase(),A=(k,d=0)=>+(el.getAttribute(k)??d);
+    const tr=el.getAttribute('transform');let R=null;
+    if(tr){const m=/rotate\(\s*([-\d.]+)[ ,]+([-\d.]+)[ ,]+([-\d.]+)\s*\)/.exec(tr);if(m)R=[+m[1],+m[2],+m[3]];else out.warn.push(name+': transform '+tr);}
+    const P=(x,y)=>R?rot(x,y,R[0],R[1],R[2]):[f(x),f(y)];
+    if(t==='path'){if(R)out.warn.push(name+': rotated path');return el.getAttribute('d');}
+    if(t==='circle'||t==='ellipse'){const cx=A('cx'),cy=A('cy'),rx=t==='circle'?A('r'):A('rx'),ry=t==='circle'?A('r'):A('ry');return `M${f(cx-rx)} ${f(cy)}A${rx} ${ry} 0 1 0 ${f(cx+rx)} ${f(cy)}A${rx} ${ry} 0 1 0 ${f(cx-rx)} ${f(cy)}Z`;}
+    if(t==='rect'){const x=A('x'),y=A('y'),w=A('width'),h=A('height');let rx=Math.min(A('rx',A('ry')),w/2,h/2);
+      if(!rx){const p=[P(x,y),P(x+w,y),P(x+w,y+h),P(x,y+h)];return `M${p[0]}L${p[1]}L${p[2]}L${p[3]}Z`.replace(/,/g,' ');}
+      const pts=[[x+rx,y],[x+w-rx,y],[x+w,y+rx],[x+w,y+h-rx],[x+w-rx,y+h],[x+rx,y+h],[x,y+h-rx],[x,y+rx]].map(([a,b])=>P(a,b).join(' '));
+      return `M${pts[0]}L${pts[1]}A${rx} ${rx} 0 0 1 ${pts[2]}L${pts[3]}A${rx} ${rx} 0 0 1 ${pts[4]}L${pts[5]}A${rx} ${rx} 0 0 1 ${pts[6]}L${pts[7]}A${rx} ${rx} 0 0 1 ${pts[0]}Z`;}
+    if(t==='line')return `M${P(A('x1'),A('y1')).join(' ')}L${P(A('x2'),A('y2')).join(' ')}`;
+    if(t==='polyline'||t==='polygon'){const n=el.getAttribute('points').trim().split(/[\s,]+/).map(Number);let d='';for(let i=0;i<n.length;i+=2)d+=(i?'L':'M')+P(n[i],n[i+1]).join(' ');return d+(t==='polygon'?'Z':'');}
+    out.warn.push(name+': '+t);return '';
+  }
+  const box=document.createElement('div');document.body.appendChild(box);
+  EMI.names.forEach(n=>{box.innerHTML=EMI(n);const svg=box.firstChild;const parts=[];
+    svg.querySelectorAll('path,circle,ellipse,rect,line,polyline,polygon').forEach(el=>{
+      if(el.closest('g[transform]'))out.warn.push(n+': g transform');
+      const p={d:toPath(el,n)};const cl=el.getAttribute('class')||'';const fl=el.getAttribute('fill');
+      if(/\bfill\b/.test(cl)||(fl&&fl!=='none'))p.fill=1;
+      if(el.getAttribute('stroke-width'))p.sw=+el.getAttribute('stroke-width');
+      if(el.getAttribute('opacity'))p.op=+el.getAttribute('opacity');
+      parts.push(p);});
+    out.icons[n]=parts;});
+  EM.order.forEach(id=>{const d=EM.screens[id];out.screens.push({id,sec:d.sec,ar:d.ar,en:d.en,stages:d.stages,states:d.states,nav:!!d.nav,tab:d.tab||null,modal:!!d.modal,overlay:!!d.overlay,base:d.base||null,alt:d.alt||null,dark:typeof d.dark==='function'?'fn':!!d.dark,cls:d.cls||null,sheetCls:d.sheetCls||null,acts:Object.keys(d.acts||{}),mount:!!d.mount,hidden:!!d.hidden,num:d.num||null});});
+  Object.keys(EMA.I).forEach(k=>{out.ills[k]=EMA.I[k].vb||'0 0 120 120';});
+  out.globalActs=Object.keys(EM.acts);
+  out.items=JSON.parse(JSON.stringify(EM.items,(k,v)=>typeof v==='function'?'__fn__:'+String(v).slice(0,80):v));out.qt=Object.keys(EM.QT);out.extypes=JSON.parse(JSON.stringify(EM.EXTYPES||null));
+  out.dataKeys=Object.keys(EM.data);
+  out.data=JSON.parse(JSON.stringify(EM.data,(k,v)=>typeof v==='function'?'__fn__':v));
+  const pre=document.createElement('pre');pre.id='out';pre.textContent=JSON.stringify(out);document.body.appendChild(pre);
+})();
+</script></body></html>

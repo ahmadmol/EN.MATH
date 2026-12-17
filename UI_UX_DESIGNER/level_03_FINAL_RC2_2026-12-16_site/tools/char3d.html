@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EN.MATH · character renderer (dev tool)</title>
+<style>
+  body { margin: 0; font: 13px system-ui, sans-serif; background: #e9e5dc; color: #222; }
+  header { display: flex; gap: 8px; align-items: center; padding: 10px; flex-wrap: wrap; }
+  #out { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; padding: 10px; }
+  #out figure { margin: 0; background: #f6f3ec; border-radius: 12px; text-align: center; padding: 6px; }
+  #out img { width: 100%; display: block; }
+  canvas#gl { display: none; }
+</style>
+</head>
+<body>
+<!--
+  Real 3D character renderer for EN.MATH (soft-clay stylized look).
+  Signed-distance modelling + raymarching in WebGL2: wrap-lit skin with subsurface tint, cloth sheen,
+  glossy eyes, metal, soft shadows and ambient occlusion. It is an offline tool: it renders still images
+  (assets/chars/<kind>-<mood>.webp) that the app and, later, the Android app use as plain bitmaps.
+  No 3D engine ships with the app.
+-->
+<header>
+  <select id="kind"><option>g9f</option><option>g9m</option><option>bacm</option><option>bacf</option></select>
+  <select id="mood"></select>
+  <button id="one">Render</button>
+  <button id="all">Render all + save</button>
+  <span id="st"></span>
+</header>
+<div id="out"></div>
+<canvas id="gl"></canvas>
+<script id="fs" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+out vec4 fragColor;
+uniform vec2 uRes; uniform vec2 uOff; uniform vec2 uFull;
+uniform vec4 uView;                 // centre x, centre y, half height, camera distance
+uniform float uFem, uBac, uKind;    // kind 0 g9f 1 g9m 2 bacm 3 bacf
+uniform mat3 uHeadM;                // inverse head rotation
+uniform vec2 uLook; uniform vec2 uLid; uniform vec4 uBrow; uniform vec4 uMouth; uniform float uSkew;
+uniform vec3 uSL, uEL, uWL, uSR, uER, uWR; uniform mat3 uHL, uHR; uniform vec2 uHT;
+uniform vec4 uProp; uniform mat3 uPropM;
+uniform vec3 C[16];
+uniform int uZ;   // always 0: keeps loops from being unrolled (short compile on D3D)   // 0 skin 1 hijab 2 band 3 top 4 trim 5 hair 6 iris 7 brow 8 lip 9 propA 10 propB 11 metal 12 shirt 13 glasses 14 mouth 15 tongue
+
+const vec3 PIV = vec3(0.0, -0.9, 0.0);
+vec3 HR; float ER, EX, EY, MY; vec3 ECL, ECR; float HS; vec3 HOFF;
+bool gShadow = false;
+vec3 headSpace(vec3 p){ vec3 q = uHeadM*(p - PIV) + PIV; return (q - HOFF)/HS; }
+
+float dot2(vec2 v){ return dot(v,v); }
+float smin(float a, float b, float k){ float h = max(k - abs(a-b), 0.0)/k; return min(a,b) - h*h*k*0.25; }
+float smax(float a, float b, float k){ return -smin(-a, -b, k); }
+float sdEll(vec3 p, vec3 r){ float k0 = length(p/r); float k1 = length(p/(r*r)); return k0*(k0-1.0)/max(k1, 1e-5); }
+float sdCap(vec3 p, vec3 a, vec3 b, float r){ vec3 pa = p-a, ba = b-a; float h = clamp(dot(pa,ba)/dot(ba,ba), 0.0, 1.0); return length(pa - ba*h) - r; }
+float sdRBox(vec3 p, vec3 b, float r){ vec3 q = abs(p) - b; return length(max(q,0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r; }
+float sdRC(vec3 p, vec3 a, vec3 b, float r1, float r2){
+  vec3 ba = b - a; float l2 = dot(ba,ba); float rr = r1 - r2; float a2 = l2 - rr*rr; float il2 = 1.0/l2;
+  vec3 pa = p - a; float y = dot(pa,ba); float z = y - l2;
+  vec3 xv = pa*l2 - ba*y; float x2 = dot(xv,xv); float y2 = y*y*l2; float z2 = z*z*l2;
+  float k = sign(rr)*rr*rr*x2;
+  if (sign(z)*a2*z2 > k) return sqrt(x2 + z2)*il2 - r2;
+  if (sign(y)*a2*y2 < k) return sqrt(x2 + y2)*il2 - r1;
+  return (sqrt(x2*a2*il2) + y*rr)*il2 - r1;
+}
+float sdBez(vec2 pos, vec2 A, vec2 B, vec2 Cc){
+  vec2 a = B - A; vec2 b = A - 2.0*B + Cc; vec2 c = a*2.0; vec2 d = A - pos;
+  float kk = 1.0/max(dot(b,b), 1e-6); float kx = kk*dot(a,b); float ky = kk*(2.0*dot(a,a) + dot(d,b))/3.0; float kz = kk*dot(d,a);
+  float res; float p = ky - kx*kx; float p3 = p*p*p; float q = kx*(2.0*kx*kx - 3.0*ky) + kz; float h = q*q + 4.0*p3;
+  if (h >= 0.0) { h = sqrt(h); vec2 x = (vec2(h,-h) - q)/2.0; vec2 uv = sign(x)*pow(abs(x), vec2(1.0/3.0)); float t = clamp(uv.x + uv.y - kx, 0.0, 1.0); res = dot2(d + (c + b*t)*t); }
+  else { float z = sqrt(-p); float v = acos(clamp(q/(p*z*2.0), -1.0, 1.0))/3.0; float m = cos(v); float n = sin(v)*1.732050808; vec3 t = clamp(vec3(m+m, -n-m, n-m)*z - kx, 0.0, 1.0); res = min(dot2(d + (c + b*t.x)*t.x), dot2(d + (c + b*t.y)*t.y)); }
+  return sqrt(res);
+}
+float sdEl2(vec2 p, vec2 r){ return (length(p/r) - 1.0)*min(r.x, r.y); }
+float surfZ(float x, float y){ return HR.z*sqrt(max(0.0, 1.0 - x*x/(HR.x*HR.x) - y*y/(HR.y*HR.y))); }
+mat3 rotX(float a){ float c = cos(a), s = sin(a); return mat3(1,0,0, 0,c,s, 0,-s,c); }
+mat3 rotZ(float a){ float c = cos(a), s = sin(a); return mat3(c,s,0, -s,c,0, 0,0,1); }
+
+void U(inout vec2 r, float d, float m){ if (d < r.x) r = vec2(d, m); }
+
+/* ── mouth as a 2D shape on the face plane ── */
+float mouth2D(vec2 m){
+  float t = uMouth.x, op = uMouth.y, w = uMouth.z, c = uMouth.w;
+  if (t < 0.5) return sdBez(m, vec2(-w, c + uSkew), vec2(0.0, -c*0.95 + 0.0013), vec2(w, c - uSkew)) - 0.017;
+  if (t < 1.5) { vec2 mm = vec2(m.x, m.y - c*(m.x*m.x)/(w*w)); float e = sdEl2(mm - vec2(0.0, -op*0.5), vec2(w, op*0.6)); return max(e, mm.y - 0.008); }
+  if (t < 2.5) return sdEl2(m - vec2(0.0, -op*0.3), vec2(w, op*0.58));
+  float x = clamp(m.x, -w, w); float y = 0.02*sin(x*24.0 + 0.6) - 0.005;
+  return length(vec2(m.x - x, m.y - y))*0.85 - 0.016;
+}
+bool mouthOpen(){ return uMouth.x > 0.5 && uMouth.x < 2.5; }
+
+/* ── hands (local frame: x thumb side, y fingers, z palm normal) ── */
+float hand(vec3 p, vec3 W, mat3 B, float type, float side){
+  const float K = 1.32;
+  float bound = length(p - W) - 0.62;
+  if (bound > 0.2) return bound;
+  vec3 l = transpose(B)*(p - W)/K; l.x *= side;
+  float d;
+  if (type < 0.5) {
+    d = sdEll(l - vec3(0.0, 0.13, 0.0), vec3(0.135, 0.13, 0.062));
+    for (int i = uZ; i < 4; i++) { float fi = float(i); float x = -0.09 + 0.06*fi; float len = 0.155 - abs(fi - 1.6)*0.022;
+      d = smin(d, sdCap(l, vec3(x, 0.2, 0.0), vec3(x*1.35, 0.2 + len, 0.012), 0.036), 0.035); }
+    d = smin(d, sdCap(l, vec3(0.1, 0.07, 0.02), vec3(0.205, 0.17, 0.05), 0.04), 0.035);
+  } else if (type < 1.5) {
+    d = sdRBox(l - vec3(0.0, 0.15, 0.0), vec3(0.095, 0.085, 0.06), 0.068);
+    d = smin(d, sdCap(l, vec3(0.105, 0.09, 0.05), vec3(0.03, 0.16, 0.115), 0.04), 0.03);
+  } else if (type < 2.5) {
+    d = sdRBox(l - vec3(0.0, 0.15, 0.0), vec3(0.095, 0.085, 0.06), 0.068);
+    d = smin(d, sdCap(l, vec3(0.11, 0.12, 0.0), vec3(0.26, 0.12, 0.0), 0.046), 0.035);
+  } else {
+    d = sdRBox(l - vec3(0.0, 0.15, 0.0), vec3(0.095, 0.085, 0.06), 0.068);
+    d = smin(d, sdCap(l, vec3(-0.055, 0.2, 0.03), vec3(-0.06, 0.37, 0.03), 0.037), 0.03);
+    d = smin(d, sdCap(l, vec3(0.105, 0.09, 0.05), vec3(0.03, 0.16, 0.115), 0.04), 0.03);
+  }
+  return smin(d, sdCap(l, vec3(0.0, -0.06, 0.0), vec3(0.0, 0.04, 0.0), 0.082), 0.05)*K;
+}
+
+float armSDF(vec3 p, vec3 S, vec3 E, vec3 W, float r0, float r1, float r2){
+  float d = sdRC(p, S, E, r0, r1);
+  return smin(d, sdRC(p, E, W - normalize(W - E)*0.02, r1, r2), 0.07);
+}
+
+/* ── the scene ── */
+vec2 mapHead(vec3 q, vec2 r){
+  float girl = uFem;
+  // cranium + jaw
+  float head = sdEll(q, HR);
+  vec3 jc = mix(vec3(0.0, -0.32, 0.12), vec3(0.0, -0.42, 0.1), uBac);
+  vec3 jr = mix(vec3(0.76, 0.58, 0.74), vec3(0.68, 0.6, 0.7), uBac);
+  head = smin(head, sdEll(q - jc, jr), 0.3);
+  vec3 qa = vec3(abs(q.x), q.y, q.z);
+  if (uBac < 0.5) head = smin(head, sdEll(qa - vec3(0.44, -0.3, 0.42), vec3(0.36, 0.3, 0.36)), 0.18); // full cheeks
+  else {
+    head = smin(head, sdEll(q - vec3(0.0, -0.8, 0.36), vec3(0.3, 0.24, 0.3)), 0.3); // soft chin
+    if (uFem < 0.5) head = smin(head, sdEll(q - vec3(0.0, -0.58, 0.1), vec3(0.62, 0.4, 0.62)), 0.3); // longer, squarer lower face
+  }
+  // nose
+  float nz = surfZ(0.0, -0.18);
+  float nose = mix(sdEll(q - vec3(0.0, -0.19, nz - 0.01), vec3(0.095, 0.075, 0.08)),
+                   smin(sdRC(q, vec3(0.0, 0.02, nz - 0.07), vec3(0.0, -0.2, nz - 0.0), 0.045, 0.075), sdEll(q - vec3(0.0, -0.22, nz - 0.02), vec3(0.11, 0.065, 0.07)), 0.05), uBac);
+  head = smin(head, nose, 0.07);
+  // ears (boys)
+  if (girl < 0.5) head = smin(head, sdEll(rotZ(-0.15)*(qa - vec3(mix(0.99, 0.92, uBac), -0.1, -0.04)), vec3(0.12, 0.2, 0.09)), 0.07);
+  // mouth: indent the line or carve the opening
+  vec2 m2 = vec2(q.x, q.y - MY);
+  float md = mouth2D(m2);
+  float zm = surfZ(0.0, MY) + 0.05;
+  if (q.z > 0.2) {
+    if (mouthOpen()) { float cav = max(md, (zm - 0.2) - q.z); head = smax(head, -cav, 0.025); }
+    else head += 0.01*(1.0 - smoothstep(0.0, 0.025, md));
+  }
+  float lids = 1e5;
+  for (int i = uZ; i < 2; i++) {
+    vec3 e = q - (i == 0 ? ECL : ECR);
+    float u = dot(e, normalize(vec3(0.0, 1.0, 0.38)));
+    float tU = mix(1.04*ER, -0.42*ER, uLid.x) + (uBac > 0.5 ? -0.1*ER : 0.0);
+    lids = min(lids, max(length(e) - ER - 0.016, tU - u));
+    float v = dot(e, normalize(vec3(0.0, 1.0, -0.62)));
+    float tL = mix(-1.04*ER, 0.06*ER, uLid.y) + (uBac > 0.5 ? 0.06*ER : 0.0);
+    lids = min(lids, max(length(e) - ER - 0.012, v - tL));
+  }
+  head = smin(head, lids, 0.035);
+  U(r, head, 1.0);
+  if (mouthOpen() && q.z > 0.3 && abs(q.x) < 0.4 && abs(q.y - MY) < 0.3) {
+    float teeth = sdRBox(q - vec3(0.0, MY - 0.02, zm - 0.13), vec3(uMouth.z*0.8, 0.028, 0.04), 0.02);
+    teeth = max(teeth, md - 0.004);
+    U(r, teeth, 9.0);
+    U(r, sdEll(q - vec3(0.0, MY - uMouth.y*0.8, zm - 0.17), vec3(uMouth.z*0.7, 0.07, 0.1)), 15.0);
+  }
+  // eyes + lids
+  for (int i = uZ; i < 2; i++) {
+    vec3 ec = i == 0 ? ECL : ECR;
+    vec3 e = q - ec;
+    if (length(e) > ER + 0.12) { U(r, length(e) - ER - 0.04, 6.0); continue; }
+    U(r, length(e) - ER, 6.0);
+  }
+  // brows
+  for (int i = uZ; i < 2; i++) {
+    float s = i == 0 ? -1.0 : 1.0; float bi = i == 0 ? uBrow.x : uBrow.z; float bo = i == 0 ? uBrow.y : uBrow.w;
+    float by = EY + ER + mix(0.15, 0.12, uBac);
+    vec3 a = vec3(s*0.15, by - 0.005 + bi, 0.0), mm = vec3(s*0.34, by + 0.035 + (bi + bo)*0.5, 0.0), b = vec3(s*0.52, by - 0.02 + bo, 0.0);
+    a.z = surfZ(a.x, a.y) - 0.012; mm.z = surfZ(mm.x, mm.y) - 0.012; b.z = surfZ(b.x, b.y) - 0.03;
+    float br = girl > 0.5 ? mix(0.024, 0.027, uBac) : mix(0.034, 0.04, uBac);
+    vec3 qq = q; float d = min(sdRC(qq, a, mm, br, br*0.95), sdRC(qq, mm, b, br*0.95, br*0.55));
+    U(r, d, 7.0);
+  }
+  // glasses
+  if (uKind > 1.5 && uKind < 2.5 && !gShadow) {
+    float gz = surfZ(EX, EY) + 0.07;
+    float g = 1e5;
+    for (int i = uZ; i < 2; i++) {
+      float s = i == 0 ? -1.0 : 1.0; vec2 c = vec2(s*EX, EY - 0.01);
+      vec2 dd = abs(q.xy - c) - vec2(0.19, 0.135); float rr = length(max(dd, 0.0)) + min(max(dd.x, dd.y), 0.0) - 0.06;
+      float ring = abs(rr) - 0.018; g = min(g, max(ring, abs(q.z - gz) - 0.022) - 0.006);
+      g = min(g, sdCap(q, vec3(s*(EX + 0.24), EY + 0.03, gz - 0.02), vec3(s*0.86, EY + 0.0, -0.05), 0.02));
+    }
+    g = min(g, sdCap(q, vec3(-EX + 0.25, EY + 0.04, gz), vec3(EX - 0.25, EY + 0.04, gz), 0.021));
+    U(r, g, 17.0);
+  }
+  return r;
+}
+
+float hairSDF(vec3 q){
+  vec3 hr = mix(vec3(1.05, 1.07, 0.99), vec3(0.96, 1.1, 0.95), uBac);
+  float d = sdEll(q - vec3(0.0, mix(0.08, 0.1, uBac), -0.06), hr);
+  float front = smoothstep(-0.15, 0.6, q.z);
+  float yl = mix(-0.5, mix(0.44, 0.5, uBac) - 0.42*q.x*q.x, front);
+  if (uKind > 1.5) { // neat side part: a soft swoop on one side
+    d = smin(d, sdEll(q - vec3(-0.28, 0.66, 0.42), vec3(0.62, 0.32, 0.5)), 0.2);
+    d += 0.012*exp(-pow((q.x - 0.32)*14.0, 2.0))*step(0.5, q.y);
+  } else { // tousled: a swept fringe and soft clumps
+    d = smin(d, sdEll(q - vec3(-0.25, 0.66, 0.6), vec3(0.5, 0.26, 0.34)), 0.18);
+    d = smin(d, sdEll(q - vec3(0.32, 0.74, 0.5), vec3(0.36, 0.26, 0.32)), 0.16);
+    d = smin(d, sdEll(q - vec3(0.05, 1.02, 0.1), vec3(0.5, 0.24, 0.55)), 0.2);
+    d = smin(d, sdEll(q - vec3(-0.55, 0.92, -0.1), vec3(0.32, 0.22, 0.4)), 0.15);
+    d += 0.008*sin(q.x*9.0 + q.z*4.0);
+  }
+  yl = mix(-0.5, mix(0.44, 0.52, uBac) - 0.62*q.x*q.x, front);
+  return smax(d, yl - q.y, 0.07);
+}
+
+float hijabSDF(vec3 q, vec3 p){
+  float hs = sdEll(q - vec3(0.0, 0.06, -0.05), vec3(1.12, 1.12, 1.07))*HS;
+  vec3 pz = vec3(p.x, p.y, (p.z + 0.12)*1.22 - 0.12);
+  float dr = sdRC(pz, vec3(0.0, -0.72, -0.14), vec3(0.0, -1.7, -0.14), 0.8, 1.28)/1.22;
+  float d = smin(hs, dr, 0.36);
+  float yEdge = -1.86 - 0.34*exp(-p.x*p.x*1.8)*smoothstep(-0.3, 0.6, p.z);
+  d = smax(d, yEdge - p.y, 0.06);
+  float fold = sin(atan(p.x, p.z + 0.2)*8.0 + p.y*0.9)*smoothstep(-1.0, -1.8, p.y);
+  d += 0.014*fold;
+  float wrap = sdRBox(rotZ(0.5)*(p - vec3(-0.1, -1.4, 0.7)), vec3(0.55, 0.04, 0.03), 0.05);
+  d = smin(d, wrap, 0.24);
+  float op = sdEll(q - vec3(0.0, -0.06, 0.78), vec3(0.83, 0.9, 1.16))*HS;
+  d = smax(d, -op, 0.07);
+  return d;
+}
+
+vec2 map(vec3 p){
+  vec2 r = vec2(1e5, 0.0);
+  vec3 q = headSpace(p);
+  if (length(q) < 1.75) { vec2 hr = mapHead(q, vec2(1e5, 0.0)); U(r, hr.x*HS, hr.y); } else U(r, (length(q) - 1.6)*HS, 1.0);
+  if (uFem > 0.5) {
+    U(r, hijabSDF(q, p), 2.0);
+    U(r, length(q - vec3(0.52, -0.98, 0.78))*HS - 0.05, 11.0);
+  } else {
+    if (length(q) < 1.7) U(r, hairSDF(q)*HS, 5.0);
+    U(r, sdCap(p, vec3(0.0, -0.55, -0.06), vec3(0.0, -1.8, -0.1), mix(0.29, 0.31, uBac)), 1.0);
+  }
+  // torso: flat front, defined shoulders
+  float shw = uFem > 0.5 ? 0.84 : mix(0.9, 1.0, uBac);
+  vec3 tp = vec3(p.x, p.y, (p.z + 0.1)*1.55 - 0.1);
+  float torso = sdRC(tp, vec3(0.0, -2.0, -0.1), vec3(0.0, -3.7, -0.1), 0.98, uFem > 0.5 ? 1.16 : 1.06)/1.55;
+  torso = smin(torso, sdCap(p, vec3(-shw, -1.9, -0.1), vec3(shw, -1.9, -0.1), 0.35), 0.4);
+  if (uKind > 0.5 && uKind < 1.5) { // hoodie hood + strings
+    vec3 hq = rotX(-0.45)*(p - vec3(0.0, -1.62, -0.42));
+    torso = smin(torso, sdTorusXZ(hq), 0.12);
+  }
+  U(r, torso, 3.0);
+  if (uKind > 0.5 && uKind < 1.5) {
+    for (int i = uZ; i < 2; i++) { float s = i == 0 ? -1.0 : 1.0;
+      U(r, sdCap(p, vec3(s*0.2, -1.62, 0.62), vec3(s*0.23, -2.2, 0.8), 0.03), 4.0);
+      U(r, sdCap(p, vec3(s*0.23, -2.22, 0.8), vec3(s*0.235, -2.38, 0.82), 0.043), 11.0); }
+  }
+  if (uKind > 1.5 && uKind < 2.5) { // shirt collar
+    for (int i = uZ; i < 2; i++) { float s = i == 0 ? -1.0 : 1.0;
+      vec3 cq = rotZ(s*0.5)*(p - vec3(s*0.24, -1.62, 0.36));
+      U(r, sdRBox(cq, vec3(0.16, 0.08, 0.015), 0.03), 12.0); }
+  }
+  if (uKind > 2.5) { // coat buttons
+    for (int i = uZ; i < 2; i++) U(r, length(p - vec3(0.0, -2.72 - float(i)*0.32, 0.86 - float(i)*0.0)) - 0.06, 11.0);
+  }
+  // arms + hands
+  float r0 = uFem > 0.5 ? 0.28 : 0.26, r1 = uFem > 0.5 ? 0.255 : 0.215, r2 = uFem > 0.5 ? 0.245 : 0.195;
+  for (int i = uZ; i < 2; i++) {
+    bool lf = i == 0;
+    vec3 S = lf ? uSL : uSR, E = lf ? uEL : uER, W = lf ? uWL : uWR;
+    U(r, armSDF(p, S, E, W, r0, r1, r2), 3.0);
+    U(r, hand(p, W, lf ? uHL : uHR, lf ? uHT.x : uHT.y, lf ? -1.0 : 1.0), 1.0);
+  }
+  // props
+  if (uProp.x > 0.5) {
+    vec3 l = uPropM*(p - uProp.yzw);
+    if (length(l) < 1.2) {
+      if (uProp.x < 1.5) { // book
+        U(r, sdRBox(l - vec3(0.0, 0.0, 0.06), vec3(0.55, 0.42, 0.016), 0.02), 12.5);
+        U(r, sdRBox(l + vec3(0.0, 0.0, 0.06), vec3(0.55, 0.42, 0.016), 0.02), 12.5);
+        U(r, sdRBox(l - vec3(-0.56, 0.0, 0.0), vec3(0.03, 0.42, 0.07), 0.02), 12.5);
+        U(r, sdRBox(l - vec3(0.02, 0.0, 0.0), vec3(0.52, 0.395, 0.048), 0.01), 13.0);
+      } else if (uProp.x < 2.5) { // pencil along local y
+        U(r, sdCap(l, vec3(0.0, -0.42, 0.0), vec3(0.0, 0.3, 0.0), 0.045), 14.0);
+        U(r, sdRC(l, vec3(0.0, 0.3, 0.0), vec3(0.0, 0.48, 0.0), 0.045, 0.006), 14.5);
+        U(r, sdCap(l, vec3(0.0, -0.5, 0.0), vec3(0.0, -0.44, 0.0), 0.049), 11.0);
+        U(r, sdCap(l, vec3(0.0, -0.58, 0.0), vec3(0.0, -0.52, 0.0), 0.046), 16.5);
+      } else if (uProp.x < 3.5) { // trophy
+        float cup = sdEll(l - vec3(0.0, 0.6, 0.0), vec3(0.3, 0.3, 0.3));
+        cup = smax(cup, -sdEll(l - vec3(0.0, 0.66, 0.0), vec3(0.25, 0.26, 0.25)), 0.02);
+        cup = smax(cup, l.y - 0.8, 0.02);
+        cup = smin(cup, sdRC(l, vec3(0.0, 0.26, 0.0), vec3(0.0, 0.42, 0.0), 0.07, 0.16), 0.06);
+        float stem = smin(sdCap(l, vec3(0.0, 0.0, 0.0), vec3(0.0, 0.32, 0.0), 0.055), length(l - vec3(0.0, 0.14, 0.0)) - 0.085, 0.05);
+        vec3 hl = vec3(abs(l.x) - 0.31, l.y - 0.5, l.z);
+        float handle = length(vec2(length(hl.xy) - 0.11, hl.z)) - 0.028; handle = max(handle, -hl.x - 0.0);
+        float tr = smin(smin(cup, stem, 0.06), handle, 0.03);
+        U(r, tr, 10.0);
+        U(r, sdRBox(l - vec3(0.0, -0.1, 0.0), vec3(0.22, 0.07, 0.17), 0.035), 17.0);
+      } else { // mug
+        vec2 dq = vec2(length(l.xz) - 0.25, abs(l.y) - 0.24); float mug = min(max(dq.x, dq.y), 0.0) + length(max(dq, 0.0)) - 0.03;
+        vec2 iq = vec2(length(l.xz) - 0.205, abs(l.y - 0.1) - 0.22); mug = smax(mug, -(min(max(iq.x, iq.y), 0.0) + length(max(iq, 0.0)) - 0.01), 0.01);
+        vec3 hl = l - vec3(0.29, 0.0, 0.0); float handle = max(length(vec2(length(hl.xy) - 0.12, hl.z)) - 0.035, -hl.x + 0.02);
+        U(r, smin(mug, handle, 0.03), 16.0);
+        U(r, max(length(l.xz) - 0.21, abs(l.y - 0.17) - 0.01), 15.5);
+      }
+    }
+  }
+  return r;
+}
+float sdTorusXZ(vec3 p){ return 0.0; }
+
+vec3 calcNormal(vec3 p){
+  vec3 n = vec3(0.0);
+  for (int i = uZ; i < 4; i++) { vec3 e = 0.5773*(2.0*vec3(float(((i + 3) >> 1) & 1), float((i >> 1) & 1), float(i & 1)) - 1.0); n += e*map(p + e*0.0012).x; }
+  return normalize(n);
+}
+float softShadow(vec3 ro, vec3 rd){
+  float res = 1.0, t = 0.05; gShadow = true;
+  for (int i = uZ; i < 90; i++) { float h = map(ro + rd*t).x; res = min(res, 7.0*h/t); t += clamp(h, 0.01, 0.09); if (res < 0.002 || t > 5.0) break; }
+  gShadow = false;
+  res = clamp(res, 0.0, 1.0);
+  return res*res*(3.0 - 2.0*res);
+}
+float calcAO(vec3 p, vec3 n){
+  float occ = 0.0, sca = 1.0;
+  for (int i = uZ; i < 6; i++) { float h = 0.015 + 0.3*float(i)/5.0; float d = map(p + h*n).x; occ += (h - d)*sca; sca *= 0.78; }
+  return clamp(1.0 - 1.6*occ, 0.0, 1.0);
+}
+vec3 env(vec3 r){ vec3 c = mix(vec3(0.55, 0.45, 0.35), vec3(1.25, 1.22, 1.15), smoothstep(-0.5, 0.6, r.y)); c += vec3(3.0)*pow(max(dot(r, normalize(vec3(-0.55, 0.7, 0.6))), 0.0), 40.0); return c; }
+
+vec3 shade(vec3 p, vec3 n, vec3 rd, float m){
+  vec3 q = headSpace(p);
+  vec3 base = C[0]; float rough = 0.55, spec = 0.035, sheen = 0.0, sss = 0.0, metal = 0.0;
+  if (m < 1.5) { // skin
+    base = C[0]; sss = 1.0; spec = 0.05; rough = 0.45;
+    if (length(q) < 1.3 && q.z > 0.0) {
+      vec2 m2 = vec2(q.x, q.y - MY); float md = mouth2D(m2);
+      if (!mouthOpen()) base = mix(base, C[8]*0.62, 1.0 - smoothstep(0.0, 0.012, md));
+      else if (md < 0.004 && q.z < surfZ(0.0, MY) + 0.03) base = C[14];
+      base = mix(base, C[8], 0.45*(1.0 - smoothstep(0.0, 0.05, md))*smoothstep(-0.02, 0.0, md));
+      float bl = exp(-dot2(vec2(abs(q.x) - 0.5, q.y + 0.3))*14.0);
+      base = mix(base, C[8]*1.05, bl*mix(0.38, 0.18, uBac));
+      for (int i = uZ; i < 2; i++) { vec3 e = q - (i == 0 ? ECL : ECR);
+        float u = dot(e, normalize(vec3(0.0, 1.0, 0.38))); float tU = mix(1.04*ER, -0.42*ER, uLid.x) + (uBac > 0.5 ? -0.1*ER : 0.0);
+        float onLid = 1.0 - smoothstep(0.0, 0.014, abs(length(e) - ER - 0.016));
+        float edge = 1.0 - smoothstep(0.0, uFem > 0.5 ? 0.02 : 0.012, u - tU);
+        if (e.z > -0.02) base = mix(base, C[7]*0.5, onLid*edge*(uFem > 0.5 ? 1.0 : 0.75));
+      }
+    }
+  } else if (m < 2.5) { // hijab
+    base = C[1]; sheen = 0.45; rough = 0.8;
+    float op = sdEll(q - vec3(0.0, -0.06, 0.78), vec3(0.83, 0.9, 1.16));
+    if (op < 0.075 && q.z > 0.15) base = mix(base, C[2], smoothstep(0.1, 0.42, q.y)*(1.0 - smoothstep(0.045, 0.075, op)));
+  } else if (m < 3.5) { // clothing
+    base = C[3]; sheen = 0.3; rough = 0.85;
+    // cuffs near wrists
+    float cl = min(length(p - uWL), length(p - uWR));
+    if (cl < 0.2 && p.y > -3.2) base = C[4];
+    if (uKind > 1.5 && uKind < 2.5 && p.z > 0.0 && p.y > -2.3 && abs(p.x) < (p.y + 2.45)*0.36) base = mix(C[3]*1.3, C[12], step(0.045, (p.y + 2.45)*0.36 - abs(p.x)));
+    if (uKind > 2.5 && abs(p.x) < 0.015 && p.y < -2.2) base *= 0.6;
+    if (uKind > 0.5 && uKind < 1.5 && p.y > -1.75 && p.z < 0.2) base *= 0.82;
+  } else if (m < 4.5) { base = C[4]; sheen = 0.3; rough = 0.8; }
+  else if (m < 5.5) { base = C[5]; rough = 0.35; spec = 0.08; }
+  else if (m < 6.5) { // eye
+    vec3 ec = q.x < 0.0 ? ECL : ECR; vec3 dir = normalize(q - ec);
+    vec3 g = normalize(vec3(uLook.x, uLook.y, 1.0));
+    float ang = acos(clamp(dot(dir, g), -1.0, 1.0));
+    float ia = mix(0.8, 0.64, uBac), pa = ia*0.47;
+    base = vec3(0.94, 0.93, 0.91);
+    if (ang < ia) { float lowr = clamp(0.5 - (dir.y - g.y)*2.2, 0.0, 1.0); base = mix(C[6]*0.3, C[6]*mix(1.0, 1.9, lowr), smoothstep(ia, pa, ang)); base *= mix(0.35, 1.0, smoothstep(ia, ia*0.86, ang)); }
+    if (ang < pa) base = vec3(0.02, 0.015, 0.012);
+    rough = 0.04; spec = 1.0;
+  } else if (m < 7.5) { base = C[7]; rough = 0.8; }
+  else if (m < 9.5) { base = vec3(0.95, 0.94, 0.9); rough = 0.3; spec = 0.1; }
+  else if (m < 10.5) { base = C[11]; metal = 1.0; rough = 0.2; }
+  else if (m < 11.5) { base = C[11]; metal = 1.0; rough = 0.25; }
+  else if (m < 12.4) { base = C[12]; sheen = 0.2; rough = 0.7; }
+  else if (m < 12.9) { base = C[9]; rough = 0.45; spec = 0.06; vec3 l = uPropM*(p - uProp.yzw); if (l.z > 0.07 && length(l.xy - vec2(0.05, 0.05)) < 0.17) base = C[11]; }
+  else if (m < 13.5) { base = vec3(0.97, 0.95, 0.9); rough = 0.8; }
+  else if (m < 14.2) { base = vec3(0.97, 0.72, 0.18); rough = 0.35; spec = 0.08; }
+  else if (m < 14.9) { vec3 l = uPropM*(p - uProp.yzw); base = l.y > 0.44 ? vec3(0.15) : vec3(0.92, 0.78, 0.6); }
+  else if (m < 15.2) { base = C[15]; rough = 0.4; }
+  else if (m < 15.9) { base = vec3(0.35, 0.2, 0.12); rough = 0.2; spec = 0.2; }
+  else if (m < 16.2) { base = C[10]; rough = 0.3; spec = 0.12; }
+  else if (m < 16.8) { base = vec3(0.95, 0.55, 0.62); rough = 0.6; }
+  else { base = C[13]; rough = 0.18; spec = 0.25; }
+  if (m > 8.5 && m < 9.5) base = vec3(0.96, 0.95, 0.92);
+
+  vec3 L = normalize(vec3(-0.55, 0.72, 0.62));
+  float ndl = dot(n, L);
+  float sh = softShadow(p + n*0.025, L);
+  float ao = calcAO(p, n);
+  float wrap = sss > 0.5 ? 0.5 : 0.2;
+  float dif = clamp((ndl + wrap)/(1.0 + wrap), 0.0, 1.0);
+  float lit = dif*mix(0.4, 1.0, sh);
+  vec3 sssTint = sss > 0.5 ? mix(vec3(1.0, 0.5, 0.38), vec3(1.0), smoothstep(-0.1, 0.45, ndl*mix(0.3, 1.0, sh))) : vec3(1.0);
+  vec3 col = base*lit*vec3(1.0, 0.95, 0.88)*2.2*sssTint;
+  col += base*vec3(0.6, 0.7, 0.92)*0.62*(0.55 + 0.45*n.y)*ao;
+  col += base*vec3(0.6, 0.48, 0.4)*0.22*clamp(0.45 - n.y*0.55, 0.0, 1.0)*ao;
+  float fres = pow(1.0 - clamp(dot(n, -rd), 0.0, 1.0), 3.0);
+  vec3 R2 = normalize(vec3(0.7, 0.4, -0.6));
+  col += vec3(0.85, 0.92, 1.0)*0.75*fres*clamp(dot(n, R2) + 0.55, 0.0, 1.0)*mix(0.4, 1.0, ao);
+  col += base*sheen*1.2*fres*ao;
+  vec3 h = normalize(L - rd);
+  float shin = mix(6.0, 220.0, 1.0 - rough);
+  float sp = pow(clamp(dot(n, h), 0.0, 1.0), shin)*(shin + 8.0)/25.0;
+  float F = 0.04 + 0.96*pow(1.0 - clamp(dot(h, -rd), 0.0, 1.0), 5.0);
+  if (metal > 0.5) {
+    vec3 rf = reflect(rd, n);
+    col = base*env(rf)*mix(0.5, 1.0, ao) + base*sp*sh*1.5;
+  } else {
+    col += vec3(1.0, 0.97, 0.92)*sp*spec*sh*(0.5 + F)*1.6;
+  }
+  if (m > 5.5 && m < 6.5) { // catchlight
+    vec3 ec = q.x < 0.0 ? ECL : ECR; vec3 dir = normalize(q - ec);
+    float cl = dot(dir, normalize(vec3(-0.35, 0.42, 0.84)));
+    col += vec3(1.0)*smoothstep(0.985, 0.992, cl)*1.4;
+  }
+  col *= mix(0.6, 1.0, ao);
+  return col;
+}
+
+vec3 aces(vec3 x){ return clamp((x*(2.51*x + 0.03))/(x*(2.43*x + 0.59) + 0.14), 0.0, 1.0); }
+
+void main(){
+  HS = mix(1.0, 0.88, uBac); HOFF = vec3(0.0, mix(0.0, -0.04, uBac), 0.0);
+  HR = mix(vec3(1.0, 0.98, 0.94), vec3(0.92, 1.03, 0.9), uBac);
+  ER = mix(0.215, 0.168, uBac); EX = mix(0.35, 0.325, uBac); EY = mix(-0.06, -0.02, uBac); MY = mix(-0.44, -0.5, uBac);
+  ECL = vec3(-EX, EY, surfZ(EX, EY) - ER*0.62); ECR = vec3(EX, EY, surfZ(EX, EY) - ER*0.62);
+  vec2 frag = gl_FragCoord.xy + uOff;
+  vec2 uv = (frag - 0.5*uFull)/(0.5*uFull.y);
+  float D = uView.w; float th = uView.z/D;
+  vec3 ro = vec3(uView.x, uView.y, D);
+  vec3 rd = normalize(vec3(uv*th, -1.0));
+  float t = D - 2.4; vec2 h = vec2(0.0); bool hit = false;
+  for (int i = uZ; i < 180; i++) { h = map(ro + rd*t); if (h.x < 0.0006) { hit = true; break; } t += h.x*0.82; if (t > D + 2.4) break; }
+  if (!hit) { fragColor = vec4(0.0); return; }
+  vec3 p = ro + rd*t; vec3 n = calcNormal(p);
+  vec3 col = shade(p, n, rd, h.y);
+  col = 1.0 - exp(-col*1.05);
+  col = pow(col, vec3(1.0/2.2));
+  float lum = dot(col, vec3(0.299, 0.587, 0.114)); col = clamp(mix(vec3(lum), col, 1.12), 0.0, 1.0);
+  fragColor = vec4(col, 1.0);
+}
+</script>
+<script>
+let R3view;
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const hex = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => Math.pow(c / 255, 2.2)); };
+  const MOODS = ['idle', 'welcome', 'study', 'think', 'focus', 'cheer', 'correct', 'wrong', 'retry', 'success', 'celebrate', 'achieve', 'rest'];
+  MOODS.forEach((m) => $('#mood').insertAdjacentHTML('beforeend', `<option>${m}</option>`));
+
+  /* colours per character (sRGB hex; converted to linear) — same palette as js/art.js */
+  const CH = {
+    g9f: { fem: 1, bac: 0, kind: 0, skin: '#F2C29E', hijab: '#F2A0C0', band: '#F6EFE0', top: '#17A889', trim: '#F6EFE0', hair: '#4A3022', iris: '#7A4A2A', brow: '#4A3022', lip: '#E08A8A', prop: '#5A69E0', prop2: '#F47657', metal: '#E4BA55', shirt: '#F3F5F8', glasses: '#2A323A' },
+    g9m: { fem: 0, bac: 0, kind: 1, skin: '#E3AB82', hijab: '#000000', band: '#000000', top: '#17A889', trim: '#0C7360', hair: '#4A3022', iris: '#5E3A20', brow: '#3A2418', lip: '#C98272', prop: '#5A69E0', prop2: '#F47657', metal: '#F6AE2D', shirt: '#F3F5F8', glasses: '#2A323A' },
+    bacm: { fem: 0, bac: 1, kind: 2, skin: '#F2C29E', hijab: '#000000', band: '#000000', top: '#33456F', trim: '#1F2C4C', hair: '#33231B', iris: '#4E3220', brow: '#2A1C14', lip: '#C98272', prop: '#3640A6', prop2: '#F47657', metal: '#E4BA55', shirt: '#F3F5F8', glasses: '#2A323A' },
+    bacf: { fem: 1, bac: 1, kind: 3, skin: '#E3AB82', hijab: '#7F89D8', band: '#C3CAF5', top: '#CFA466', trim: '#9E7640', hair: '#33231B', iris: '#5A3820', brow: '#33231B', lip: '#C46F68', prop: '#3640A6', prop2: '#F47657', metal: '#E4BA55', shirt: '#F3F5F8', glasses: '#2A323A' },
+  };
+
+  /* ── poses ── */
+  const V = (x, y, z) => [x, y, z];
+  const norm = (v) => { const l = Math.hypot(...v); return v.map((c) => c / l); };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const basis = (fy, fz) => { const Y = norm(fy); let Z = norm(fz); const X = norm(cross(Y, Z)); Z = cross(X, Y); return [...X, ...Y, ...Z]; };
+  const HT = { open: 0, fist: 1, thumb: 2, point: 3 };
+  const DOWN = (s) => ({ E: V(s * 1.36, -2.55, 0.0), W: V(s * 1.42, -3.4, 0.2), t: 'open', fy: [0, -1, 0], fz: [-s, 0, 0.3] });
+  const P = {
+    down: { L: DOWN(-1), R: DOWN(1) },
+    wave: { L: DOWN(-1), R: { E: V(1.78, -1.4, 0.3), W: V(1.66, -0.42, 0.5), t: 'open', fy: [-0.12, 1, 0.05], fz: [0, 0.05, 1] } },
+    chin: { L: DOWN(-1), R: { E: V(1.05, -2.5, 0.8), W: V(0.42, -1.48, 1.0), t: 'point', fy: [-0.35, 1, 0.2], fz: [0.1, 0.2, -1] } },
+    book: { L: { E: V(-1.32, -2.6, 0.45), W: V(-0.74, -2.38, 1.02), t: 'fist', fy: [0.15, 1, 0.25], fz: [1, 0, 0] }, R: { E: V(1.32, -2.6, 0.45), W: V(0.74, -2.38, 1.02), t: 'fist', fy: [-0.15, 1, 0.25], fz: [-1, 0, 0] }, prop: 1, at: V(0, -2.22, 1.15), rx: -0.45, rz: 0 },
+    pencil: { L: DOWN(-1), R: { E: V(1.35, -2.62, 0.5), W: V(0.82, -2.08, 1.05), t: 'fist', fy: [-0.4, 1, 0.3], fz: [-1, 0, 0.2] }, prop: 2, at: V(0.72, -1.86, 1.15), rx: 0.3, rz: 0.45 },
+    fists: { L: { E: V(-1.72, -1.45, 0.18), W: V(-1.6, -0.5, 0.32), t: 'fist', fy: [0.05, 1, 0], fz: [0, 0, 1] }, R: { E: V(1.72, -1.45, 0.18), W: V(1.6, -0.5, 0.32), t: 'fist', fy: [-0.05, 1, 0], fz: [0, 0, 1] } },
+    clasp: { L: { E: V(-1.25, -2.6, 0.5), W: V(-0.26, -2.18, 1.02), t: 'fist', fy: [1, 0.3, 0], fz: [0, 0, -1] }, R: { E: V(1.25, -2.6, 0.5), W: V(0.26, -2.18, 1.02), t: 'fist', fy: [-1, 0.3, 0], fz: [0, 0, -1] } },
+    thumb: { L: DOWN(-1), R: { E: V(1.58, -2.42, 0.45), W: V(1.22, -1.62, 0.88), t: 'thumb', fy: [-1, 0.05, 0.2], fz: [0, 0, 1] } },
+    shrug: { L: { E: V(-1.6, -2.45, 0.25), W: V(-1.86, -1.85, 0.66), t: 'open', fy: [-0.6, 0.5, 0.4], fz: [0, 1, 0.2] }, R: { E: V(1.6, -2.45, 0.25), W: V(1.86, -1.85, 0.66), t: 'open', fy: [0.6, 0.5, 0.4], fz: [0, 1, 0.2] } },
+    pump: { L: DOWN(-1), R: { E: V(1.46, -2.6, 0.42), W: V(0.98, -1.95, 0.95), t: 'fist', fy: [-0.05, 1, 0.2], fz: [-1, 0, 0] } },
+    open: { L: { E: V(-1.62, -2.45, 0.25), W: V(-2.0, -2.06, 0.6), t: 'open', fy: [-1, 0.25, 0.2], fz: [0, 0.3, 1] }, R: { E: V(1.62, -2.45, 0.25), W: V(2.0, -2.06, 0.6), t: 'open', fy: [1, 0.25, 0.2], fz: [0, 0.3, 1] } },
+    up: { L: { E: V(-1.62, -1.15, 0.08), W: V(-1.9, -0.16, 0.28), t: 'open', fy: [-0.3, 1, 0], fz: [0, 0, 1] }, R: { E: V(1.62, -1.15, 0.08), W: V(1.9, -0.16, 0.28), t: 'open', fy: [0.3, 1, 0], fz: [0, 0, 1] } },
+    trophy: { L: { E: V(-1.3, -2.68, 0.45), W: V(-0.46, -2.42, 1.04), t: 'fist', fy: [0.1, 1, 0.2], fz: [1, 0, 0] }, R: { E: V(1.3, -2.68, 0.45), W: V(0.46, -2.42, 1.04), t: 'fist', fy: [-0.1, 1, 0.2], fz: [-1, 0, 0] }, prop: 3, at: V(0, -2.42, 1.1), rx: 0.1, rz: 0 },
+    mug: { L: { E: V(-1.3, -2.62, 0.45), W: V(-0.44, -2.3, 1.02), t: 'fist', fy: [0.1, 1, 0.2], fz: [1, 0, 0] }, R: { E: V(1.3, -2.62, 0.45), W: V(0.44, -2.3, 1.02), t: 'fist', fy: [-0.1, 1, 0.2], fz: [-1, 0, 0] }, prop: 4, at: V(0, -2.12, 1.12), rx: 0.15, rz: 0 },
+  };
+  /* expressions: look, lids [upper, lower], brows [Li, Lo, Ri, Ro], mouth [type, open, width, curve], skew, head [pitch, yaw, roll] */
+  const M = {
+    idle: { pose: 'down', look: [0, 0], lid: [0.05, 0.1], brow: [0, 0, 0, 0], mouth: [0, 0, 0.15, 0.045], head: [0, 0, 0] },
+    welcome: { pose: 'wave', look: [0.05, 0.03], lid: [0, 0.25], brow: [0.04, 0.02, 0.04, 0.02], mouth: [1, 0.13, 0.2, 0.05], head: [0, 0.04, -0.06] },
+    study: { pose: 'book', look: [0, -0.4], lid: [0.18, 0.1], brow: [0.01, 0, 0.01, 0], mouth: [0, 0, 0.12, 0.03], head: [0.14, 0, 0.02] },
+    think: { pose: 'chin', look: [0.35, 0.38], lid: [0.05, 0.05], brow: [0.07, 0.04, -0.02, -0.03], mouth: [0, 0, 0.1, 0.0], skew: 0.025, head: [-0.04, 0.06, 0.08] },
+    focus: { pose: 'pencil', look: [-0.05, -0.18], lid: [0.22, 0.15], brow: [-0.012, 0.012, -0.012, 0.012], mouth: [0, 0, 0.1, 0.012], head: [0.06, 0, 0] },
+    cheer: { pose: 'fists', look: [0, 0.05], lid: [0, 0.48], brow: [0.06, 0.03, 0.06, 0.03], mouth: [1, 0.14, 0.2, 0.06], head: [-0.05, 0, 0] },
+    correct: { pose: 'thumb', look: [0.05, 0], lid: [0, 0.42], brow: [0.05, 0.02, 0.05, 0.02], mouth: [1, 0.11, 0.19, 0.05], head: [0, 0.03, -0.05] },
+    wrong: { pose: 'shrug', look: [-0.15, -0.08], lid: [0.12, 0.05], brow: [0.07, -0.03, 0.07, -0.03], mouth: [3, 0, 0.1, 0], head: [0.02, 0, 0.07] },
+    retry: { pose: 'pump', look: [0, 0], lid: [0.06, 0.2], brow: [-0.02, 0.03, -0.02, 0.03], mouth: [0, 0, 0.15, 0.055], head: [0, 0, -0.03] },
+    success: { pose: 'open', look: [0, 0], lid: [1, 0.7], brow: [0.05, 0.03, 0.05, 0.03], mouth: [1, 0.08, 0.18, 0.06], head: [-0.03, 0, 0.06] },
+    celebrate: { pose: 'up', look: [0, 0.12], lid: [0, 0.5], brow: [0.08, 0.04, 0.08, 0.04], mouth: [1, 0.17, 0.21, 0.06], head: [-0.08, 0, 0] },
+    achieve: { pose: 'trophy', look: [0, 0.02], lid: [0.05, 0.35], brow: [0.04, 0.02, 0.04, 0.02], mouth: [0, 0, 0.17, 0.065], head: [-0.03, 0, -0.04] },
+    rest: { pose: 'mug', look: [0, -0.2], lid: [0.92, 0.2], brow: [0.02, 0, 0.02, 0], mouth: [0, 0, 0.12, 0.04], head: [0.04, 0, 0.08] },
+  };
+  /* BAC: calmer versions */
+  const BAC = { cheer: { pose: 'clasp', lid: [0.05, 0.35], mouth: [0, 0, 0.16, 0.06], brow: [0.03, 0.01, 0.03, 0.01] }, celebrate: { mouth: [1, 0.11, 0.19, 0.05] }, welcome: { mouth: [0, 0, 0.16, 0.055] }, correct: { mouth: [0, 0, 0.17, 0.06] } };
+
+  const cv = $('#gl'); const gl = cv.getContext('webgl2', { preserveDrawingBuffer: true, premultipliedAlpha: false, antialias: false });
+  const vs = `#version 300 es\nin vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }`;
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+  const fsrc = $('#fs').textContent.replace('float sdTorusXZ(vec3 p){ return 0.0; }', '').replace('/* ── the scene ── */', 'float sdTorusXZ(vec3 p){ vec2 q = vec2(length(p.xz) - 0.6, p.y); return length(q) - 0.2; }\n/* ── the scene ── */');
+  const pc = gl.getExtension('KHR_parallel_shader_compile');
+  const mk = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+  const prog = gl.createProgram(); const fsh = mk(gl.FRAGMENT_SHADER, fsrc); gl.attachShader(prog, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, fsh); gl.linkProgram(prog);
+  let ready = false;
+  const waitReady = async () => {
+    if (ready) return;
+    if (pc) while (!gl.getProgramParameter(prog, pc.COMPLETION_STATUS_KHR)) await new Promise((r) => setTimeout(r, 100));
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('link: ' + gl.getProgramInfoLog(prog) + ' / ' + gl.getShaderInfoLog(fsh));
+    gl.useProgram(prog); ready = true;
+  };
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const bindAttr = () => { const al = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(al); gl.vertexAttribPointer(al, 2, gl.FLOAT, false, 0, 0); };
+  const u = (n) => gl.getUniformLocation(prog, n);
+  const rot = (px, py, pz) => { // inverse of R = Rz(roll)*Ry(yaw)*Rx(pitch) → returns column-major mat3 of R^T
+    const cx = Math.cos(px), sx = Math.sin(px), cy = Math.cos(py), sy = Math.sin(py), cz = Math.cos(pz), sz = Math.sin(pz);
+    const Rx = [[1, 0, 0], [0, cx, -sx], [0, sx, cx]], Ry = [[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]], Rz = [[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]];
+    const mul = (A, B) => A.map((r, i) => B[0].map((_, j) => r.reduce((s, _, k) => s + A[i][k] * B[k][j], 0)));
+    const R = mul(Rz, mul(Ry, Rx));
+    return [R[0][0], R[0][1], R[0][2], R[1][0], R[1][1], R[1][2], R[2][0], R[2][1], R[2][2]]; // column-major of R^T == row-major of R
+  };
+
+  function setup(kind, mood) {
+    const c = CH[kind]; let e = Object.assign({ skew: 0 }, M[mood]); if (c.bac && BAC[mood]) e = Object.assign({}, e, BAC[mood]);
+    const p = P[e.pose];
+    gl.uniform1f(u('uFem'), c.fem); gl.uniform1f(u('uBac'), c.bac); gl.uniform1f(u('uKind'), c.kind);
+    // BAC: calmer motion → halve head tilt
+    const hk = c.bac ? 0.6 : 1; gl.uniformMatrix3fv(u('uHeadM'), false, rot(-e.head[0] * hk, e.head[1] * hk, e.head[2] * hk));
+    gl.uniform2fv(u('uLook'), e.look); gl.uniform2fv(u('uLid'), e.lid); gl.uniform4fv(u('uBrow'), e.brow); gl.uniform4fv(u('uMouth'), e.mouth); gl.uniform1f(u('uSkew'), e.skew || 0);
+    const S = (s) => V(s * (c.fem ? 1.0 : (c.bac ? 1.12 : 1.04)), -1.9, -0.1);
+    gl.uniform3fv(u('uSL'), S(-1)); gl.uniform3fv(u('uSR'), S(1));
+    gl.uniform3fv(u('uEL'), p.L.E); gl.uniform3fv(u('uWL'), p.L.W); gl.uniform3fv(u('uER'), p.R.E); gl.uniform3fv(u('uWR'), p.R.W);
+    gl.uniformMatrix3fv(u('uHL'), false, basis(p.L.fy, p.L.fz)); gl.uniformMatrix3fv(u('uHR'), false, basis(p.R.fy, p.R.fz));
+    gl.uniform2fv(u('uHT'), [HT[p.L.t], HT[p.R.t]]);
+    gl.uniform4fv(u('uProp'), [p.prop || 0, ...(p.at || [0, 0, 0])]);
+    gl.uniformMatrix3fv(u('uPropM'), false, rot(p.rx || 0, 0, p.rz || 0));
+    const cols = [c.skin, c.hijab, c.band, c.top, c.trim, c.hair, c.iris, c.brow, c.lip, c.prop, c.prop2, c.metal, c.shirt, c.glasses, '#5A1E1E', '#E07A80'];
+    gl.uniform3fv(u('C'), new Float32Array(cols.flatMap(hex)));
+    gl.uniform1i(u('uZ'), 0);
+  }
+
+  let VIEW = [0, -0.72, 2.32, 16];
+  R3view = (v) => { VIEW = v || [0, -0.72, 2.32, 16]; };
+  async function render(kind, mood, size = 720, ss = 2) {
+    await waitReady(); bindAttr();
+    const N = size * ss; cv.width = N; cv.height = N; gl.viewport(0, 0, N, N);
+    setup(kind, mood);
+    gl.uniform4fv(u('uView'), VIEW);
+    gl.uniform2fv(u('uFull'), [N, N]); gl.uniform2fv(u('uOff'), [0, 0]); gl.uniform2fv(u('uRes'), [N, N]);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.SCISSOR_TEST);
+    const T = 96;
+    for (let y = 0; y < N; y += T) { gl.scissor(0, y, N, Math.min(T, N - y)); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish(); await new Promise((r) => setTimeout(r, 0)); }
+    gl.disable(gl.SCISSOR_TEST);
+    const out = document.createElement('canvas'); out.width = size; out.height = size;
+    const g = out.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    // two-step downscale for clean edges
+    const mid = document.createElement('canvas'); mid.width = N / 1.4142 | 0; mid.height = mid.width; const gm = mid.getContext('2d'); gm.imageSmoothingQuality = 'high';
+    gm.drawImage(cv, 0, 0, mid.width, mid.height); g.drawImage(mid, 0, 0, size, size);
+    return out;
+  }
+  const toBlob = (c) => new Promise((r) => c.toBlob(r, 'image/webp', 0.9));
+  async function save(name, blob) { const r = await fetch('http://127.0.0.1:8735/save?name=' + name, { method: 'POST', body: blob }); return r.ok; }
+  function show(c, label) { const f = document.createElement('figure'); const img = new Image(); img.src = c.toDataURL('image/png'); f.append(img, label); $('#out').prepend(f); }
+
+  window.R3 = { view: (v) => R3view(v), waitReady, render, save, toBlob, CH, M, P, MOODS,
+    async one(kind, mood, opts = {}) { const t0 = performance.now(); const c = await render(kind, mood, opts.size || 720, opts.ss || 2); show(c, `${kind} ${mood} ${Math.round(performance.now() - t0)}ms`); if (opts.save) await save(`${kind}-${mood}.webp`, await toBlob(c)); return c; },
+    async all(kinds = Object.keys(CH), moods = MOODS) { let n = 0; for (const k of kinds) for (const m of moods) { $('#st').textContent = `${k} ${m}`; await this.one(k, m, { save: true }); n++; } $('#st').textContent = `saved ${n}`; return n; },
+  };
+  /* contact sheet for review: renders a list of [kind, mood] into one image and saves it */
+  R3.sheet = async (list, name = 'test-sheet.png', cell = 320, cols = 4) => {
+    const rows = Math.ceil(list.length / cols); const big = document.createElement('canvas'); big.width = cols * cell; big.height = rows * cell;
+    const g = big.getContext('2d'); g.fillStyle = '#efe9df'; g.fillRect(0, 0, big.width, big.height);
+    for (let i = 0; i < list.length; i++) { const c = await render(list[i][0], list[i][1], cell, 1.5); g.drawImage(c, (i % cols) * cell, Math.floor(i / cols) * cell); }
+    await save(name, await new Promise((r) => big.toBlob(r, 'image/png'))); return 'saved ' + name;
+  };
+  $('#one').onclick = () => R3.one($('#kind').value, $('#mood').value);
+  $('#all').onclick = () => R3.all();
+})();
+</script>
+</body>
+</html>

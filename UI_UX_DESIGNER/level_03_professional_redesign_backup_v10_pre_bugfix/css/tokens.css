@@ -1,0 +1,134 @@
+/* EN.MATH · Level 03 · design tokens
+   One source for the prototype. Every token maps 1:1 to a Compose value (docs/DESIGN_SYSTEM.md §Compose mapping).
+   Themes: [data-stage="g9"|"bac"] × [data-theme="light"|"dark"] on the app root.
+   Type is in rem (follows the system text size, like sp); layout is in px (like dp). */
+
+@font-face { font-family: 'Plex Arabic'; src: url(../assets/fonts/IBMPlexSansArabic-Regular.ttf) format('truetype'); font-weight: 400; font-display: swap }
+@font-face { font-family: 'Plex Arabic'; src: url(../assets/fonts/IBMPlexSansArabic-Medium.ttf) format('truetype'); font-weight: 500; font-display: swap }
+@font-face { font-family: 'Plex Arabic'; src: url(../assets/fonts/IBMPlexSansArabic-SemiBold.ttf) format('truetype'); font-weight: 600; font-display: swap }
+@font-face { font-family: 'Plex Arabic'; src: url(../assets/fonts/IBMPlexSansArabic-Bold.ttf) format('truetype'); font-weight: 700; font-display: swap }
+@font-face { font-family: 'Readex'; src: url(../assets/fonts/ReadexPro-VF.ttf) format('truetype'); font-weight: 160 700; font-display: swap }
+@font-face { font-family: 'Inter'; src: url(../assets/fonts/Inter-VF.ttf) format('truetype'); font-weight: 100 900; font-display: swap }
+@font-face { font-family: 'STIX Math'; src: url(../assets/fonts/STIXTwoMath-Regular.ttf) format('truetype'); font-display: swap }
+
+:root {
+  /* ── Spacing (4-pt grid, dp) ── */
+  --s0: 2px; --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s7: 32px; --s8: 40px; --s9: 56px;
+  --gutter: 20px;                /* screen side margin; 16 under 360 */
+
+  /* ── Shape ── */
+  --r-xs: 8px;   /* tags, small chips */
+  --r-sm: 12px;  /* inputs, keys, list tiles */
+  --r-md: 16px;  /* cards */
+  --r-lg: 24px;  /* sheets, hero cards */
+  --r-xl: 32px;  /* full-bleed panels */
+  --r-full: 999px;
+  --tile-cut: 28%; /* the octagonal "tile" (stations, medals, the mark): corner cut ratio */
+
+  /* ── Type families ── */
+  --f-display: 'Readex', 'Plex Arabic', system-ui, sans-serif;
+  --f-body: 'Plex Arabic', 'Inter', system-ui, sans-serif;
+  --f-latin: 'Inter', 'Plex Arabic', system-ui, sans-serif;
+  --f-math: 'STIX Math', 'Cambria Math', serif;
+
+  /* ── Type scale (rem → sp) · size / line-height / weight ── */
+  --t-hero: 2.5rem;     /* 40 / 1.1 / 600  · result scores, countdown */
+  --t-display: 2rem;    /* 32 / 1.2 / 600  · screen hero titles */
+  --t-h1: 1.5rem;       /* 24 / 1.3 / 600  · screen titles */
+  --t-h2: 1.25rem;      /* 20 / 1.35 / 600 · section titles */
+  --t-h3: 1.0625rem;    /* 17 / 1.4 / 600  · card titles */
+  --t-body: 1rem;       /* 16 / 1.6 / 400  · question text, explanations */
+  --t-body-s: .875rem;  /* 14 / 1.55 / 400 · secondary text */
+  --t-label: .9375rem;  /* 15 / 1.3 / 600  · buttons */
+  --t-label-s: .8125rem;/* 13 / 1.3 / 500  · chips, tabs, captions */
+  --t-micro: .75rem;    /* 12 / 1.3 / 500  · the floor: nothing smaller */
+  --t-math: 1.625rem;   /* 26 · display maths in a question */
+  --t-math-l: 2.125rem; /* 34 · the hero formula in an explainer */
+
+  /* ── Elevation: two shadows only; separation is by surface tone first ── */
+  --e1: 0 1px 2px rgb(16 20 30 / .06), 0 1px 1px rgb(16 20 30 / .04);
+  --e2: 0 8px 24px -6px rgb(16 20 30 / .16), 0 2px 6px rgb(16 20 30 / .06);
+  --e3: 0 24px 48px -12px rgb(16 20 30 / .28);   /* sheets and dialogs only */
+
+  /* ── Motion ── */
+  --d-xs: 90ms; --d-sm: 160ms; --d-md: 240ms; --d-lg: 320ms; --d-xl: 480ms; --d-reward: 900ms;
+  --e-std: cubic-bezier(.2, 0, 0, 1);         /* standard (M3 emphasized) */
+  --e-dec: cubic-bezier(.05, .7, .1, 1);      /* enter */
+  --e-acc: cubic-bezier(.3, 0, .8, .15);      /* exit */
+  --e-spring: cubic-bezier(.34, 1.56, .64, 1);/* ≈ spring(damping .6, stiffness 400): rewards, selection */
+  --e-soft: cubic-bezier(.4, 0, .2, 1);
+
+  /* ── Touch ── */
+  --hit: 48px; --hit-pri: 56px;
+
+  /* ── Insets of the device chrome drawn by the prototype ── */
+  --inset-top: 28px; --inset-bottom: 18px;
+}
+
+/* ═══════════ Themes ═══════════
+   Shared semantic roles. Stage changes the primary family, the accent and the neutrals' temperature. */
+
+/* G9 · light · "Jade studio": warm paper, jade ink, saffron energy */
+[data-stage="g9"][data-theme="light"] {
+  color-scheme: light;
+  --bg: #F6F4EE; --surface: #FFFFFF; --surface-2: #EFECE4; --surface-3: #E5E1D6; --scrim: rgb(14 22 20 / .44);
+  --line: #E3DFD4; --line-2: #CDC8BA;
+  --ink: #15201D; --ink-2: #48554F; --ink-3: #66726D; --ink-inv: #F6F4EE;
+  --pri: #0B7A66; --on-pri: #FFFFFF; --pri-2: #086453; --pri-cont: #D3EFE6; --on-pri-cont: #053A30; --pri-soft: #EAF6F1;
+  --acc: #E07F0B; --on-acc: #FFFFFF; --acc-cont: #FCEAD2; --on-acc-cont: #5A3200;
+  --gold: #B07C12; --gold-cont: #F6E7C3; --gem: #C2367A; --gem-cont: #F9DFEB;
+  --ok: #157F4D; --ok-cont: #DCF2E5; --on-ok-cont: #08402A;
+  --bad: #C2412A; --bad-cont: #FBE3DC; --on-bad-cont: #5E1608;
+  --hint: #6650C8; --hint-cont: #ECE7FB; --on-hint-cont: #2C1F70;
+  --math-ink: #101A17; --grid: #E9E5DA; --axis: #8D9893; --curve: #0B7A66; --curve-2: #E07F0B;
+}
+/* G9 · dark · "Night lab": deep green-black, luminous jade */
+[data-stage="g9"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0C1311; --surface: #131C19; --surface-2: #1A2522; --surface-3: #23302C; --scrim: rgb(0 0 0 / .6);
+  --line: #24312D; --line-2: #34443F;
+  --ink: #E7EFEC; --ink-2: #A8B6B1; --ink-3: #8A9893; --ink-inv: #0C1311;
+  --pri: #52D1B3; --on-pri: #00382D; --pri-2: #79DEC6; --pri-cont: #0F3D34; --on-pri-cont: #BDF1E3; --pri-soft: #11231F;
+  --acc: #FFB04A; --on-acc: #3D2200; --acc-cont: #3A2A12; --on-acc-cont: #FFDDB0;
+  --gold: #E8C25A; --gold-cont: #3A3015; --gem: #FF7DB4; --gem-cont: #3D1A2B;
+  --ok: #5ED394; --ok-cont: #12392A; --on-ok-cont: #B9F2D2;
+  --bad: #FF8C75; --bad-cont: #46201A; --on-bad-cont: #FFD3C9;
+  --hint: #B5A6FF; --hint-cont: #2A2452; --on-hint-cont: #E2DBFF;
+  --math-ink: #F1F6F4; --grid: #1E2A27; --axis: #6E7D78; --curve: #52D1B3; --curve-2: #FFB04A;
+  --e1: 0 1px 0 rgb(255 255 255 / .03) inset; --e2: 0 10px 30px -8px rgb(0 0 0 / .6); --e3: 0 24px 60px -10px rgb(0 0 0 / .7);
+}
+/* Bac · light · "Ink & brass": cool paper, indigo ink, brass */
+[data-stage="bac"][data-theme="light"] {
+  color-scheme: light;
+  --bg: #F3F3F7; --surface: #FFFFFF; --surface-2: #EAEBF2; --surface-3: #DFE0EA; --scrim: rgb(12 14 30 / .46);
+  --line: #E0E1EA; --line-2: #C8CAD8;
+  --ink: #141831; --ink-2: #464B66; --ink-3: #626782; --ink-inv: #F3F3F7;
+  --pri: #3443A6; --on-pri: #FFFFFF; --pri-2: #283589; --pri-cont: #DFE3FA; --on-pri-cont: #141E63; --pri-soft: #EEF0FC;
+  --acc: #9C6E1C; --on-acc: #FFFFFF; --acc-cont: #F3E7CC; --on-acc-cont: #3F2A00;
+  --gold: #9C6E1C; --gold-cont: #F3E7CC; --gem: #B0306E; --gem-cont: #F7DEEA;
+  --ok: #157F4D; --ok-cont: #DCF2E5; --on-ok-cont: #08402A;
+  --bad: #BE3D2A; --bad-cont: #FAE2DC; --on-bad-cont: #5E1608;
+  --hint: #6650C8; --hint-cont: #ECE7FB; --on-hint-cont: #2C1F70;
+  --math-ink: #0F1330; --grid: #E6E7EF; --axis: #8A8EA5; --curve: #3443A6; --curve-2: #C2410C;
+}
+/* Bac · dark · "Midnight study": the authentic night theme */
+[data-stage="bac"][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #090C18; --surface: #111527; --surface-2: #181D33; --surface-3: #212740; --scrim: rgb(0 0 0 / .62);
+  --line: #232A45; --line-2: #333B5C;
+  --ink: #E6E8F6; --ink-2: #A7ABC7; --ink-3: #868BAA; --ink-inv: #090C18;
+  --pri: #A5AFFF; --on-pri: #131A57; --pri-2: #C3CAFF; --pri-cont: #252E6E; --on-pri-cont: #DEE2FF; --pri-soft: #141936;
+  --acc: #E3B860; --on-acc: #3A2700; --acc-cont: #3A2F17; --on-acc-cont: #FBE3B0;
+  --gold: #E3B860; --gold-cont: #3A2F17; --gem: #FF86BC; --gem-cont: #3D1A2C;
+  --ok: #5ED394; --ok-cont: #12392A; --on-ok-cont: #B9F2D2;
+  --bad: #FF8F7A; --bad-cont: #46211B; --on-bad-cont: #FFD4CA;
+  --hint: #B5A6FF; --hint-cont: #2A2452; --on-hint-cont: #E2DBFF;
+  --math-ink: #F0F2FB; --grid: #1A2038; --axis: #6B7194; --curve: #A5AFFF; --curve-2: #FF9F6B;
+  --e1: 0 1px 0 rgb(255 255 255 / .03) inset; --e2: 0 10px 30px -8px rgb(0 0 0 / .65); --e3: 0 24px 60px -10px rgb(0 0 0 / .75);
+}
+
+/* Reduced motion: every duration collapses; springs become standard. Nothing is lost, only animated less. */
+[data-motion="reduced"] {
+  --d-xs: 0ms; --d-sm: 0ms; --d-md: 120ms; --d-lg: 120ms; --d-xl: 120ms; --d-reward: 0ms;
+  --e-spring: var(--e-std);
+}
