@@ -158,7 +158,7 @@ private fun HomeHead(bac: Boolean) {
         }
         Column(Modifier.weight(1f)) {
             Tx(greet(), style = ts(13f, 500, 1.55f), color = c.ink2)
-            Tx(EM.T(me["name"]), style = ts(20f, 600, 1.25f, L3.f.display), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Tx(EM.name(), style = ts(20f, 600, 1.25f, L3.f.display), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (bac) HCounter("calendar", ltr("${me["rhythm"][0].int}/${me["rhythm"][1].int}"), EM.t("الإيقاع الأسبوعي", "Weekly rhythm")) { EM.go("streak") }
         else HCounter("flame", me["streak"].int.toString(), EM.t("السلسلة: 5 أيام", "Streak: 5 days")) { EM.go("streak") }

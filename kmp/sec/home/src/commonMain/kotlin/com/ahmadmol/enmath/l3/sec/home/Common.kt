@@ -392,7 +392,7 @@ internal fun HBanner(lead: @Composable () -> Unit, bg: Color, fg: Color, modifie
 @Composable
 internal fun HTile(
     state: String, kind: String = "LEARN", modifier: Modifier = Modifier, size: Dp? = null, progress: Float? = null, halo: Boolean = true,
-    glyph: Dp? = null, pressScale: Float = 1f, lift: Boolean = false, haloT: Float? = null, onClick: (() -> Unit)? = null,
+    glyph: Dp? = null, pressScale: Float = 1f, lift: Boolean = false, haloT: (() -> Float)? = null, onClick: (() -> Unit)? = null,
 ) {
     val c = L3.c
     val st = ST_CLS[state] ?: "available"
@@ -401,7 +401,7 @@ internal fun HTile(
     val fg = when (st) { "locked" -> c.ink3; "current", "completed" -> c.onPri; "mastered" -> c.surface; "review" -> c.acc; else -> c.pri }
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
-    val sink by animateDpAsState(if (pressed) 5.dp else 0.dp, tween(120, easing = Mo.std), label = "sink")
+    val sink by animateDpAsState(if (pressed) 5.dp else 0.dp, tween(Mo.d(120, 0), easing = Mo.std), label = "sink")
     val sc by animateFloatAsState(if (pressed) pressScale else if (lift) 1.05f else 1f, tween(if (pressed) 90 else Mo.md, easing = if (pressed) Mo.std else Mo.spring2), label = "tsc")
     val ty by animateDpAsState(if (lift && !pressed) (-2).dp else 0.dp, tween(Mo.md, easing = Mo.spring2), label = "tty")
     val path = remember { octPath() }
@@ -411,8 +411,8 @@ internal fun HTile(
         contentAlignment = Alignment.Center,
     ) {
         if (st == "current" && halo && size == null) {
-            val hv = haloT
             Canvas(Modifier.requiredSize(sz + 32.dp).graphicsLayer {
+                val hv = haloT?.invoke()  // read per frame in the draw phase only (kmp-ai-kit, ui-guidelines rule 2)
                 val s = if (hv == null) 1f else .9f + .18f * hv; scaleX = s; scaleY = s; alpha = if (hv == null) 1f else .6f + .4f * hv
             }) { drawCircle(Brush.radialGradient(listOf(mix(c.pri, .22f), Color.Transparent))) }
         }

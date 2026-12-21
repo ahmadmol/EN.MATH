@@ -122,11 +122,12 @@ internal class Draft(val stage: String, name: String, char: String) {
 /** snapshot state: a tap redraws only what reads it (EM.refresh() would rebuild the screen and replay its enter animations) */
 internal class EnState {
     var draft: Draft? = null
-    val goal = mutableStateMapOf("g9" to 10, "bac" to 25)
-    var remind by mutableStateOf(true)
-    var exM by mutableIntStateOf(4)
-    var exD by mutableIntStateOf(20)
-    var exUnknown by mutableStateOf(false)
+    /* saved with the profile (specs/profile-persistence.md): kept in EM.st, read here under their old names */
+    val goal get() = EM.st.goal
+    var remind: Boolean get() = EM.st.remind; set(v) { EM.st.remind = v }
+    var exM: Int get() = EM.st.examM; set(v) { EM.st.examM = v }
+    var exD: Int get() = EM.st.examD; set(v) { EM.st.examD = v }
+    var exUnknown: Boolean get() = EM.st.examUnknown; set(v) { EM.st.examUnknown = v }
     var plI by mutableIntStateOf(-1)
     val plA = mutableStateListOf<Int>()
     var legacy by mutableStateOf("merge")
@@ -143,6 +144,16 @@ internal fun draft(): Draft {
 }
 
 internal fun t(ar: String, en: String) = EM.t(ar, en)
+
+/**
+ * Onboarding ends: the profile is kept on the device and a relaunch goes from the splash to Home
+ * (specs/profile-persistence.md). [name] is the typed name, or null for a demo profile (the demo name shows).
+ */
+internal fun finishEntry(anim: String, name: String?) {
+    EM.st.name = name?.trim()?.takeIf { it.isNotEmpty() }
+    EM.st.onboarded = true
+    EM.reset("home", anim = anim)
+}
 internal fun flowN() = if (EM.isBac) 5 else 4
 
 /* the reference day: 163 days before Thu 20 May 2027 */
@@ -184,7 +195,8 @@ private fun Splash() {
     val c = L3.c
     val bac = EM.isBac
     val ins = LocalInsets.current
-    val next = { EM.go("onboarding", replace = true, anim = "tab") }
+    // a returning student (onboarding finished on this device) goes straight to Home
+    val next = { if (EM.st.onboarded) EM.reset("home", anim = "tab") else EM.go("onboarding", replace = true, anim = "tab") }
     LaunchedEffect(Unit) {
         if (!EM.st.static) { delay(2600); if (EM.cur().id == "splash") next() }
     }
@@ -603,7 +615,7 @@ private fun ProfTile(pr: Prof, modifier: Modifier) {
         val sh = RoundedCornerShape(24.dp)
         Column(
             modifier.press(scale = .97f) {
-                EM.st.avatar[pr.stage] = pchar(pr); EM.st.stage = pr.stage; EM.reset("home", anim = "up")
+                EM.st.avatar[pr.stage] = pchar(pr); EM.st.stage = pr.stage; finishEntry("up", name = null)
             }.elev(1, sh, c).hl(sh, c).clip(sh).background(c.surface).border(1.dp, c.line, sh).padding(1.dp).padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {

@@ -38,6 +38,17 @@ class St {
     var sound by mutableStateOf(true)
     var haptics by mutableStateOf(true)
     var reminder by mutableStateOf("17:30")
+    /* the student's own choices, saved on the device (specs/profile-persistence.md) */
+    /** the name typed in onboarding; null = none (a demo profile, and static renders, show the demo name) */
+    var name by mutableStateOf<String?>(null)
+    /** onboarding was finished: a relaunch goes from the splash to Home */
+    var onboarded by mutableStateOf(false)
+    /** daily goal in minutes, per stage */
+    val goal = mutableStateMapOf("g9" to 10, "bac" to 25)
+    var examM by mutableIntStateOf(4)
+    var examD by mutableIntStateOf(20)
+    var examUnknown by mutableStateOf(false)
+    var remind by mutableStateOf(true)
     /** screen-local values that the prototype keeps on EM.st (e.g. picks made in entry); any screen may use it */
     val extra = mutableStateMapOf<String, Any?>()
 }
@@ -95,6 +106,30 @@ class Toast(val key: Int, val msg: String, val icon: String? = null, val actionL
  */
 object EM {
     val st = St()
+
+    /* ── persistence (specs/profile-persistence.md) ── */
+    /** local storage, injected by the app's composition root; null on desktop renders: nothing is read or written */
+    var store: Store? = null
+
+    /** the student's name: the one they typed, else the demo student's */
+    fun name(): String = st.name?.takeIf { it.isNotBlank() } ?: T(me()["name"])
+
+    /** what is saved now: plain copies, so two snapshots compare by value */
+    fun saved(): Saved = with(st) {
+        Saved(
+            onboarded = onboarded, name = name, stage = stage, avatar = avatar.toMap(), gems = gems.toMap(), owned = owned.toMap(),
+            goal = goal.toMap(), examMonth = examM, examDay = examD, examUnknown = examUnknown, remind = remind, remindAt = reminder,
+            theme = theme, lang = lang, textScale = fs, motion = motion, sound = sound, haptics = haptics,
+        )
+    }
+
+    /** puts saved choices back, before the first screen is drawn */
+    fun restore(s: Saved) = with(st) {
+        onboarded = s.onboarded; name = s.name; stage = s.stage
+        avatar.putAll(s.avatar); gems.putAll(s.gems); owned.putAll(s.owned); goal.putAll(s.goal)
+        examM = s.examMonth; examD = s.examDay; examUnknown = s.examUnknown; remind = s.remind; reminder = s.remindAt
+        theme = s.theme; lang = s.lang; fs = s.textScale; motion = s.motion; sound = s.sound; haptics = s.haptics
+    }
     val screens = LinkedHashMap<String, ScreenDef>()
     val order = mutableListOf<String>()
     val SEC = linkedMapOf(
@@ -192,6 +227,8 @@ object EM {
         val def = screens[id] ?: return
         if (def.overlay && stack.isNotEmpty() && !page) { open(id, p); return }
         closeAll()
+        // single top: a second tap on the same card does not stack the same screen twice (kmp-ai-kit, docs/architecture.md)
+        if (!replace && stack.lastOrNull()?.let { it.id == id && it.p == p } == true) return
         st.state = "default"
         val e = Entry(id, p, nextKey())
         stack = if (replace && stack.isNotEmpty()) stack.dropLast(1) + e else stack + e
@@ -232,6 +269,8 @@ object EM {
     /** open a registered overlay screen (sheet) on top of the current screen */
     fun open(id: String, p: P = emptyMap()) {
         val def = screens[id] ?: return
+        val top = overlays.lastOrNull()
+        if (top is Overlay.Sheet && top.def?.id == id && top.p == p) return  // a double tap opens one sheet
         overlays.add(Overlay.Sheet(nextKey(), def, p, null, null))
     }
 
@@ -244,7 +283,11 @@ object EM {
         title: String, body: String? = null, icon: String? = null, tone: String? = null,
         actions: List<DlgAction> = listOf(DlgAction(t("حسنًا", "OK"), "pri")), modal: Boolean = false,
         extra: (@Composable () -> Unit)? = null,
-    ) { overlays.add(Overlay.Dialog(nextKey(), title, body, icon, tone, actions, modal, extra)) }
+    ) {
+        val top = overlays.lastOrNull()
+        if (top is Overlay.Dialog && top.title == title && top.body == body) return  // a double tap opens one dialog
+        overlays.add(Overlay.Dialog(nextKey(), title, body, icon, tone, actions, modal, extra))
+    }
 
     /** run a dialog action: close, then act or navigate */
     fun dialogAct(o: Overlay.Dialog, a: DlgAction) {

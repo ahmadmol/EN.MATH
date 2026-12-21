@@ -48,6 +48,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -469,11 +470,11 @@ private fun StationRow(stage: String, nd: NodeInfo, ctl: PathCtl, clock: Animata
 
 /** the halo breathing of the current tile (2.8 s), null when still */
 @Composable
-private fun haloValue(): Float? {
+private fun haloValue(): (() -> Float)? {
     if (Mo.still) return null
     val inf = rememberInfiniteTransition(label = "halo")
-    val v by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(1400, easing = E_SOFT), RepeatMode.Reverse), label = "hv")
-    return v
+    val v = inf.animateFloat(0f, 1f, infiniteRepeatable(tween(1400, easing = E_SOFT), RepeatMode.Reverse), label = "hv")
+    return remember(v) { { v.value } }  // a lambda: the tile reads it in graphicsLayer, so the halo never recomposes the path
 }
 
 /** .hm-bob: the current station's bob, its arrival pop and burst */
@@ -483,7 +484,7 @@ private fun BoxScope.Bob(nd: NodeInfo, ctl: PathCtl, clock: Animatable<Float, *>
     val c = L3.c
     val anim = ctl.anim
     val bobOn by remember { derivedStateOf { !bac && (!anim || clock.value >= 1900f) } }
-    val bobY = if (bobOn) bobValue() else 0f
+    val bob = if (bobOn) bobValue() else null  // read in graphicsLayer below, not here: no recomposition per frame
     Box(
         Modifier.matchParentSize().graphicsLayer {
             // the pop (g9 680 ms at 1150, bac 560 ms at 1100), keyframes 1 → 1.16 → .97 → 1
@@ -498,7 +499,7 @@ private fun BoxScope.Bob(nd: NodeInfo, ctl: PathCtl, clock: Animatable<Float, *>
                     else -> .97f + .03f * E_STD.transform((k - .68f) / .32f)
                 }
             }
-            translationY = bobY * density; scaleX = ps; scaleY = ps
+            translationY = (bob?.value ?: 0f) * density; scaleX = ps; scaleY = ps
         },
         contentAlignment = Alignment.Center,
     ) {
@@ -517,10 +518,9 @@ private fun BoxScope.Bob(nd: NodeInfo, ctl: PathCtl, clock: Animatable<Float, *>
 }
 
 @Composable
-private fun bobValue(): Float {
+private fun bobValue(): State<Float> {
     val inf = rememberInfiniteTransition(label = "bob")
-    val v by inf.animateFloat(0f, -5f, infiniteRepeatable(tween(1300, easing = E_INOUT), RepeatMode.Reverse), label = "bobv")
-    return v
+    return inf.animateFloat(0f, -5f, infiniteRepeatable(tween(1300, easing = E_INOUT), RepeatMode.Reverse), label = "bobv")
 }
 
 /** .hm-bub: "Continue" / "Start" above the current station */
@@ -595,7 +595,7 @@ private fun BoxScope.PopLayer(ctl: PathCtl, pp: Pop, out: Boolean) {
     val outA = remember { Animatable(0f) }
     LaunchedEffect(out) {
         if (!out) inA.animateTo(1f, tween(Mo.d(360, 0), easing = Mo.spring2))
-        else { outA.animateTo(1f, tween(140, easing = Mo.acc)); if (ctl.closing?.key == pp.key) ctl.closing = null }
+        else { outA.animateTo(1f, tween(Mo.d(140, 0), easing = Mo.acc)); if (ctl.closing?.key == pp.key) ctl.closing = null }
     }
     // keep the whole card on screen
     LaunchedEffect(Unit) {
@@ -766,7 +766,7 @@ internal fun BoxScope.JumpBtn(ctl: PathCtl) {
     val show = ctl.jump && ctl.pop == null
     AnimatedVisibility(
         show, Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
-        enter = fadeIn(tween(Mo.lg, easing = Mo.spring2)) + scaleIn(tween(Mo.lg, easing = Mo.spring2), initialScale = .9f) + slideInVertically(tween(Mo.lg, easing = Mo.spring2)) { (12 * ctl.density).roundToInt() },
+        enter = fadeIn(tween(Mo.lg, easing = Mo.dec)) + scaleIn(tween(Mo.lg, easing = Mo.spring2), initialScale = .9f) + slideInVertically(tween(Mo.lg, easing = Mo.spring2)) { (12 * ctl.density).roundToInt() },
         exit = fadeOut(tween(0)),
     ) {
       // the path fades out under the pill (no pointer input here: scrolling and taps pass through to the path)

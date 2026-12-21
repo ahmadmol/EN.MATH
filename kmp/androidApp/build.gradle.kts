@@ -46,5 +46,6 @@ android {
 
 dependencies {
     implementation(project(":shared"))
+    implementation(project(":data"))  // the composition root injects the device store (specs/profile-persistence.md)
     implementation(libs.android.activity)
 }

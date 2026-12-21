@@ -6,7 +6,7 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "ENMATH-L3"
-include(":core", ":math", ":ex", ":shared", ":androidApp")
+include(":core", ":math", ":ex", ":data", ":shared", ":androidApp")
 include(":sec:entry")
 include(":sec:home")
 include(":sec:learn")

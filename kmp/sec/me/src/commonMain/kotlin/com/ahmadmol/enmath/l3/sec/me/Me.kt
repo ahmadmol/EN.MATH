@@ -248,7 +248,7 @@ private fun MeHead() {
             contentAlignment = Alignment.BottomCenter,
         ) { Cmp("welcome", 112.dp, crop = "half", force = true) }
         Column(Modifier.weight(1f).padding(bottom = 16.dp)) {
-            Tx(EM.T(s["name"]), style = ts(24f, 600, 1.2f, L3.f.display))
+            Tx(EM.name(), style = ts(24f, 600, 1.2f, L3.f.display))
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Tag("${EM.t("المستوى", "Level")} `${s["level"].int}`", "pri")
                 Tx("${s["xp"].int} / $xpTo XP", Modifier.weight(1f, fill = false), style = ts(13f, 400, 1.55f, L3.f.latin, tnum = true), color = c.ink2)

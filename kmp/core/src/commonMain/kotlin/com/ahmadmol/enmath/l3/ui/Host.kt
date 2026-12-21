@@ -34,6 +34,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlin.coroutines.cancellation.CancellationException
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -101,6 +109,7 @@ expect fun platformInsets(): Insets
 @Composable
 fun L3Root(start: String = "splash") {
     remember { if (EM.stack.isEmpty()) EM.boot(start); 0 }
+    SaveOnChange()
     L3Theme {
         val rtl = EM.st.lang == "ar"
         CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr, LocalInsets provides platformInsets()) {
@@ -110,6 +119,27 @@ fun L3Root(start: String = "splash") {
                 if (guard != null) guard() else EM.back()
             }
             AppFrame()
+        }
+    }
+}
+
+/**
+ * Saves the student's choices whenever they change (specs/profile-persistence.md). The write runs off the main
+ * thread; a failed write is reported and the app goes on. No store (desktop renders) → nothing is written.
+ */
+@Composable
+private fun SaveOnChange() {
+    val store = EM.store ?: return
+    if (EM.st.static) return
+    LaunchedEffect(store) {
+        snapshotFlow { EM.saved() }.distinctUntilChanged().drop(1).conflate().collect { s ->
+            try {
+                withContext(Dispatchers.Default) { store.save(s) }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (e: Exception) {
+                println("L3 save failed: ${e.message}")
+            }
         }
     }
 }
@@ -149,7 +179,16 @@ private fun ScreenStack() {
         contentKey = { it.key },
         label = "screens",
         modifier = Modifier.fillMaxSize(),
-    ) { e -> ScreenView(e, play = anim == "fwd" || anim == "up") }
+    ) { e ->
+        Box(Modifier.fillMaxSize()) {
+            ScreenView(e, play = anim == "fwd" || anim == "up")
+            // the screen that is leaving takes no taps: a fast second tap cannot start a second navigation from it.
+            // The arriving screen is never blocked (kmp-ai-kit: guard at the navigation boundary, never block taps on entry)
+            if (e.key != EM.stack.lastOrNull()?.key) Box(Modifier.fillMaxSize().pointerInput(Unit) {
+                awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
+            })
+        }
+    }
 }
 
 private fun transition(anim: String, dirx: Int): ContentTransform {
@@ -225,9 +264,10 @@ private fun OverlayView(ov: Overlay) {
             ) { SheetView(ov) }
             is Overlay.Dialog -> AnimatedVisibility(
                 vis, Modifier.align(Alignment.Center),
-                enter = fadeIn(tween(Mo.d(380, 120), easing = Mo.spring2)) + scaleIn(tween(Mo.d(380, 120), easing = Mo.spring2), initialScale = .92f) +
+                enter = fadeIn(tween(Mo.d(380, 120), easing = Mo.dec)) + scaleIn(  // opacity never overshoots; the pop stays on scale and rise
+                    tween(Mo.d(380, 120), easing = Mo.spring2), initialScale = .92f) +
                     slideInVertically(tween(Mo.d(380, 120), easing = Mo.spring2)) { (14 * 2.5f).toInt() },
-                exit = fadeOut(tween(160)) + scaleOut(tween(160), targetScale = .96f),
+                exit = fadeOut(tween(Mo.sm)) + scaleOut(tween(Mo.sm), targetScale = .96f),
             ) { DialogView(ov) }
         }
     }

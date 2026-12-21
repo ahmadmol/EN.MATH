@@ -1,0 +1,27 @@
+-- The student on this device: one row (id = 1). specs/profile-persistence.md
+CREATE TABLE profile (
+    id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+    onboarded INTEGER NOT NULL DEFAULT 0,
+    name TEXT,
+    stage TEXT NOT NULL,
+    avatar_g9 TEXT NOT NULL,
+    avatar_bac TEXT NOT NULL,
+    gems_g9 INTEGER NOT NULL,
+    gems_bac INTEGER NOT NULL,
+    owned_g9 TEXT NOT NULL,
+    owned_bac TEXT NOT NULL,
+    goal_g9 INTEGER NOT NULL,
+    goal_bac INTEGER NOT NULL,
+    exam_month INTEGER NOT NULL,
+    exam_day INTEGER NOT NULL,
+    exam_unknown INTEGER NOT NULL DEFAULT 0,
+    remind INTEGER NOT NULL DEFAULT 1,
+    remind_at TEXT NOT NULL
+);
+
+get:
+SELECT * FROM profile WHERE id = 1;
+
+put:
+INSERT OR REPLACE INTO profile (id, onboarded, name, stage, avatar_g9, avatar_bac, gems_g9, gems_bac, owned_g9, owned_bac, goal_g9, goal_bac, exam_month, exam_day, exam_unknown, remind, remind_at)
+VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);

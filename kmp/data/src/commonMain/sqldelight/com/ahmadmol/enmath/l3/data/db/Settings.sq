@@ -1,0 +1,17 @@
+-- The app's settings on this device: one row (id = 1). specs/profile-persistence.md
+CREATE TABLE settings (
+    id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+    theme TEXT NOT NULL,
+    lang TEXT NOT NULL,
+    text_scale REAL NOT NULL,
+    motion TEXT NOT NULL,
+    sound INTEGER NOT NULL,
+    haptics INTEGER NOT NULL
+);
+
+get:
+SELECT * FROM settings WHERE id = 1;
+
+put:
+INSERT OR REPLACE INTO settings (id, theme, lang, text_scale, motion, sound, haptics)
+VALUES (1, ?, ?, ?, ?, ?, ?);

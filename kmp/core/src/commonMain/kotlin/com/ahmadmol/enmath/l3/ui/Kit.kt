@@ -863,7 +863,7 @@ fun Tile(state: String, kind: String = "LEARN", modifier: Modifier = Modifier, s
     val fg = when (st) { "locked" -> c.ink3; "current", "completed" -> c.onPri; "mastered" -> c.surface; "review" -> c.acc; else -> c.pri }
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
-    val sink by animateDpAsState(if (pressed) 5.dp else 0.dp, tween(120, easing = Mo.std), label = "sink")
+    val sink by animateDpAsState(if (pressed) 5.dp else 0.dp, tween(Mo.d(120, 0), easing = Mo.std), label = "sink")
     val path = remember { octPath() }
     val inf = rememberInfiniteTransition(label = "halo")
     val hv by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(1400, easing = Mo.soft), RepeatMode.Reverse), label = "hv")

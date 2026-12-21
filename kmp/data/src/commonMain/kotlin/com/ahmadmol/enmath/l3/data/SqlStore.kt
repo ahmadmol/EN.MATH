@@ -1,0 +1,48 @@
+package com.ahmadmol.enmath.l3.data
+
+import app.cash.sqldelight.db.SqlDriver
+import com.ahmadmol.enmath.l3.core.Saved
+import com.ahmadmol.enmath.l3.core.Store
+import com.ahmadmol.enmath.l3.data.db.L3Db
+
+/** [Store] on SQLDelight: the two single-row tables `profile` and `settings` (specs/profile-persistence.md). */
+class SqlStore(driver: SqlDriver) : Store {
+    private val db = L3Db(driver)
+
+    override fun load(): Saved? {
+        val p = db.profileQueries.get().executeAsOneOrNull() ?: return null
+        val s = db.settingsQueries.get().executeAsOneOrNull() ?: return null
+        return Saved(
+            onboarded = p.onboarded != 0L, name = p.name, stage = p.stage,
+            avatar = mapOf("g9" to p.avatar_g9, "bac" to p.avatar_bac),
+            gems = mapOf("g9" to p.gems_g9.toInt(), "bac" to p.gems_bac.toInt()),
+            owned = mapOf("g9" to p.owned_g9.toList(), "bac" to p.owned_bac.toList()),
+            goal = mapOf("g9" to p.goal_g9.toInt(), "bac" to p.goal_bac.toInt()),
+            examMonth = p.exam_month.toInt(), examDay = p.exam_day.toInt(), examUnknown = p.exam_unknown != 0L,
+            remind = p.remind != 0L, remindAt = p.remind_at,
+            theme = s.theme, lang = s.lang, textScale = s.text_scale.toFloat(), motion = s.motion,
+            sound = s.sound != 0L, haptics = s.haptics != 0L,
+        )
+    }
+
+    override fun save(s: Saved) = db.transaction {
+        db.profileQueries.put(
+            onboarded = s.onboarded.l, name = s.name, stage = s.stage,
+            avatar_g9 = s.avatar["g9"].orEmpty(), avatar_bac = s.avatar["bac"].orEmpty(),
+            gems_g9 = (s.gems["g9"] ?: 0).toLong(), gems_bac = (s.gems["bac"] ?: 0).toLong(),
+            owned_g9 = s.owned["g9"].orEmpty().joinToString(SEP), owned_bac = s.owned["bac"].orEmpty().joinToString(SEP),
+            goal_g9 = (s.goal["g9"] ?: 10).toLong(), goal_bac = (s.goal["bac"] ?: 25).toLong(),
+            exam_month = s.examMonth.toLong(), exam_day = s.examDay.toLong(), exam_unknown = s.examUnknown.l,
+            remind = s.remind.l, remind_at = s.remindAt,
+        )
+        db.settingsQueries.put(
+            theme = s.theme, lang = s.lang, text_scale = s.textScale.toDouble(), motion = s.motion,
+            sound = s.sound.l, haptics = s.haptics.l,
+        )
+    }
+
+    private val Boolean.l get() = if (this) 1L else 0L
+    private fun String.toList() = if (isEmpty()) emptyList() else split(SEP)
+
+    private companion object { const val SEP = "," }
+}

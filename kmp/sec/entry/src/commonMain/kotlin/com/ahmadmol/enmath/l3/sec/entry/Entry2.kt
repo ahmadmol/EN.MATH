@@ -314,7 +314,7 @@ internal fun Ready() {
     )
     val fx = if (bac) listOf(Fx("top:10px;left:2px") { Ill("plan", 58.dp) })
     else listOf(Fx("top:4px;left:0") { Ill("rocket", 62.dp) }, Fx("top:22px;right:6px") { Ill("star", 38.dp) }, Fx("bottom:20px;left:-8px") { Ill("medal", 46.dp) })
-    Page(noTop = true, foot = { Btn(t("إلى الرئيسية", "Go to Home"), block = true, size = "lg", iconEnd = "chevF") { EM.reset("home", anim = "up") } }) {
+    Page(noTop = true, foot = { Btn(t("إلى الرئيسية", "Go to Home"), block = true, size = "lg", iconEnd = "chevF") { finishEntry("up", name = d.name) } }) {
         Column(
             Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -415,7 +415,7 @@ internal fun LegacyImport(p: P, ctx: Ctx) {
             Column {
                 OverlineIn(t("ما في داخلها", "What's inside"))
                 val kv = listOf(
-                    EM.T(EM.me()["name"]) to (if (EM.isBac) t("البكالوريا", "Baccalaureate") else t("التاسع", "Grade 9")),
+                    EM.name() to (if (EM.isBac) t("البكالوريا", "Baccalaureate") else t("التاسع", "Grade 9")),
                     "214" to t("إجابة", "answers"), "38" to t("خطأ في الدفتر", "notebook mistakes"), "6" to t("مهارات متقنة", "mastered skills"),
                 )
                 Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -513,7 +513,7 @@ internal fun Migrating(ctx: Ctx) {
     val c = L3.c
     val bac = EM.isBac
     when (ctx.state) {
-        "success" -> Page(noTop = true, foot = { Btn(t("إلى الرئيسية", "Go to Home"), block = true, size = "lg") { EM.reset("home", anim = "down") } }) {
+        "success" -> Page(noTop = true, foot = { Btn(t("إلى الرئيسية", "Go to Home"), block = true, size = "lg") { finishEntry("down", name = EM.st.name) } }) {
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),

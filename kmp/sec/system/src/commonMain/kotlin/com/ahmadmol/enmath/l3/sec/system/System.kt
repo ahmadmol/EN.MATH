@@ -428,7 +428,7 @@ private fun SysNewer() {
         }
         // the dimmed home behind
         Column(Modifier.padding(top = 16.dp).graphicsLayer { alpha = .55f }) {
-            Tx(t("مرحبًا", "Hi") + " " + EM.T(EM.me()["name"]), Modifier.padding(horizontal = 20.dp), style = L3.t.h2, color = c.ink)
+            Tx(t("مرحبًا", "Hi") + " " + EM.name(), Modifier.padding(horizontal = 20.dp), style = L3.t.h2, color = c.ink)
             val sh2 = RoundedCornerShape(16.dp)
             Row(
                 Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp).fillMaxWidth().elev(1, sh2, c).hl(sh2, c).clip(sh2).background(c.surface).border(1.dp, c.line, sh2).padding(17.dp),
