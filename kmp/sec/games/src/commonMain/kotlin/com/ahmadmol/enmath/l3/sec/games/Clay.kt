@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
@@ -112,7 +113,8 @@ internal class Clay(val d: DrawScope, private val tm: TextMeasurer?, private val
         val x0 = when (anchor) { 0 -> x - lr.size.width / 2f; 1 -> x - lr.size.width; else -> x }
         val tl = Offset(x0, y - lr.firstBaseline)
         if (halo != null) d.drawText(lr, color = halo, topLeft = tl, alpha = a, drawStyle = Stroke(haloW, join = StrokeJoin.Round))
-        d.drawText(lr, topLeft = tl, alpha = a)
+        // Fill and the colour explicitly: on Android the layout keeps the halo call's stroke and colour otherwise
+        d.drawText(lr, color = c, topLeft = tl, alpha = a, drawStyle = Fill)
     }
 
     fun rot(a: Float, x: Float, y: Float, block: () -> Unit) { d.rotate(a, Offset(x, y)) { block() } }

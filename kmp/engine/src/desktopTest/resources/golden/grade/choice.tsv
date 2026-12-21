@@ -1,0 +1,15 @@
+# kind	expected	options	student	verdict	form	misconception
+choice	b	-	b	CORRECT	-	-
+choice	b	-	B	CORRECT	-	-
+choice	b	-	a	INCORRECT	-	-
+choice	b	distractors=a:MISC-SIGN	a	INCORRECT	-	MISC-SIGN
+choice	b	-	a, b	INCORRECT	-	-
+choice	a,c	-	a, c	CORRECT	-	-
+choice	a,c	-	c a	CORRECT	-	-
+choice	a,c	-	a	PARTIAL	-	-
+choice	a,c	-	a, b	INCORRECT	-	-
+choice	a,c	-	a, b, c	PARTIAL	-	-
+choice	a,c	-	b	INCORRECT	-	-
+choice	a,c	distractors=b:MISC-SQUARE-SUM	b	INCORRECT	-	MISC-SQUARE-SUM
+choice	b	distractors=a:MISC-QF-DENOM|c:MISC-QF-SIGN	a	INCORRECT	-	MISC-QF-DENOM
+choice	b	distractors=a:MISC-COORD-SWAP	a	INCORRECT	-	MISC-COORD-SWAP

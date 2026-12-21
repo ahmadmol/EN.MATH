@@ -70,7 +70,9 @@ import com.ahmadmol.enmath.l3.ui.elev
 import com.ahmadmol.enmath.l3.ui.hl
 import com.ahmadmol.enmath.l3.ui.press
 import com.ahmadmol.enmath.l3.ui.r
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -173,7 +175,14 @@ private val EXAMPLES = mapOf(
         "x^{2}+x+1=0" to listOf("x", "pow", "2", "right", "+", "x", "+", "1", "=", "0"),
     ),
 )
-private val DEFAULT_EQ = listOf("2", "x", "pow", "2", "right", "−", "5", "x", "+", "3", "=", "0")
+/** The equation the solver opens with. Grade 9: one its book solves (factoring, owner's choice 2026-12-21); the engine declines 2x² − 5x + 3 = 0 for Grade 9. */
+private val DEFAULT_EQ = mapOf(
+    "g9" to listOf("x", "pow", "2", "right", "−", "7", "x", "+", "1", "2", "=", "0"),
+    "bac" to listOf("2", "x", "pow", "2", "right", "−", "5", "x", "+", "3", "=", "0"),
+)
+internal val DEFAULT_TEX = mapOf("g9" to "x^{2}-7x+12=0", "bac" to "2x^{2}-5x+3=0")
+/** The default equation's coefficients (a, b, c) for a solution opened without any. */
+private val DEFAULT_ABC = mapOf("g9" to Triple(1.0, -7.0, 12.0), "bac" to Triple(2.0, -5.0, 3.0))
 private val UNSUP_EQ = listOf("sin", "x", "=", "frac", "x", "right", "2")
 
 internal fun regSolver() = EM.reg(
@@ -192,7 +201,7 @@ private fun Solver(p: P, state: String) {
             ScrBody(Modifier.weight(1f), scr = scr) {
                 Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth()) {
                     OverlineT(t("المعادلة", "Equation"), Modifier.padding(bottom = 8.dp))
-                    StaticField("2x^{2}-5x+3=0")
+                    StaticField(DEFAULT_TEX.getValue(EM.st.stage))
                 }
                 Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Spinner(36.dp)
@@ -204,7 +213,7 @@ private fun Solver(p: P, state: String) {
             return@Column
         }
         val keys = (p["keys"] as? List<*>)?.map { it.toString() }
-        val mf = remember(p, state) { MField().apply { set(if (state == "unsupported") UNSUP_EQ else keys ?: DEFAULT_EQ) } }
+        val mf = remember(p, state) { MField().apply { set(if (state == "unsupported") UNSUP_EQ else keys ?: DEFAULT_EQ.getValue(EM.st.stage)) } }
         var busy by remember(mf) { mutableStateOf(false) }
         /** the lin the inline «unsupported» banner was raised for (it clears as soon as the field changes) */
         var inl by remember(mf) { mutableStateOf<String?>(if (state == "unsupported") mf.lin() else null) }
@@ -262,15 +271,18 @@ private fun Solver(p: P, state: String) {
                 "unsup" -> { mf.mark = false; inl = mf.lin() }
                 else -> {
                     busy = true
-                    pendingSolve.value = p("a" to a.a, "b" to a.b, "c" to a.c, "src" to mf.tex())
+                    pendingSolve.value = p("a" to a.a, "b" to a.b, "c" to a.c, "src" to mf.tex(), "lin" to mf.lin())
                 }
             }
         }
         val go = pendingSolve.value
         if (busy && go != null) LaunchedEffect(go) {
+            // the engine solves off the main thread while the «Solving…» line shows
+            val linear = abs(num(go, "a", 0.0)) < 1e-12
+            val sol = withContext(Dispatchers.Default) { engineSolution(go["lin"] as String, EM.isBac, linear) }
             delay(if (EM.st.static) 0 else 650)
             pendingSolve.value = null
-            EM.go("solution", go)
+            EM.go("solution", go + ("sol" to sol))
         }
     }
 }
@@ -308,7 +320,8 @@ private fun StaticField(tex: String) {
 /* ═══════════ 5 · solution (SCR-TLS-05) ═══════════ */
 
 internal class SStep(val rule: Ar, val tex: List<String>, val why: Ar, val note: Ar? = null)
-internal class Sol(val steps: List<SStep>, val roots: List<Double>, val kind: String)
+/** [answer]: the exact solution set in TeX when the engine solved it; otherwise the card prints [roots]. */
+internal class Sol(val steps: List<SStep>, val roots: List<Double>, val kind: String, val answer: String? = null)
 
 private fun nz(v: Double) = v != 0.0 && !v.isNaN()
 
@@ -417,9 +430,12 @@ private fun saveSol() = EM.toast(t("حُفظ الحل في دفتري", "Saved t
 private fun Solution(p: P) {
     val c = L3.c
     val bac = EM.isBac
-    val a = num(p, "a", 2.0); val b = num(p, "b", -5.0); val cc = num(p, "c", 3.0)
+    val d = DEFAULT_ABC.getValue(EM.st.stage)
+    val a = num(p, "a", d.first); val b = num(p, "b", d.second); val cc = num(p, "c", d.third)
     val src = p["src"] as? String
-    val sol = remember(p) { buildSolution(a, b, cc, src) }
+    val sol = remember(p) {
+        (p["sol"] as? Sol) ?: engineSolution((p["lin"] as? String) ?: linOf(a, b, cc), bac, abs(a) < 1e-12) ?: buildSolution(a, b, cc, src)
+    }
     var shown by remember(p) { mutableIntStateOf(1) }
     var before by remember(p) { mutableIntStateOf(0) }
     var fresh by remember(p) { mutableIntStateOf(0) }
@@ -510,7 +526,7 @@ private fun Final(sol: Sol, a: Double, b: Double, c0: Double, modifier: Modifier
             ) { Ic("check", size = 24.dp, color = c.surface) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Txt(t("الحل", "Answer"), cssT(12f), color = c.onOkCont.copy(alpha = .85f))
-                M(setTex(sol.roots), size = L3.t.sz(24.8f), color = c.onOkCont)
+                M(sol.answer ?: setTex(sol.roots), size = L3.t.sz(24.8f), color = c.onOkCont)
             }
             Art("target", 56, Modifier.vMargin((-8).dp, (-8).dp))
         }
@@ -523,7 +539,9 @@ private fun Final(sol: Sol, a: Double, b: Double, c0: Double, modifier: Modifier
                 "xmin" to xmin, "xmax" to xmax, "ymin" to ymin, "ymax" to ymax, "w" to 320, "h" to 220, "fns" to listOf(mapOf("f" to f)),
                 "points" to sol.roots.mapIndexed { i, rt ->
                     val two = sol.roots.size > 1 && i == 0
-                    mapOf("x" to rt, "y" to 0.0, "cls" to "solid", "label" to dec(rnd(rt, 3)), "dx" to if (two) -14 else 6, "dy" to if (two) 16 else -10)
+                    // a whole-number root is already printed by the axis tick under it: a second label would sit on top of it
+                    val whole = abs(rt - kotlin.math.round(rt)) < 1e-9
+                    mapOf("x" to rt, "y" to 0.0, "cls" to "solid", "label" to if (whole) "" else dec(rnd(rt, 3)), "dx" to if (two) -14 else 6, "dy" to if (two) 16 else -10)
                 },
                 "draw" to !EM.st.static, "alt" to "parabola",
             )

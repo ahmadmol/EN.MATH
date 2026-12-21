@@ -22,6 +22,7 @@ kotlin {
             api(project(":core"))
             api(project(":math"))
             api(project(":ex"))
+            implementation(project(":engine"))
         }
         val desktopMain by getting {
             dependencies {

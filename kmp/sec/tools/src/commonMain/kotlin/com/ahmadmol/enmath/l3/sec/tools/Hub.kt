@@ -134,7 +134,7 @@ private fun Hero(locked: Boolean, bac: Boolean) {
     val art = if (bac) "derivative" else "lightbulb"
     val ov = if (bac) t("دراسة تابع", "Function study") else t("حل خطوة بخطوة", "Step-by-step solver")
     val h = if (bac) t("ادرس أي تابع بالترتيب الذي يطلبه الامتحان", "Study a function in the order the exam expects") else t("اكتب معادلتك وافهم سبب كل خطوة", "Type your equation and see why each step works")
-    val tex = if (bac) "f(x)=x-1+\\frac{4}{x+1}" else "2x^{2}-5x+3=0"
+    val tex = if (bac) "f(x)=x-1+\\frac{4}{x+1}" else DEFAULT_TEX.getValue("g9")
     val cta = if (bac) t("ابدأ الدراسة", "Start the study") else t("افتح المحلّل", "Open the solver")
     val sh = r(24.dp)
     Box(

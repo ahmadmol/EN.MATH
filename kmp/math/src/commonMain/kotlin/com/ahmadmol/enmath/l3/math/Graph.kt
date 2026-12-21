@@ -134,7 +134,9 @@ private fun DrawScope.svgText(t: Pair<TextLayoutResult, Float>, x: Float, y: Flo
     val left = when (anchor) { 1 -> x - w / 2f; 2 -> x - w; else -> x }
     val top = y - t.second
     if (halo != null && haloW > 0f) drawText(r, halo, Offset(left, top), drawStyle = Stroke(haloW, miter = 4f, join = StrokeJoin.Miter))
-    drawText(r, color, Offset(left, top))
+    // Fill explicitly: on Android a TextLayoutResult keeps the draw style of the call before, so without it the text
+    // came out in the halo's thick stroke (point labels as solid blobs)
+    drawText(r, color, Offset(left, top), drawStyle = Fill)
 }
 
 /**

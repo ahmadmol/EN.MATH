@@ -1,0 +1,51 @@
+# op	input	args	result	excluded	rules
+simplify	1/2 + 1/3		5/6		algebra.common_denominator,algebra.sum
+simplify	2/3 × 9/4		3/2		algebra.multiply,algebra.reduce
+simplify	(2/3) ÷ (4/5)		5/6		algebra.reciprocal,algebra.multiply,algebra.reduce
+simplify	6/8		3/4		algebra.reduce
+simplify	(1/2 + 1/3) × 6		5		algebra.common_denominator,algebra.sum,algebra.multiply,algebra.reduce
+simplify	1/2 − 1/3		1/6		algebra.common_denominator,algebra.sum
+simplify	5 − 1/4		19/4		algebra.common_denominator,algebra.sum
+simplify	3/4 + 1/4		1		algebra.sum,algebra.reduce
+simplify	5/6 − 1/6		2/3		algebra.sum,algebra.reduce
+simplify	2/5 + 3/10		7/10		algebra.common_denominator,algebra.sum
+simplify	7/12 − 1/4		1/3		algebra.common_denominator,algebra.sum,algebra.reduce
+simplify	1/3 + 1/4 + 1/6		3/4		algebra.common_denominator,algebra.sum,algebra.reduce
+simplify	3/8 × 4/9		1/6		algebra.multiply,algebra.reduce
+simplify	(5/6) ÷ (10/3)		1/4		algebra.reciprocal,algebra.multiply,algebra.reduce
+simplify	12/18		2/3		algebra.reduce
+simplify	−9/12		−3/4		algebra.reduce
+simplify	24/36		2/3		algebra.reduce
+simplify	2 + 3/5		13/5		algebra.common_denominator,algebra.sum
+simplify	1 − 2/7		5/7		algebra.common_denominator,algebra.sum
+simplify	3/4 × 8		6		algebra.multiply,algebra.reduce
+simplify	6 × 5/9		10/3		algebra.multiply,algebra.reduce
+simplify	(3/4) ÷ 6		1/8		algebra.multiply,algebra.reduce
+simplify	4 ÷ (2/3)		6		algebra.reciprocal,algebra.multiply,algebra.reduce
+simplify	1/2 × 1/2 + 1/4		1/2		algebra.multiply,algebra.sum,algebra.reduce
+simplify	(1/2)² + (1/2)		3/4		algebra.power.compute,algebra.common_denominator,algebra.sum
+simplify	2/3 − 3/4		−1/12		algebra.common_denominator,algebra.sum
+simplify	−1/2 + 1/3		−1/6		algebra.common_denominator,algebra.sum
+simplify	−2/3 − 1/6		−5/6		algebra.common_denominator,algebra.sum
+simplify	(1/3 − 1/2) × 6		−1		algebra.common_denominator,algebra.sum,algebra.multiply,algebra.reduce
+simplify	(2/3 + 1/6) ÷ (5/2)		1/3		algebra.common_denominator,algebra.sum,algebra.reciprocal,algebra.multiply,algebra.reduce
+simplify	1/(1/2)		2		algebra.reciprocal
+simplify	(3/5)/(9/10)		2/3		algebra.reciprocal,algebra.multiply,algebra.reduce
+simplify	(1 + 1/2)/(1 − 1/2)		3		algebra.common_denominator,algebra.sum,algebra.reciprocal,algebra.multiply,algebra.reduce
+simplify	5/15 + 4/12		2/3		algebra.reduce,algebra.sum
+simplify	10/4 − 1/2		2		algebra.reduce,algebra.sum,algebra.reduce
+simplify	3/7 + 4/7		1		algebra.sum,algebra.reduce
+simplify	1/10 + 1/100		11/100		algebra.common_denominator,algebra.sum
+simplify	2/9 × 3/4 × 6		1		algebra.multiply,algebra.multiply,algebra.reduce
+simplify	(4/9) ÷ (2/3) ÷ 2		1/3		algebra.reciprocal,algebra.multiply,algebra.reduce
+simplify	7/8 − 3/8 + 1/8		5/8		algebra.sum
+simplify	1/6 + 1/9		5/18		algebra.common_denominator,algebra.sum
+simplify	5/12 + 7/18		29/36		algebra.common_denominator,algebra.sum
+simplify	(−3/4) × (2/9)		−1/6		algebra.multiply,algebra.reduce
+simplify	(−1/2) ÷ (−1/4)		2		algebra.reciprocal,algebra.multiply,algebra.reduce
+simplify	2 − 1/2 − 1/3		7/6		algebra.common_denominator,algebra.sum
+simplify	(2/5)²		4/25		algebra.power.compute
+simplify	3 × (1/3)		1		algebra.multiply,algebra.reduce
+simplify	1/2 + 2/4		1		algebra.reduce,algebra.sum,algebra.reduce
+simplify	35/45		7/9		algebra.reduce
+simplify	(1/4 + 1/4) × (2/3)		1/3		algebra.sum,algebra.multiply,algebra.reduce

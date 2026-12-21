@@ -1,0 +1,51 @@
+# op	input	args	result	excluded	rules
+simplify	x² × x³		x⁵		algebra.monomial
+simplify	(x²)³		x⁶		algebra.power.power
+simplify	x⁵/x²		x³	0	algebra.rational.excluded,algebra.monomial
+simplify	(2x³)²		4x⁶		algebra.power.of_product
+simplify	2^(-3)		1/8		algebra.power.negative,algebra.power.compute
+simplify	(2/3)^(-2)		9/4		algebra.power.negative,algebra.power.compute
+simplify	5⁰		1		algebra.power.zero
+simplify	a³ × a⁴		a⁷		algebra.monomial
+simplify	y⁷ ÷ y³		y⁴	0	algebra.rational.excluded,algebra.monomial
+simplify	(a³)²		a⁶		algebra.power.power
+simplify	(3x)²		9x²		algebra.power.of_product
+simplify	(−2a)³		−8a³		algebra.power.of_product
+simplify	(x²y)³		x⁶y³		algebra.power.of_product
+simplify	2x² × 3x³		6x⁵		algebra.monomial
+simplify	6a⁵ ÷ (2a²)		3a³	0	algebra.rational.excluded,algebra.monomial
+simplify	(2/3)²		4/9		algebra.power.compute
+simplify	(−1/2)³		−1/8		algebra.power.compute
+simplify	10^(-2)		1/100		algebra.power.negative,algebra.power.compute
+simplify	3^(-1)		1/3		algebra.power.negative
+simplify	2⁵ × 2^(-3)		4		algebra.power.same_base,algebra.power.compute
+simplify	x^(-2) × x⁵		x³	0	algebra.rational.excluded,algebra.monomial
+simplify	(a²b³)²		a⁴b⁶		algebra.power.of_product
+simplify	(−x)²		x²		algebra.power.of_product
+simplify	(−x)³		−x³		algebra.power.of_product
+simplify	2³ × 2²		32		algebra.power.same_base,algebra.power.compute
+simplify	3⁶ ÷ 3⁴		9		algebra.power.same_base,algebra.power.compute
+simplify	(5²)²		625		algebra.power.compute,algebra.power.compute
+simplify	4a × 5a²		20a³		algebra.monomial
+simplify	−3x² × 2x		−6x³		algebra.monomial
+simplify	(x/2)²		x²/4		algebra.power.of_product
+simplify	(2/x)³		8/x³	0	algebra.rational.excluded,algebra.power.of_quotient
+simplify	x⁰ + 1		2		algebra.power.zero,algebra.sum
+simplify	(ab)⁰		1		algebra.power.zero
+simplify	2a²b × 3ab²		6a³b³		algebra.monomial
+simplify	12x⁴y ÷ (4x²y)		3x²		algebra.monomial
+simplify	(x³)^0		1		algebra.power.zero
+simplify	x × x × x		x³		algebra.monomial
+simplify	5x × (−2x)		−10x²		algebra.monomial
+simplify	(3a²)² × a		9a⁵		algebra.power.of_product,algebra.monomial
+simplify	x⁸ ÷ x⁸		1	0	algebra.rational.excluded,algebra.monomial
+simplify	a⁻¹ × a³		a²	0	algebra.rational.excluded,algebra.monomial
+simplify	(2^(-1))²		1/4		algebra.power.negative,algebra.power.compute
+simplify	(1/3)^(-1)		3		algebra.power.negative,algebra.power.compute
+simplify	4^(-2)		1/16		algebra.power.negative,algebra.power.compute
+simplify	(−3)^(-2)		1/9		algebra.power.negative,algebra.power.compute
+simplify	(xy)³ ÷ (xy)		x²y²		algebra.power.of_product,algebra.monomial
+simplify	2^10		1024		algebra.power.compute
+simplify	(−2)⁴ − 2⁴		0		algebra.power.compute,algebra.sum
+simplify	(2x)³ ÷ (4x)		2x²	0	algebra.rational.excluded,algebra.power.of_product,algebra.monomial
+simplify	(a⁵)² ÷ a³		a⁷	0	algebra.rational.excluded,algebra.power.power,algebra.monomial

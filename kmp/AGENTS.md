@@ -12,6 +12,8 @@ copied with `docs/` and `specs/_template.md` on 2026-12-21. Where the two disagr
 ## Where the code stands (known gaps, see the gap list in the owner's doc)
 - There are no ViewModels yet. The state lives in `EM.st`; screens navigate with `EM.go(id, p)`, `EM.back()`, `EM.tab(k)`.
 - Persistence: the profile and settings are saved with SQLDelight in `:data` (`specs/profile-persistence.md`). `:core` declares `Store` and `Saved`; `MainActivity` injects `androidStore(context)`. A new saved field goes in `Saved`, `EM.saved()` / `EM.restore()`, a `.sq` column and `SqlStore`, with a test. Progress, XP and mistakes are still demo data.
+- Maths engine: `:engine` is the legacy `:core:math` from `main`, moved unchanged (package `com.ahmadmol.enmath.core.math`, entry `MathEngine`). It is JVM Kotlin (`java.math`), which works because both targets are JVM; an iOS target would need it ported first. Its 250 tests run with `:engine:desktopTest`. Do not edit its maths here without the same test discipline as on `main`.
+- The solver (`sec/tools/EngineSolve.kt`) takes its steps from `MathEngine.solve` with the student's stage, off the main thread. When the engine declines an equation for the stage, the screen keeps the site's own solution.
 - Strings are inline, in both languages, through `EM.t(ar, en)`. There is no iOS target: Android plus `desktop` (JVM), used only for renders.
 - New code follows the kit. Existing screens move to a contract + ViewModel one at a time, when they get real data. Never rewrite them all at once.
 
