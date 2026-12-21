@@ -339,8 +339,10 @@ internal val OutCubic = Easing { 1f - (1f - it) * (1f - it) * (1f - it) }
 
 /** cnt(): a number that counts up from 0 (900 ms after 180 ms); still / reduced motion shows it at once */
 @Composable
-internal fun CountUp(to: Int, style: TextStyle, color: Color, modifier: Modifier = Modifier, prefix: String = "", suffix: String = "") {
-    val still = Mo.still || to == 0
+internal fun CountUp(to: Int, style: TextStyle, color: Color, modifier: Modifier = Modifier, prefix: String = "", suffix: String = "", id: String? = null) {
+    // with an [id], a number seen before at the same value is shown at once
+    val fresh = remember { id == null || EM.countFresh(id, to) }
+    val still = Mo.still || to == 0 || !fresh
     val a = remember { Animatable(if (still) to.toFloat() else 0f) }
     LaunchedEffect(Unit) { if (!still) { delay(180); a.animateTo(to.toFloat(), tween(900, easing = OutCubic)) } }
     BasicText("$prefix${kotlin.math.round(a.value).toInt()}$suffix", modifier, style.copy(color = color))

@@ -226,9 +226,11 @@ private fun Solver(p: P, state: String) {
                         Spinner(16.dp, 2.dp)
                         Txt(t("أحلّ…", "Solving…"), cssT(13f), color = c.ink2)
                     } else {
-                        val dot = when (r.k) { "quad", "lin" -> c.ok; "empty" -> c.line2; else -> c.hint }
+                        // after «حل» on an incomplete equation the field turns red: say why in the same red, not in grey
+                        val failed = forced != null
+                        val dot = when { failed -> c.bad; r.k == "quad" || r.k == "lin" -> c.ok; r.k == "empty" -> c.line2; else -> c.hint }
                         Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
-                        Txt(T(KIND_TXT[r.k]), cssT(13f), color = c.ink2)
+                        Txt(T(KIND_TXT[r.k]), if (failed) cssT(13f).copy(fontWeight = FontWeight.W600) else cssT(13f), color = if (failed) c.bad else c.ink2)
                     }
                 }
                 if (inl != null) {
@@ -256,7 +258,7 @@ private fun Solver(p: P, state: String) {
             if (busy) return@Dock
             val a = analyse(mf.lin())
             when (a.k) {
-                "empty", "noeq", "novar" -> { mf.mark = false; forced = a; forcedLin.value = mf.lin() }
+                "empty", "noeq", "novar" -> { mf.mark = false; forced = a; forcedLin.value = mf.lin(); EM.buzz(12) }
                 "unsup" -> { mf.mark = false; inl = mf.lin() }
                 else -> {
                     busy = true

@@ -38,7 +38,11 @@ private val BIDI_RUN = Regex("""[0-9A-Za-z√π∞(|−-][0-9A-Za-z√π∞²³�
 private val BIDI_OP = Regex("""[=+−×÷<>≤≥≠/()|^-]|\d\s+\d""")
 fun bidi(s: String): String {
     if (EM.st.lang != "ar" || !BIDI_OP.containsMatchIn(s) || s.none { it.isLetterOrDigit() && it.code < 128 }) return s
-    return BIDI_RUN.replace(s) { m -> if (m.value.length < 3 || !BIDI_OP.containsMatchIn(m.value)) m.value else "⁦${m.value}⁩" }
+    // a short signed number ("−1") is isolated too, or an RTL paragraph shows it as "1−"
+    return BIDI_RUN.replace(s) { m ->
+        val signed = m.value.length >= 2 && (m.value[0] == '−' || m.value[0] == '-') && m.value[1].isDigit()
+        if ((m.value.length < 3 && !signed) || !BIDI_OP.containsMatchIn(m.value)) m.value else "⁦${m.value}⁩"
+    }
 }
 
 /**

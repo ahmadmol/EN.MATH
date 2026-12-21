@@ -334,7 +334,7 @@ internal class Fx(val pos: String, val fl: Boolean = false, val d: Int? = null, 
  * width rises in; the [fx] pop in around it (physical positions), some float.
  */
 @Composable
-internal fun Scene(tone: Color, calm: Boolean, char: String?, mood: String, h: Dp = 268.dp, cw: Float = .84f, fx: List<Fx> = emptyList(), modifier: Modifier = Modifier) {
+internal fun Scene(tone: Color, calm: Boolean, char: String?, mood: String, h: Dp = 268.dp, cw: Float = .84f, fx: List<Fx> = emptyList(), modifier: Modifier = Modifier, charEnter: Boolean = true) {
     val c = L3.c
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         val w = minOf(maxWidth, 320.dp)
@@ -366,7 +366,8 @@ internal fun Scene(tone: Color, calm: Boolean, char: String?, mood: String, h: D
             ) {
                 if (char != null) {
                     val who = archW * cw
-                    Box(Modifier.align(Alignment.BottomCenter).width(who).enter(delay = 60, dur = 700, easing = Mo.dec, dyFrac = .16f)) {
+                    // [charEnter] false: the student is already there (a pager page swiped in must never show an empty arch)
+                    Box(Modifier.align(Alignment.BottomCenter).width(who).then(if (charEnter) Modifier.enter(delay = 60, dur = 700, easing = Mo.dec, dyFrac = .16f) else Modifier)) {
                         Char(char, mood, who)
                     }
                 }

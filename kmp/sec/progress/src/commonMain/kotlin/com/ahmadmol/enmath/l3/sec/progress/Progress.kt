@@ -190,8 +190,10 @@ internal fun kf(t: Float, at: FloatArray, v: FloatArray, e: Easing = LinearEasin
 
 /** count numbers up from 0 on mount (750 ms, ease-out cubic); the final value when motion is still */
 @Composable
-internal fun countUp(to: Int, key: Any? = Unit): Int {
-    if (Mo.still || to <= 0) return to
+internal fun countUp(to: Int, key: Any? = Unit, id: String? = null): Int {
+    // with an [id], a number seen before at the same value is shown at once
+    val fresh = remember(key, to) { id == null || EM.countFresh(id, to) }
+    if (Mo.still || to <= 0 || !fresh) return to
     val a = remember(key, to) { Animatable(0f) }
     LaunchedEffect(key, to) { a.animateTo(1f, tween(750, easing = LinearEasing)) }
     val k = a.value

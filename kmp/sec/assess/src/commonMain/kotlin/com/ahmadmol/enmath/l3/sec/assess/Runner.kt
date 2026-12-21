@@ -61,6 +61,7 @@ import com.ahmadmol.enmath.l3.core.mix
 import com.ahmadmol.enmath.l3.ex.QSt
 import com.ahmadmol.enmath.l3.ex.QT
 import com.ahmadmol.enmath.l3.math.Keypad
+import com.ahmadmol.enmath.l3.ui.BackGuard
 import com.ahmadmol.enmath.l3.ui.Banner
 import com.ahmadmol.enmath.l3.ui.Btn
 import com.ahmadmol.enmath.l3.ui.Foot
@@ -244,6 +245,7 @@ private fun RunTop(run: Run) {
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         IBtn("close", label = tr("خروج", "Exit")) { run.exit() }
+        BackGuard { run.exit() }
         if (run.exam) {
             Column(Modifier.weight(1f)) {
                 Tx(run.cfg.title, style = L3.t.labelS, maxLines = 1)

@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -90,6 +91,7 @@ import com.ahmadmol.enmath.l3.ui.Hr
 import com.ahmadmol.enmath.l3.ui.IBtn
 import com.ahmadmol.enmath.l3.ui.ITile
 import com.ahmadmol.enmath.l3.ui.Ic
+import com.ahmadmol.enmath.l3.ui.fadeEdges
 import com.ahmadmol.enmath.l3.ui.Ill
 import com.ahmadmol.enmath.l3.ui.Li
 import com.ahmadmol.enmath.l3.ui.LiList
@@ -640,7 +642,9 @@ private fun LessonRefScreen() {
                     Column(Modifier.weight(1f)) {
                         FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Box(Modifier.align(Alignment.CenterVertically)) { StruckM(x.bad, L3.t.sz(17.6f), c.bad) }
-                            Ic("chevF", Modifier.align(Alignment.CenterVertically), size = 16.dp, color = c.ink3)
+                            // a forward arrow (wrong → right), never a chevron: "‹" reads as "less than" next to maths
+                            val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
+                            Ic("arrow", Modifier.align(Alignment.CenterVertically).then(if (ltr) Modifier.scale(-1f, 1f) else Modifier), size = 18.dp, color = c.ink3, noflip = true)
                             Box(Modifier.align(Alignment.CenterVertically)) {
                                 if (x.goodT != null) Tx(EM.T(x.goodT), style = L3.t.base.copy(fontWeight = FontWeight.W600), color = c.ok)
                                 else M(x.good!!, size = L3.t.sz(17.6f), color = c.ok)
@@ -661,7 +665,7 @@ private fun LessonRefScreen() {
         }
         Sec(EM.t("مهارات مرتبطة", "Related skills"))
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Sp.gutter, vertical = 4.dp),
+            Modifier.fillMaxWidth().let { val hs = rememberScrollState(); it.fadeEdges(hs).horizontalScroll(hs) }.padding(horizontal = Sp.gutter, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) { R.rel.forEach { Chip(EM.T(it), icon = "mosaic") { EM.go("skillmap") } } }
     }

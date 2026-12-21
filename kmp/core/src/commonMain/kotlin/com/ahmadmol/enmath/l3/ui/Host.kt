@@ -68,6 +68,20 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
+/** the stack entry a screen is drawn for (BackGuard) */
+val LocalEntryKey = androidx.compose.runtime.compositionLocalOf { -1 }
+
+/** the system back gesture on this screen runs [onBack] instead of leaving (e.g. the same exit dialog as the ✕) */
+@Composable
+fun BackGuard(onBack: () -> Unit) {
+    val k = LocalEntryKey.current
+    val cb = androidx.compose.runtime.rememberUpdatedState(onBack)
+    androidx.compose.runtime.DisposableEffect(k) {
+        if (k >= 0) EM.backGuards[k] = { cb.value() }
+        onDispose { EM.backGuards.remove(k) }
+    }
+}
+
 /** the platform's back gesture (Android); no-op elsewhere */
 @Composable
 expect fun PlatformBack(enabled: Boolean, onBack: () -> Unit)
@@ -90,7 +104,11 @@ fun L3Root(start: String = "splash") {
     L3Theme {
         val rtl = EM.st.lang == "ar"
         CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr, LocalInsets provides platformInsets()) {
-            PlatformBack(enabled = EM.stack.size > 1 || EM.overlays.isNotEmpty() || EM.stack.lastOrNull()?.id != "home") { EM.back() }
+            PlatformBack(enabled = EM.stack.size > 1 || EM.overlays.isNotEmpty() || EM.stack.lastOrNull()?.id != "home") {
+                // a screen with a BackGuard (quiz, lesson) asks first, the way its ✕ does; an open dialog or sheet just closes
+                val guard = if (EM.overlays.isEmpty()) EM.stack.lastOrNull()?.let { EM.backGuards[it.key] } else null
+                if (guard != null) guard() else EM.back()
+            }
             AppFrame()
         }
     }
@@ -131,24 +149,28 @@ private fun ScreenStack() {
         contentKey = { it.key },
         label = "screens",
         modifier = Modifier.fillMaxSize(),
-    ) { e -> ScreenView(e, play = anim == "fwd" || anim == "tab" || anim == "up") }
+    ) { e -> ScreenView(e, play = anim == "fwd" || anim == "up") }
 }
 
 private fun transition(anim: String, dirx: Int): ContentTransform {
-    if (EM.st.static || anim == "none") return EnterTransition.None togetherWith ExitTransition.None
+    // a bottom-bar tab swaps the screen at once: the bar stays put and nothing fades out and back in (owner, 2026-12-21)
+    if (EM.st.static || anim == "none" || anim == "tab") return EnterTransition.None togetherWith ExitTransition.None
     val lg = Mo.lg; val md = Mo.md; val sm = Mo.sm
+    // fade-through: the old screen is gone (xs) before the new one fades in, so two half-clear screens never overlap
+    val out = Mo.xs
+    val fadeInAfter = fadeIn(tween((lg - out).coerceAtLeast(0), delayMillis = out, easing = Mo.dec))
     return when (anim) {
-        "fwd" -> (slideInHorizontally(tween(lg, easing = Mo.dec)) { (dirx * .24f * it).toInt() } + fadeIn(tween(lg, easing = Mo.dec))) togetherWith
-            (slideOutHorizontally(tween(md, easing = Mo.acc)) { (dirx * -.14f * it).toInt() } + fadeOut(tween(md, easing = Mo.acc)))
-        "back" -> (slideInHorizontally(tween(lg, easing = Mo.dec)) { (dirx * -.14f * it).toInt() } + fadeIn(tween(lg, easing = Mo.dec))) togetherWith
-            (slideOutHorizontally(tween(md, easing = Mo.acc)) { (dirx * .24f * it).toInt() } + fadeOut(tween(md, easing = Mo.acc)))
+        "fwd" -> (slideInHorizontally(tween(lg, easing = Mo.dec)) { (dirx * .12f * it).toInt() } + fadeInAfter) togetherWith
+            (slideOutHorizontally(tween(out, easing = Mo.acc)) { (dirx * -.06f * it).toInt() } + fadeOut(tween(out, easing = Mo.acc)))
+        "back" -> (slideInHorizontally(tween(lg, easing = Mo.dec)) { (dirx * -.12f * it).toInt() } + fadeInAfter) togetherWith
+            (slideOutHorizontally(tween(out, easing = Mo.acc)) { (dirx * .06f * it).toInt() } + fadeOut(tween(out, easing = Mo.acc)))
         "up" -> (slideInVertically(tween(lg, easing = Mo.dec)) { it }) togetherWith fadeOut(tween(sm, easing = Mo.acc))
         "down" -> ContentTransform(
             fadeIn(tween(md, easing = Mo.dec)) + scaleIn(tween(md, easing = Mo.dec), initialScale = .985f),
             slideOutVertically(tween(md, easing = Mo.acc)) { it },
             targetContentZIndex = -1f,
         )
-        else -> (fadeIn(tween(md, easing = Mo.dec)) + scaleIn(tween(md, easing = Mo.dec), initialScale = .985f)) togetherWith fadeOut(tween(sm, easing = Mo.acc))
+        else -> (fadeIn(tween((md - out).coerceAtLeast(0), delayMillis = out, easing = Mo.dec)) + scaleIn(tween(md, easing = Mo.dec), initialScale = .985f)) togetherWith fadeOut(tween(out, easing = Mo.acc))
     }
 }
 
@@ -160,7 +182,7 @@ fun ScreenView(e: Entry, play: Boolean = false) {
     @Suppress("UNUSED_VARIABLE") val tick = EM.tick
     val st = EM.st.state.let { if (it in def.states) it else "default" }
     val ctx = com.ahmadmol.enmath.l3.core.Ctx(st, EM.st.stage)
-    CompositionLocalProvider(LocalCascade provides (play && !Mo.still), LocalNavPad provides if (def.nav) 8.dp else 0.dp) {
+    CompositionLocalProvider(LocalCascade provides (play && !Mo.still), LocalNavPad provides if (def.nav) 8.dp else 0.dp, LocalEntryKey provides e.key) {
         Column(Modifier.fillMaxSize().background(c.bg).clickable(remember { MutableInteractionSource() }, null, enabled = false) {}) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 Ink(c.ink, L3.t.base) {

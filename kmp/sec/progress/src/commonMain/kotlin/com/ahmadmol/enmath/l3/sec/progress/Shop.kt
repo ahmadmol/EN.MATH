@@ -109,7 +109,7 @@ internal fun GemsScreen() {
                     InlineOverline(EM.t("رصيدك", "Your balance"))
                     Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Ic("gem", size = 34.dp, color = c.gem)
-                        BasicText("${countUp(g)}", Modifier.lineBox(L3.t.sz(48f)), style = L3.t.display.copy(fontSize = L3.t.sz(48f), lineHeight = 1.em, fontFeatureSettings = "tnum", color = c.ink))
+                        BasicText("${countUp(g, id = "wallet")}", Modifier.lineBox(L3.t.sz(48f)), style = L3.t.display.copy(fontSize = L3.t.sz(48f), lineHeight = 1.em, fontFeatureSettings = "tnum", color = c.ink))
                     }
                 }
                 // .pile: margin-block -10px -14px; margin-inline-end -8px

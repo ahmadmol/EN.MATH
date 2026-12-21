@@ -111,7 +111,8 @@ internal fun StatsScreen(@Suppress("UNUSED_PARAMETER") p: P, c: Ctx) {
         "target" to EM.t("بلغت الهدف في $met من ${past.size} أيام", "Goal met on $met of ${past.size} days"),
     )
     val cc = L3.c
-    val stag = rememberClock(600, range)
+    // the cards rise in once, on entry; week ↔ month changes the numbers only
+    val stag = rememberClock(600)
     Page(title, large = true, sub = EM.t("أرقامك على جهازك فقط.", "Your numbers stay on your device.")) {
         SegC(listOf(SegItem("week", EM.t("هذا الأسبوع", "This week")), SegItem("month", EM.t("هذا الشهر", "This month"))), range, Modifier.padding(horizontal = 20.dp)) { PS.statsRange = it }
         // KPIs

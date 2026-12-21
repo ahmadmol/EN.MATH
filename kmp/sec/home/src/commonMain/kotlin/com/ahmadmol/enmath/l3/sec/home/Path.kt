@@ -765,12 +765,17 @@ internal fun BoxScope.JumpBtn(ctl: PathCtl) {
     val scope = rememberCoroutineScope()
     val show = ctl.jump && ctl.pop == null
     AnimatedVisibility(
-        show, Modifier.align(Alignment.BottomCenter).padding(bottom = 17.dp),
+        show, Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
         enter = fadeIn(tween(Mo.lg, easing = Mo.spring2)) + scaleIn(tween(Mo.lg, easing = Mo.spring2), initialScale = .9f) + slideInVertically(tween(Mo.lg, easing = Mo.spring2)) { (12 * ctl.density).roundToInt() },
         exit = fadeOut(tween(0)),
     ) {
+      // the path fades out under the pill (no pointer input here: scrolling and taps pass through to the path)
+      Box(
+          Modifier.fillMaxWidth().height(92.dp).background(Brush.verticalGradient(0f to c.bg.copy(alpha = 0f), .55f to c.bg.copy(alpha = .9f), 1f to c.bg)),
+          contentAlignment = Alignment.BottomCenter,
+      ) {
         Row(
-            Modifier.height(44.dp)
+            Modifier.padding(bottom = 17.dp).height(44.dp)
                 .dropShadow(RoundedCornerShape(22.dp), Shadow(radius = 24.dp, spread = (-10).dp, offset = DpOffset(0.dp, 12.dp), color = Color(16, 20, 30).copy(alpha = .5f)))
                 .clip(RoundedCornerShape(22.dp)).background(c.ink)
                 .clickable { scope.launch { ctl.center(true) } }
@@ -780,6 +785,7 @@ internal fun BoxScope.JumpBtn(ctl: PathCtl) {
             Ic(if (ctl.jumpUp) "up" else "down", size = 18.dp, color = c.inkInv)
             Tx(EM.t("اذهب إلى محطتك", "Go to your station"), style = ts(13f, 600, 1.3f, L3.t.bodyFam), color = c.inkInv, maxLines = 1, softWrap = false)
         }
+      }
     }
 }
 

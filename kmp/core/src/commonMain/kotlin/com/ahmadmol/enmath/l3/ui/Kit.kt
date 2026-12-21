@@ -59,6 +59,7 @@ import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.innerShadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -252,13 +253,20 @@ fun Page(
     body: @Composable ColumnScope.() -> Unit,
 ) {
     val scr = rememberScrollState()
-    Column(Modifier.fillMaxSize()) {
-        if (!noTop) TopBar(if (large) "" else title, back = back, close = close, onBack = onBack, scrolled = scr.value > 4, acts = acts)
-        ScrBody(Modifier.weight(1f), scr = if (scroll) scr else null, top = noTop, pad = bodyPad) {
-            if (large) BigTitle(title, sub)
-            body()
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            if (!noTop) TopBar(if (large) "" else title, back = back, close = close, onBack = onBack, scrolled = scr.value > 4, acts = acts)
+            ScrBody(Modifier.weight(1f), scr = if (scroll) scr else null, top = noTop, pad = bodyPad) {
+                if (large) BigTitle(title, sub)
+                body()
+            }
+            if (foot != null) Foot(sep = footSep, content = foot)
         }
-        if (foot != null) Foot(sep = footSep, content = foot)
+        // no top bar: once the page scrolls, the status bar gets the page's background, so content never runs under the clock
+        if (noTop) {
+            val a by androidx.compose.animation.core.animateFloatAsState(if (scr.value > 0) 1f else 0f, tween(Mo.sm), label = "sbar")
+            Box(Modifier.fillMaxWidth().height(LocalInsets.current.top).graphicsLayer { alpha = a }.background(L3.c.bg))
+        }
     }
 }
 
@@ -463,11 +471,29 @@ fun Chip(label: String, on: Boolean = false, icon: String? = null, count: Int? =
 
 class ChipItem(val k: String, val label: String, val icon: String? = null, val count: Int? = null)
 
+/** a horizontal row that scrolls fades at an edge while more chips hide past it (put it before horizontalScroll) */
+fun Modifier.fadeEdges(s: androidx.compose.foundation.ScrollState, w: androidx.compose.ui.unit.Dp = 28.dp): Modifier = this
+    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val f = w.toPx().coerceAtMost(size.width / 3)
+        val rtl = layoutDirection == LayoutDirection.Rtl
+        fun edge(left: Boolean) {
+            val b = if (left) Brush.horizontalGradient(0f to Color.Transparent, 1f to Color.Black, startX = 0f, endX = f)
+            else Brush.horizontalGradient(0f to Color.Black, 1f to Color.Transparent, startX = size.width - f, endX = size.width)
+            drawRect(b, topLeft = Offset(if (left) 0f else size.width - f, 0f), size = androidx.compose.ui.geometry.Size(f, size.height), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+        }
+        // RTL: the start is on the right and the chips continue to the left
+        if (s.value > 0) edge(left = !rtl)           // the start side has scrolled away
+        if (s.value < s.maxValue) edge(left = rtl)   // more chips past the end
+    }
+
 /** ui.chips: a horizontally scrolling chip row */
 @Composable
 fun Chips(items: List<ChipItem>, active: String?, modifier: Modifier = Modifier, onPick: (String) -> Unit) {
+    val s = rememberScrollState()
     Row(
-        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Sp.gutter, vertical = 4.dp),
+        modifier.fillMaxWidth().fadeEdges(s).horizontalScroll(s).padding(horizontal = Sp.gutter, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) { items.forEach { Chip(it.label, it.k == active, it.icon, it.count) { onPick(it.k) } } }
 }

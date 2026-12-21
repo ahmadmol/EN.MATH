@@ -24,7 +24,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -370,7 +373,8 @@ private fun HomeBac(ctl: PathCtl) {
     val me = EM.me()
     val s = curStation()
     val tg = stationTarget(s)
-    val view = (EM.st.extra["homeView"] as? String) ?: "path"
+    // observable: a tab swaps only the content under the tabs (EM.refresh() rebuilt the whole home, which faded out and back in)
+    var view by remember { mutableStateOf((EM.st.extra["homeView"] as? String) ?: "path") }
     val u = pathUnit("bac")
     val rt = rtl()
     // .hm-ready
@@ -460,7 +464,10 @@ private fun HomeBac(ctl: PathCtl) {
     SegC(
         listOf(SegItem("path", EM.t("المسار", "Path")), SegItem("map", EM.t("الخريطة", "Map")), SegItem("plan", EM.t("الخطة", "Plan"))), view,
         Modifier.padding(horizontal = 20.dp).padding(top = 24.dp),
-    ) { v -> EM.st.extra["homeView"] = v; if (v == "path") PathMem.landNext = true; EM.refresh() }
+    ) { v ->
+        EM.st.extra["homeView"] = v; view = v
+        if (v == "path") PathMem.landNext = true else ctl.jump = false  // "go to your station" belongs to the path only
+    }
     UnitBanner("bac")
     when (view) {
         "path" -> Journey("bac", ctl)

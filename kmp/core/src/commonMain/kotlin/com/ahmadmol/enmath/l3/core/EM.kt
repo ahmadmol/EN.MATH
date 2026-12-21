@@ -140,6 +140,12 @@ object EM {
     var tick by mutableIntStateOf(0)
         private set
     val overlays = mutableStateListOf<Overlay>()
+    /** the system back gesture of a screen that must not just leave (a quiz, a lesson): entry key → handler (ui.BackGuard) */
+    val backGuards = mutableMapOf<Int, () -> Unit>()
+
+    /** the last value each named counter showed: a counter counts up only when its value changed since the last visit */
+    private val counted = mutableMapOf<String, Int>()
+    fun countFresh(id: String, to: Int): Boolean = counted.put(id, to) != to
     var toast by mutableStateOf<Toast?>(null)
         private set
     /** confetti bursts: each new value plays one */

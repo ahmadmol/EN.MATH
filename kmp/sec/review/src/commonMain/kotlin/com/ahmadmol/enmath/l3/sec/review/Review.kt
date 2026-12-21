@@ -306,7 +306,7 @@ private fun RvStats(items: List<RvStat>) {
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Ic(s.icon, size = 20.dp, color = s.col)
-                CountUp(s.n, L3.t.h2.copy(lineHeight = 1.1.em, fontFeatureSettings = "tnum", textAlign = TextAlign.Center), c.ink, prefix = s.pre, suffix = s.post)
+                CountUp(s.n, L3.t.h2.copy(lineHeight = 1.1.em, fontFeatureSettings = "tnum", textAlign = TextAlign.Center), c.ink, prefix = s.pre, suffix = s.post, id = "rv-stat-$i")
                 Tx(s.l, style = L3.t.micro.copy(lineHeight = 1.55.em), color = c.ink2, align = TextAlign.Center)
             }
         }
@@ -402,7 +402,7 @@ private fun MistakesScreen(state: String) {
             Column(Modifier.weight(1f)) {
                 OverlineLn(EM.t("التقدّم نحو «مُصلح»", "Progress to fixed"))
                 Row(Modifier.padding(top = 2.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CountUp(fixedN, L3.t.display.copy(lineHeight = 1.1.em, fontFeatureSettings = "tnum"), c.ok, Modifier.alignByBaseline())
+                    CountUp(fixedN, L3.t.display.copy(lineHeight = 1.1.em, fontFeatureSettings = "tnum"), c.ok, Modifier.alignByBaseline(), id = "rv-fixed")
                     Tx(EM.t("من $totalN خطأ", "of $totalN mistakes"), Modifier.alignByBaseline(), style = L3.t.labelS, color = c.ink2)
                 }
                 GBar(fixedN.toFloat() / totalN, c.ok, 8.dp)

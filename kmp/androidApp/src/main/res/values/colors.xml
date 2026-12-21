@@ -1,1 +1,5 @@
-<resources><color name="l3_bg">#F6F4EE</color></resources>
+<resources>
+    <color name="l3_bg">#F6F4EE</color>
+    <!-- the in-app splash background (L3 pri, G9) -->
+    <color name="l3_splash">#0B7A66</color>
+</resources>

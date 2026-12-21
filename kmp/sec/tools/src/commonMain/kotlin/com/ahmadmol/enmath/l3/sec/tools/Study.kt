@@ -474,9 +474,13 @@ private fun Dbl(scope: androidx.compose.foundation.layout.BoxScope) = with(scope
     }
     androidx.compose.ui.layout.Layout(content = { lbl("-\\infty"); lbl("+\\infty") }, modifier = Modifier.matchParentSize()) { ms, cs ->
         val ps = ms.map { it.measure(androidx.compose.ui.unit.Constraints()) }
-        layout(cs.maxWidth, cs.maxHeight) {
-            val cx = cs.maxWidth / 2; val g = 4.dp.roundToPx(); val e = 6.dp.roundToPx()
-            ps[0].place(cx - g - ps[0].width, cs.maxHeight - e - ps[0].height)
+        val g = 4.dp.roundToPx(); val e = 6.dp.roundToPx()
+        // a cell measured for its intrinsic size has no bounded height: Int.MAX here crashed the app on the phone ("Size(88 x 2147483647)")
+        val w = if (cs.hasBoundedWidth) cs.maxWidth else 2 * (g + maxOf(ps[0].width, ps[1].width))
+        val h = if (cs.hasBoundedHeight) cs.maxHeight else 2 * e + ps[0].height + ps[1].height
+        layout(w, h) {
+            val cx = w / 2
+            ps[0].place(cx - g - ps[0].width, h - e - ps[0].height)
             ps[1].place(cx + g, e)
         }
     }

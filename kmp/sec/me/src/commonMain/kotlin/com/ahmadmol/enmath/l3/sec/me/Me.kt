@@ -77,6 +77,7 @@ import com.ahmadmol.enmath.l3.ui.Field
 import com.ahmadmol.enmath.l3.ui.IBtn
 import com.ahmadmol.enmath.l3.ui.ITile
 import com.ahmadmol.enmath.l3.ui.Ic
+import com.ahmadmol.enmath.l3.ui.fadeEdges
 import com.ahmadmol.enmath.l3.ui.Li
 import com.ahmadmol.enmath.l3.ui.LiCounter
 import com.ahmadmol.enmath.l3.ui.LocalLiBare
@@ -166,14 +167,6 @@ private const val STRUT = 24.8f
 @Composable
 private fun SheetH2(text: String, modifier: Modifier = Modifier) = Tx(text, modifier, style = ts(20f, 600, 1.35f, L3.f.display))
 
-/** fade-through-in (d-md, e-dec): the segment body swapping in */
-@Composable
-private fun Modifier.enterTab(): Modifier {
-    val a = remember { Animatable(if (Mo.still) 1f else 0f) }
-    LaunchedEffect(Unit) { a.animateTo(1f, tween(Mo.md, easing = Mo.dec)) }
-    return graphicsLayer { alpha = a.value; val s = .985f + .015f * a.value; scaleX = s; scaleY = s }
-}
-
 /** fade-up (d-md, e-dec) */
 @Composable
 private fun Modifier.fadeUp(): Modifier {
@@ -214,8 +207,9 @@ private fun MeHub(cx: Ctx) {
             listOf(SegItem("progress", EM.t("التقدّم", "Progress")), SegItem("plan", EM.t("الخطة", "Plan")), SegItem("ach", EM.t("الإنجازات", "Achievements"))),
             seg, Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp),
         ) { meSeg = it }
+        // a tab swaps its content at once (no fade)
         key(seg) {
-            Column(Modifier.enterTab()) {
+            Column {
                 when (seg) {
                     "plan" -> SegPlan(bac)
                     "ach" -> SegAch(bac)
@@ -419,7 +413,7 @@ private fun Profile() {
             Tx(EM.t("اضغط الشخصية أو اختر حالة لترى تعابيرها", "Tap the character or pick a state to see it"), style = L3.t.micro, color = c.ink3, align = TextAlign.Center)
         }
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp),
+            Modifier.fillMaxWidth().let { val hs = rememberScrollState(); it.fadeEdges(hs).horizontalScroll(hs) }.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) { MOOD_LIST.forEach { (id, l) -> Chip(EM.T(l), on = id == mood) { chMood = id } } }
         Sec(EM.t("أثناء الدراسة", "While studying"))
@@ -461,7 +455,7 @@ private fun Companion() {
         }
         Sec(EM.t("حالاتها", "Its states"))
         Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp),
+            Modifier.fillMaxWidth().let { val hs = rememberScrollState(); it.fadeEdges(hs).horizontalScroll(hs) }.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             listOf("correct", "think", "retry", "celebrate", "rest").forEach { m ->

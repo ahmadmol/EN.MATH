@@ -267,6 +267,12 @@ internal object QInput : QType {
         val f = s.fieldOrNull
         val v = (if (f != null && !f.empty) f.lin() else null) ?: (s.value as? String) ?: return QRes("invalid")
         val x = evalLin(v, 1.37)
+        if (!x.isFinite()) {
+            // 0/0 is the very misconception a limit question aims at: answer it, not with "type a number"
+            val bare = v.filterNot { it == ' ' || it == '(' || it == ')' }
+            if (bare == "0/0") return QRes("invalid", EM.t("$0/0$ ليست ناتجًا: هي حالة عدم تعيين، أي أن التعويض المباشر لا يكفي. حلّل واختصر، ثم عوّض. هذه المحاولة لا تُحتسب.", "$0/0$ is not a result: it is an indeterminate form, so direct substitution is not enough. Factor and simplify, then substitute. This try does not count."))
+            if (x.isInfinite()) return QRes("invalid", EM.t("لا نقسم على صفر: المقام هنا يساوي $0$. راجع ما كتبته. هذه المحاولة لا تُحتسب.", "We never divide by zero: the denominator here is $0$. Check what you typed. This try does not count."))
+        }
         if (!x.isFinite()) return QRes("invalid", EM.t("اكتب عددًا أو كسرًا أو تعبيرًا كاملًا. هذه المحاولة لا تُحتسب.", "Type a number, fraction or complete expression. This try does not count."))
         val ok = q["accept"].list.any { equiv(v, it.str) }
         if (ok && q["form"].str == "reduced") {

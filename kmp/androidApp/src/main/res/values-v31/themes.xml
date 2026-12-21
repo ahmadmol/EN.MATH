@@ -1,0 +1,12 @@
+<resources>
+    <!-- Android 12+: the system splash shows the brand mark on the splash teal, so it runs straight into the app's own
+         splash (Entry.kt, background pri #0B7A66) instead of a blank frame with an empty grey square -->
+    <style name="Theme.L3" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/l3_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenBackground">@color/l3_splash</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_fg</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/l3_splash</item>
+    </style>
+</resources>

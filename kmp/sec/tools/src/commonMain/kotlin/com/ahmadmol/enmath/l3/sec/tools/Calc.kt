@@ -44,6 +44,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.LayoutDirection
@@ -281,7 +282,7 @@ private fun Screen() {
                 }
                 val exT = if (v.isFinite() && toks.isNotEmpty()) exactTex(v) else null
                 Row(Modifier.heightIn(min = 28.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val st = TextStyle(fontFamily = L3.f.latin, fontWeight = FontWeight.W500, fontSize = L3.t.sz(13f), color = c.ink3)
+                    val st = TextStyle(fontFamily = L3.f.latin, fontWeight = FontWeight.W500, fontSize = L3.t.sz(13f), color = c.ink3, textDirection = TextDirection.Ltr)
                     if (exT != null && exT != dec(v).replace("−", "-")) {
                         if (S.exact) Txt("≈ ${dec(v)}", st.copy(fontFeatureSettings = "tnum"))
                         else { Txt("=", st); M(exT, size = L3.t.sz(16.8f), color = c.ink2) }
@@ -330,7 +331,7 @@ private fun Tape() {
                     .heightIn(min = 34.dp).clip(r(8.dp)).padding(horizontal = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
             ) {
-                Txt("${closedToks(toks)} =", mathStyle(16f, line = 1.2f), color = c.ink3)
+                Txt("${closedToks(toks)} =", mathStyle(16f, line = 1.2f).copy(textDirection = TextDirection.Ltr), color = c.ink3)
                 if (ex != null) M(ex, size = L3.t.sz(16f), color = c.ink3) else Txt(dec(v), L3.t.num(16f, 400, 1.2f), color = c.ink3)
             }
         }

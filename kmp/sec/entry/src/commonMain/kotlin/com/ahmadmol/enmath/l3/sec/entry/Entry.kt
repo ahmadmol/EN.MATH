@@ -119,6 +119,7 @@ internal class Draft(val stage: String, name: String, char: String) {
     var char by mutableStateOf(char)
 }
 
+/** snapshot state: a tap redraws only what reads it (EM.refresh() would rebuild the screen and replay its enter animations) */
 internal class EnState {
     var draft: Draft? = null
     val goal = mutableStateMapOf("g9" to 10, "bac" to 25)
@@ -137,7 +138,8 @@ internal val E: EnState get() = (EM.st.extra["entry"] as? EnState) ?: EnState().
 internal fun draft(): Draft {
     val d = E.draft
     if (d != null && d.stage == EM.st.stage) return d
-    return Draft(EM.st.stage, EM.T(EM.me()["name"]), mine()).also { E.draft = it }
+    // a new student types their own name: the demo name stays only in static renders (site comparison)
+    return Draft(EM.st.stage, if (EM.st.static) EM.T(EM.me()["name"]) else "", mine()).also { E.draft = it }
 }
 
 internal fun t(ar: String, en: String) = EM.t(ar, en)
@@ -337,7 +339,7 @@ private fun ObScene(i: Int) {
             Fx("top:-4px;right:2px") { Ill("lightbulb", 66.dp) },
             Fx("bottom:30px;right:-4px", fl = true) { EnChip(ok = true) { Ic("check", size = 16.dp); Tx(EM.sgn(5, " XP"), style = LocalTs.current.copy(textDirection = TextDirection.Ltr)) } },
         ))
-        1 -> Scene(c.acc, calm, mine(), "retry", cw = .8f, fx = listOf(
+        1 -> Scene(c.acc, calm, mine(), "retry", cw = .8f, charEnter = false, fx = listOf(
             Fx("top:-12px;right:-8px") {
                 EnCard(rot = 5f) {
                     Micro3(t("أمس", "Yesterday"))
@@ -353,7 +355,7 @@ private fun ObScene(i: Int) {
                 }
             },
         ))
-        else -> Scene(c.hint, calm, mine(), "rest", fx = listOf(
+        else -> Scene(c.hint, calm, mine(), "rest", charEnter = false, fx = listOf(
             Fx("top:2px;left:-2px") { Ill("cloud-off", 68.dp) },
             Fx("top:10px;right:0") { Ill("shield", 60.dp) },
             Fx("bottom:44px;left:-10px", fl = true) { EnChip { Ic("book", size = 16.dp, color = c.pri); Tx(t("الدروس", "Lessons")) } },
@@ -391,7 +393,8 @@ private fun Onboarding() {
     LaunchedEffect(pager) { snapshotFlow { pager.currentPage }.collect { E.ob = it } }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth()) { i ->
+            // the next page is composed ahead, so its student is drawn before the swipe brings it in
+            HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), beyondViewportPageCount = 1) { i ->
                 Column(
                     Modifier.fillMaxSize().clipToBounds().padding(top = ins.top + 40.dp, start = 24.dp, end = 24.dp, bottom = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
@@ -414,7 +417,7 @@ private fun Onboarding() {
         Box(
             Modifier.align(Alignment.TopEnd).padding(top = ins.top + 4.dp, end = 8.dp).heightIn(min = 48.dp).press { EM.go("stage") }.padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center,
-        ) { Tx(t("تخطَّ", "Skip"), style = ts(13f, 600), color = c.ink2) }
+        ) { Tx(t("تخطَّ", "Skip"), style = ts(14f, 600), color = c.pri) }
     }
 }
 
@@ -475,7 +478,7 @@ private fun StageCard(st: String, modifier: Modifier) {
                     Tx(if (g9) t("التاسع", "Grade 9") else t("البكالوريا", "Baccalaureate"), style = ts(22f, 600, 1.2f, L3.f.display), color = c.pri)
                     Tx(if (g9) t("شهادة التعليم الأساسي", "Basic education certificate") else t("الفرع العلمي", "Scientific stream"), Modifier.padding(top = 2.dp), style = ts(13f), color = c.ink2)
                     val feats = if (g9) listOf("flame" to t("مسار يومي", "Daily path"), "game" to t("ألعاب", "Games"), "spark" to t("رفيق يشجعك", "A cheering companion"))
-                    else listOf("calendar" to t("خطة حتى الامتحان", "Plan to exam day"), "timer" to t("امتحانات تجريبية", "Mock exams"), "trendup" to t("جاهزية تقديرية", "Estimated readiness"))
+                    else listOf("calendar" to t("خطة للامتحان", "Exam plan"), "timer" to t("امتحانات تجريبية", "Mock exams"), "trendup" to t("الجاهزية", "Readiness"))
                     FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         feats.forEach { (i, l) -> Tag(l, "line", i) }
                     }
@@ -489,7 +492,9 @@ private fun StageCard(st: String, modifier: Modifier) {
 @Composable
 private fun StageScr() {
     Page("", foot = { Btn(t("متابعة", "Continue"), block = true, size = "lg") { EM.go("profile-new") } }) {
-        Head(t("الخطوة 1", "Step 1"), t("في أي صف تدرس؟", "Which year are you in?"), t("نجهّز المنهج والخطة والشكل على مقاسك. يمكنك التغيير لاحقًا من الإعدادات.", "We tailor the curriculum, plan and look to you. You can change it later in Settings."))
+        // the same step bar as the steps after it (it was a text overline here only)
+        StepsBar(1, flowN())
+        Head(null, t("في أي صف تدرس؟", "Which year are you in?"), t("نجهّز المنهج والخطة والشكل على مقاسك. يمكنك التغيير لاحقًا من الإعدادات.", "We tailor the curriculum, plan and look to you. You can change it later in Settings."))
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             StageCard("g9", Modifier.stg(0))
             StageCard("bac", Modifier.stg(1))
@@ -552,6 +557,7 @@ private fun ProfileNew(ctx: Ctx) {
             Field(
                 text, { v -> val s = v.take(20); text = s; d.name = s; err = false },
                 label = t("ماذا نناديك؟", "What should we call you?"),
+                placeholder = t("اكتب اسمك", "Your name"),
                 help = if (err) t("اكتب اسمًا من حرفين إلى 20 حرفًا، بلا رموز أو أرقام.", "Use 2–20 letters, no symbols or digits.") else t("يمكنك تغييره متى شئت.", "You can change it any time."),
                 err = err,
             )
@@ -717,7 +723,7 @@ private fun Goal() {
                 t("تذكير يومي", "Daily reminder"),
                 sub = if (E.remind) t("كل يوم الساعة", "Every day at") + " `17:30`" else t("متوقف", "Off"),
                 lead = { Ic("bell", size = 24.dp, color = c.pri) }, chev = false,
-                end = { Switch(E.remind, label = t("تذكير يومي", "Daily reminder")) { E.remind = !E.remind; EM.refresh() } },
+                end = { Switch(E.remind, label = t("تذكير يومي", "Daily reminder")) { E.remind = !E.remind } },
             )
             Li(t("لماذا نطلب إذن الإشعارات؟", "Why do we ask for notifications?"), icon = "info", sm = true, tile = "mute") { EM.go("sys-notify") }
         }
@@ -791,7 +797,7 @@ private fun ExamDate() {
                                     Modifier.weight(1f).height(40.dp).popOn(sel, 400)
                                         .then(if (sel) Modifier.dropShadow(RoundedCornerShape(12.dp), Shadow(radius = 12.dp, spread = (-6).dp, offset = DpOffset(0.dp, 6.dp), color = mix(c.pri, .8f))) else Modifier)
                                         .clip(RoundedCornerShape(12.dp)).background(if (sel) c.pri else Color.Transparent)
-                                        .clickable(remember { MutableInteractionSource() }, null) { E.exD = d; E.exUnknown = false; EM.refresh() },
+                                        .clickable(remember { MutableInteractionSource() }, null) { E.exD = d; E.exUnknown = false },
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Tx("$d", style = ts(14f, if (sel) 700 else 500, 1.55f, L3.f.latin).copy(fontFeatureSettings = "tnum"), color = if (sel) c.onPri else if (fri) c.ink3 else c.ink)
@@ -809,7 +815,6 @@ private fun ExamDate() {
             ) {
                 E.exUnknown = !E.exUnknown
                 if (E.exUnknown) { E.exM = 4; E.exD = 17 }
-                EM.refresh()
             }
         }
     }
@@ -818,7 +823,6 @@ private fun ExamDate() {
 private fun monthBy(d: Int) {
     E.exM = (E.exM + d).coerceIn(3, 6)
     E.exD = minOf(E.exD, daysIn(2027, E.exM))
-    EM.refresh()
 }
 
 /** physical (left/right) padding, as CSS shorthand writes it */

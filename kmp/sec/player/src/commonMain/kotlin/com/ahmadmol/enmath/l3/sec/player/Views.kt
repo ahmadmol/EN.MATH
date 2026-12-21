@@ -72,6 +72,7 @@ import com.ahmadmol.enmath.l3.core.mix
 import com.ahmadmol.enmath.l3.ex.QT
 import com.ahmadmol.enmath.l3.math.Keypad
 import com.ahmadmol.enmath.l3.math.Plot
+import com.ahmadmol.enmath.l3.ui.BackGuard
 import com.ahmadmol.enmath.l3.ui.Banner
 import com.ahmadmol.enmath.l3.ui.Btn
 import com.ahmadmol.enmath.l3.ui.Char
@@ -161,6 +162,7 @@ private fun PlayerTop(ply: Ply, onExit: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         IBtn("close", label = EM.t("خروج", "Exit")) { onExit() }
+        BackGuard { onExit() }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             ply.steps.indices.forEach { k ->
                 val kind = if (k < ply.vi) (if (ply.segs.getOrNull(k) == "fix") "fix" else "done") else if (k == ply.vi) "now" else ""
@@ -209,7 +211,16 @@ private fun mainOf(ply: Ply, step: Step): Main = when (step.type) {
         else if (!ply.exDone) Main(EM.t("اختر الناتج", "Pick the result"), false) {}
         else Main(EM.t("تابع إلى التدريب", "On to practice"), true) { ply.advance() }
     }
-    else -> Main(EM.t("تحقّق", "Check"), ply.qs?.ready == true && !ply.locked) { ply.doCheck() }
+    else -> {
+        val ready = ply.qs?.ready == true
+        // a grey "Check" read as a broken button: until there is an answer, the button says what is missing
+        val label = when {
+            ready || ply.locked -> EM.t("تحقّق", "Check")
+            ply.keypad -> EM.t("اكتب إجابتك", "Type your answer")
+            else -> EM.t("اختر إجابتك", "Pick your answer")
+        }
+        Main(label, ready && !ply.locked) { ply.doCheck() }
+    }
 }
 
 private fun hintBadge(ply: Ply): Int? = if (ply.hints in 1..3) 4 - ply.hints else null
@@ -593,7 +604,9 @@ private fun QBody(ply: Ply, st: Step, item: J, kp: Boolean, appRtl: Boolean, s: 
             Modifier.fillMaxWidth()
                 .then(if (kp) Modifier.background(c.surface2).drawBehind { drawLine(c.line, Offset(0f, .5.dp.toPx()), Offset(size.width, .5.dp.toPx()), 1.dp.toPx()) } else Modifier)
                 .padding(start = 20.dp, end = 20.dp, top = if (kp) 13.dp else 16.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
+            // the answers follow the question (a short question left a wide empty band above answers pinned low);
+            // with the maths keyboard the field still sits low, next to the keys
+            verticalArrangement = if (kp) Arrangement.SpaceBetween else Arrangement.Top,
         ) {
             QCard(st, item, kp, appRtl, Modifier.fadeUp(0, Mo.lg))
             Column(Modifier.fillMaxWidth()) {
