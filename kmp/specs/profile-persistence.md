@@ -29,4 +29,4 @@ The student's profile and settings survive closing the app. A returning student 
 ## Out of scope
 - Progress, XP, mistakes, review and plan data: they stay demo data until the maths engine and content are wired (items 2–4).
 - Several student profiles on one device.
-- Backup, export and import (`legacy-import` stays a demo).
+- Backup, export and import: see `backup.md`.

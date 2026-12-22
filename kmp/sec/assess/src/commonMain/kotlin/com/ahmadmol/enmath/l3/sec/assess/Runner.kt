@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -32,6 +34,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +61,7 @@ import com.ahmadmol.enmath.l3.core.L3
 import com.ahmadmol.enmath.l3.core.L3Colors
 import com.ahmadmol.enmath.l3.core.Mo
 import com.ahmadmol.enmath.l3.core.mix
+import com.ahmadmol.enmath.l3.ex.Keep
 import com.ahmadmol.enmath.l3.ex.QSt
 import com.ahmadmol.enmath.l3.ex.QT
 import com.ahmadmol.enmath.l3.math.Keypad
@@ -97,8 +101,21 @@ internal class Cfg(
     val state: String = "default",
     val start: Int = 0,
     val pre: Set<Int> = emptySet(),
+    /** where the open test is kept until it is handed in ([Open]); null = not kept (the demo) */
+    val keep: String? = null,
     val onSubmit: (List<List<String>>) -> Unit,
 )
+
+/**
+ * A test that was left, or closed with the app: one text in `EM.st.prefs`, saved with the profile (specs/progress-persistence.md).
+ * Lines: the questions' signature · the question it was on · the seconds left · the flags · then one line per answer.
+ */
+internal object Open {
+    fun key(kind: String, id: Any?) = if (EM.progress == null) null else "run:${EM.st.stage}:$kind:${id ?: ""}"
+    /** the test kept under [key] when it still has the same questions: the question it was on (from 1) and the seconds left */
+    fun at(key: String?): Pair<Int, Int>? = key?.let { EM.st.prefs[it] }?.lines()?.let { l -> (l.getOrNull(1)?.toIntOrNull() ?: return null) + 1 to (l.getOrNull(2)?.toIntOrNull() ?: 0) }
+    fun drop(key: String?) { if (key != null) EM.st.prefs.remove(key) }
+}
 
 internal class Run(val cfg: Cfg) {
     val exam = cfg.mode == "exam"
@@ -115,6 +132,36 @@ internal class Run(val cfg: Cfg) {
     private var warned = false
     /** the part whose keypad is open (the foot hides meanwhile) */
     var kp by mutableStateOf<Pair<Int, Int>?>(null)
+
+    /** the student is back in a test that was left */
+    var restored = false
+        private set
+    /** changes when the app must not reuse old answers: the questions are others */
+    private val sign = cfg.qs.joinToString("|") { q -> q.key ?: "${q.n}/${q.parts.size}" }
+
+    init { cfg.keep?.let { EM.st.prefs[it] }?.let(::unpack) }
+
+    /** the open test as text ([Open]); the clock is kept in steps of 15 seconds unless [exact] */
+    fun pack(exact: Boolean = false): String = buildList {
+        add(sign); add("$i"); add("${if (exact) shown else (shown + 14) / 15 * 15}"); add(flags.joinToString(","))
+        sts.forEachIndexed { qi, q -> q.forEachIndexed { j, s -> if (touched[qi][j].value) Keep.of(part(qi, j).item, s)?.let { add("$qi.$j $it") } } }
+    }.joinToString("\n")
+
+    private fun unpack(text: String) {
+        val l = text.lines()
+        if (l.size < 4 || l[0] != sign) { Open.drop(cfg.keep); return }
+        restored = true
+        i = (l[1].toIntOrNull() ?: 0).coerceIn(0, n - 1)
+        if (exam) { left = (l[2].toIntOrNull() ?: left).coerceIn(1, cfg.secs); shown = left; warned = left <= 600; warn = warned }
+        flags.addAll(l[3].split(',').mapNotNull { it.toIntOrNull() }.filter { it in 0 until n })
+        l.drop(4).forEach { a ->
+            val (qi, j) = a.substringBefore(' ').split('.').mapNotNull { it.toIntOrNull() }.takeIf { it.size == 2 } ?: return@forEach
+            val s = sts.getOrNull(qi)?.getOrNull(j) ?: return@forEach
+            Keep.put(part(qi, j).item, s, a.substringAfter(' ')); touched[qi][j].value = true
+        }
+    }
+
+    fun keep(exact: Boolean = false) { if (cfg.keep != null && !locked) EM.st.prefs[cfg.keep] = pack(exact) }
 
     fun part(qi: Int, j: Int) = cfg.qs[qi].parts[j]
     fun hasKp(qi: Int, j: Int) = isKp(part(qi, j).item)
@@ -141,7 +188,7 @@ internal class Run(val cfg: Cfg) {
         title = if (exam) tr("توقف مؤقتًا وتخرج؟", "Pause and leave?") else tr("تخرج من الاختبار؟", "Leave the test?"),
         body = if (exam) tr("يتوقف المؤقت وتُحفظ إجاباتك، وتكمل من السؤال نفسه. لك إيقاف مؤقت واحد في كل امتحان.", "The timer stops and your answers are saved; you continue from the same question. One pause per exam.")
         else tr("تُحفظ إجاباتك على الجهاز ويمكنك المتابعة لاحقًا من السؤال نفسه.", "Your answers stay on this device; continue later from the same question."),
-        actions = listOf(DlgAction(tr("اخرج", "Leave"), act = { EM.back() }), DlgAction(tr("تابع", "Keep going"), "pri")),
+        actions = listOf(DlgAction(tr("اخرج", "Leave"), act = { keep(exact = true); EM.back() }), DlgAction(tr("تابع", "Keep going"), "pri")),
     )
 
     private fun confirmSubmit() {
@@ -154,14 +201,14 @@ internal class Run(val cfg: Cfg) {
     }
 
     fun submit() {
-        locked = true; timerOn = false; kp = null
+        locked = true; timerOn = false; kp = null; Open.drop(cfg.keep)
         sts.forEach { q -> q.forEach { it.frozen = true } }
-        // H.value == null → none, else H.check (no feedback is shown: the answer areas only freeze)
+        // not answered (the review sheet says so too) → none, else H.check; what it cannot read is a wrong answer
         val res = cfg.qs.mapIndexed { qi, q ->
             q.parts.mapIndexed { j, p ->
                 val st = sts[qi][j]
                 val h = QT[p.item["type"].str]
-                if (h == null || st.value == null) "none" else try { h.check(p.item, st).v } catch (e: Throwable) { "bad" }
+                if (h == null || st.value == null || (qi !in cfg.pre && !done(qi, j))) "none" else try { h.check(p.item, st).v.let { v -> if (v == "invalid") "bad" else v } } catch (e: Throwable) { "bad" }
             }
         }
         cfg.onSubmit(res)
@@ -209,7 +256,12 @@ internal fun hms(s: Int): String {
 
 @Composable
 internal fun Runner(make: () -> Cfg) {
-    val run = remember { Run(make()).also { it.go(it.cfg.start) } }
+    val run = remember { Run(make()).also { it.go(if (it.restored) it.i else it.cfg.start) } }
+    // every answer, flag and move is kept at once, the exam's clock every 15 seconds: closing the app loses nothing
+    if (run.cfg.keep != null) LaunchedEffect(run) {
+        if (run.restored && !run.exam) EM.toast(tr("عدتَ إلى اختبارك من حيث توقفت", "Back where you left the test"), icon = "restore")
+        snapshotFlow { run.pack() }.collect { run.keep() }
+    }
     DisposableEffect(run) { RUN = run; onDispose { if (RUN === run) RUN = null } }
     if (run.exam) LaunchedEffect(run) { run.tick(); everySecond({ run.timerOn }) { run.tick() } }
     val c = L3.c
@@ -220,7 +272,7 @@ internal fun Runner(make: () -> Cfg) {
             Box(Modifier.padding(start = G, end = G, top = 8.dp, bottom = 4.dp)) {
                 Grid(run.n, 6, 8.dp) { k -> PalBtn(run.cfg.qs[k].n, run.answered(k), k in run.flags, k == run.i, strip = true) { run.go(k) } }
             }
-            when (run.cfg.state) {
+            when (if (run.restored) "restored" else run.cfg.state) {
                 "restored" -> Banner("restore", tr("عدتَ إلى امتحانك. حفظنا إجاباتك والوقت المتبقي كما تركته.", "Welcome back. Your answers and remaining time were kept as you left them."), Modifier.padding(start = G, end = G, top = 8.dp), cls = "hint")
                 "warn" -> Banner("timer", tr("بقيت أقل من 10 دقائق. راجع ما علّمته ثم سلّم.", "Under 10 minutes left. Check what you flagged, then submit."), Modifier.padding(start = G, end = G, top = 8.dp), cls = "acc")
             }
@@ -386,8 +438,12 @@ private fun Modifier.qMathBg(c: L3Colors): Modifier = drawBehind {
 @Composable
 private fun ExamPart(run: Run, qi: Int, j: Int, pt: RP) {
     val c = L3.c
+    val view = remember { BringIntoViewRequester() }
+    val open = run.kp == qi to j
+    // once the keypad has taken its place
+    LaunchedEffect(open) { if (open) { repeat(2) { withFrameMillis {} }; view.bringIntoView() } }
     Column(
-        Modifier.fillMaxWidth().padding(top = 20.dp)
+        Modifier.fillMaxWidth().bringIntoViewRequester(view).padding(top = 20.dp)
             .drawBehind { drawLine(c.line, Offset(0f, .5.dp.toPx()), Offset(size.width, .5.dp.toPx()), 1.dp.toPx()) }.padding(top = 17.dp),
     ) {
         Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {

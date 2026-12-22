@@ -116,7 +116,6 @@ private fun t(ar: String, en: String) = EM.t(ar, en)
 /** registers the screens of js/screens/system.js */
 fun registerSystem() {
     if (EM.st.extra["syRec"] == null) EM.st.extra["syRec"] = "restore"
-    if (EM.st.extra["syTime"] == null) EM.st.extra["syTime"] = "17:30"
     EM.reg(ScreenDef("sys-loading", "system", "التحميل الأول", "Cold start") { _, _ -> SysLoading() })
     EM.reg(ScreenDef("sys-error", "system", "خطأ غير متوقع", "Unexpected error") { _, _ -> SysError() })
     EM.reg(ScreenDef("sys-newer", "system", "بيانات من إصدار أحدث", "Data from a newer version") { _, _ -> SysNewer() })
@@ -529,16 +528,28 @@ private fun SysCorrupt() {
 
 /* ═══════════ notification rationale (before the OS prompt) ═══════════ */
 
+private fun allowed() {
+    EM.st.remind = true
+    EM.back()
+    EM.toast(if (EM.progress == null) t("سيصلك التذكير يوميًا ${EM.st.reminder}", "Reminder set daily at ${EM.st.reminder}") else t("سيصلك التذكير ${EM.st.reminder} في أيام الدراسة", "Reminder at ${EM.st.reminder} on study days"), icon = "bell")
+}
+private fun denied() = EM.go("sys-denied", p("kind" to "notify"), replace = true)
+
 @Composable
 private fun SysNotify() {
     val c = L3.c
     val bac = EM.isBac
-    val tm = EM.st.extra["syTime"] as? String ?: "17:30"
+    val tm = EM.st.reminder
+    val note = EM.notePreview()
     var perm by remember { mutableStateOf(false) }
     val ins = LocalInsets.current
     Box(Modifier.fillMaxSize()) {
         Page(close = true, foot = {
-            Btn(t("اسمح بالتذكير", "Allow the reminder"), block = true, size = "lg", icon = "bell") { perm = true }
+            Btn(t("اسمح بالتذكير", "Allow the reminder"), block = true, size = "lg", icon = "bell") {
+                // a phone asks with its own prompt; the demo draws one
+                val dev = EM.device
+                if (dev == null) perm = true else dev.askNotify { ok -> if (ok) allowed() else denied() }
+            }
             Btn(t("ليس الآن", "Not now"), kind = "txt", block = true) { EM.back() }
         }) {
             Hero(
@@ -558,15 +569,15 @@ private fun SysNotify() {
                         Tx("EN.MATH", Modifier.weight(1f), style = ts(12f), color = c.ink3)
                         Tx(tm, style = ts(12f, 400, 1.55f, L3.f.latin).copy(fontFeatureSettings = "tnum"), color = c.ink3)
                     }
-                    Tx(if (bac) t("باقي 163 يومًا", "163 days to go") else t("محطتك التالية تنتظرك", "Your next station is waiting"), Modifier.padding(top = 2.dp), style = ts(13f, 700), color = c.ink)
+                    Tx(note?.title ?: if (bac) t("باقي 163 يومًا", "163 days to go") else t("محطتك التالية تنتظرك", "Your next station is waiting"), Modifier.padding(top = 2.dp), style = ts(13f, 700), color = c.ink)
                     Tx(
-                        if (bac) t("جلسة تركيز 25 دقيقة اليوم؟ الأولوية: الاشتقاق.", "A 25-minute focus session today? Priority: derivatives.") else t("كسور مختزلة · 10 دقائق. سلسلتك 5 أيام.", "Reduced fractions · 10 minutes. Your streak is 5 days."),
+                        note?.text ?: if (bac) t("جلسة تركيز 25 دقيقة اليوم؟ الأولوية: الاشتقاق.", "A 25-minute focus session today? Priority: derivatives.") else t("كسور مختزلة · 10 دقائق. سلسلتك 5 أيام.", "Reduced fractions · 10 minutes. Your streak is 5 days."),
                         Modifier.padding(top = 2.dp), style = ts(13f), color = c.ink2,
                     )
                 }
             }
             Sec(t("متى نذكّرك؟", "When should we remind you?"))
-            Chips(listOf("16:00", "17:30", "20:00", "21:30").map { ChipItem(it, "`$it`") }, tm) { EM.st.extra["syTime"] = it; EM.refresh() }
+            Chips(listOf("16:00", "17:30", "20:00", "21:30").map { ChipItem(it, "`$it`") }, tm) { EM.st.reminder = it }
         }
         if (perm) {
             val sh = RoundedCornerShape(28.dp)
@@ -582,11 +593,9 @@ private fun SysNotify() {
                 Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Btn(t("السماح", "Allow"), kind = "ton", block = true) {
                         perm = false
-                        val tmNow = EM.st.extra["syTime"] as? String ?: "17:30"
-                        EM.back()
-                        EM.toast(t("سيصلك التذكير يوميًا $tmNow", "Reminder set daily at $tmNow"), icon = "bell")
+                        allowed()
                     }
-                    Btn(t("عدم السماح", "Don't allow"), kind = "txt", block = true) { perm = false; EM.go("sys-denied", p("kind" to "notify"), replace = true) }
+                    Btn(t("عدم السماح", "Don't allow"), kind = "txt", block = true) { perm = false; denied() }
                 }
             }
         }
@@ -657,10 +666,15 @@ private fun SysUpdate(ctx: Ctx) {
 private fun SysDenied(p: P) {
     val c = L3.c
     val notify = p.str("kind") == "notify"
+    // turned on in the system settings: go on where the student was
+    LaunchedEffect(EM.device?.canNotify) { if (notify && EM.device?.canNotify == true) allowed() }
     val path = if (notify) listOf(t("الإعدادات", "Settings"), t("التطبيقات", "Apps"), "EN.MATH", t("الإشعارات", "Notifications"))
     else listOf(t("الإعدادات", "Settings"), t("التطبيقات", "Apps"), "EN.MATH", t("الأذونات", "Permissions"), t("الملفات", "Files"))
     Page(foot = {
-        Btn(t("افتح إعدادات النظام", "Open system settings"), block = true, size = "lg", icon = "gear") { EM.toast(t("يفتح إعدادات النظام…", "Opening system settings…"), icon = "gear") }
+        Btn(t("افتح إعدادات النظام", "Open system settings"), block = true, size = "lg", icon = "gear") {
+            val dev = EM.device
+            if (notify && dev != null) dev.openNotifySettings() else EM.toast(t("يفتح إعدادات النظام…", "Opening system settings…"), icon = "gear")
+        }
         if (notify) Btn(t("تابع دون تذكير", "Continue without reminders"), kind = "txt", block = true) { EM.back() }
         else Btn(t("اختر الملف مجددًا", "Choose the file again"), kind = "txt", block = true) { EM.toast(t("يفتح منتقي الملفات في النظام…", "Opening the system file picker…"), icon = "folder") }
     }) {

@@ -80,7 +80,7 @@ class ProgressTest {
             EM.startProgress(emptyList())
             assertEquals(0, EM.me()["xp"].int); assertEquals(1, EM.me()["level"].int); assertEquals(120, EM.me()["xpTo"].int)
             assertEquals("نور", EM.me()["name"]["ar"].str)
-            assertEquals(listOf("CURRENT", "AVAILABLE", "LOCKED"), states("g9").take(3))
+            assertEquals(listOf("CURRENT", "LOCKED", "LOCKED"), states("g9").take(3))
             assertEquals("LOCKED", states("bac")[2])
             assertEquals(0, D["mistakes"]["g9"].size)
 
@@ -88,7 +88,7 @@ class ProgressTest {
             assertEquals("g1", s.sid); assertEquals("alg-1-1", s.tries[0].lesson); assertEquals(1, s.minutes)
             assertEquals(130, EM.st.gems["g9"])
             assertEquals(25, EM.me()["xp"].int); assertEquals(1, EM.me()["streak"].int); assertEquals(75, EM.me()["accuracy"].int)
-            assertEquals(listOf("COMPLETED", "CURRENT", "AVAILABLE", "LOCKED"), states("g9").take(4))
+            assertEquals(listOf("COMPLETED", "CURRENT", "LOCKED", "LOCKED"), states("g9").take(4))
             assertEquals(1, D["mistakes"]["g9"].size)
             assertEquals(1, D["curriculum"]["g9"][0]["units"][0]["lessons"][0][2].int)
             assertEquals(1, D["quests"]["g9"][0]["done"].int)
@@ -105,8 +105,8 @@ class ProgressTest {
     @Test fun wholePathCanBeFinished() {
         EM.startProgress(emptyList())
         listOf("g9", "bac").forEach { stage ->
-            val ids = D.root["path"][stage]["sections"].list.flatMap { it["stations"].list }.map { it["id"].str }
-            EM.startProgress(ids.map { ses(EM.today(), sid = it, stage = stage) })
+            val all = D.root["path"][stage]["sections"].list.flatMap { it["stations"].list }
+            EM.startProgress(all.map { ses(EM.today(), when (it["kind"].str) { "QUIZ" -> "quiz"; "UNIT_TEST" -> "unit"; else -> "station" }, it["id"].str, stage = stage, tries = ok(4)) })
             assertEquals(1, states(stage).count { it == "CURRENT" })
             assertTrue(states(stage).dropLast(1).all { it == "COMPLETED" })
         }
@@ -197,6 +197,68 @@ class ProgressTest {
             Energy.spend(); t += 20; assertEquals(1, Energy.now())  // the 10 minutes already waited count
             Energy.fill(); assertEquals(2, Energy.now()); t += 1000; assertEquals(5, Energy.now())
         } finally { Energy.clock = clock; EM.st.prefs.clear() }
+    }
+
+    @Test fun theDaysQuestsPayOnceAndNeverBlock() {
+        fun quests() = D["quests"]["g9"].list.map { it["done"].int to it["idle"].bool }
+        EM.today = { day }; EM.st.gems["g9"] = 0
+        EM.startProgress(emptyList()); assertEquals(listOf(0 to false, 0 to false, 0 to false), quests())
+        // a clean station: no mistake to fix, nothing due, so the day is complete
+        EM.finish("station", ok(3), 25, 10, "g1", 5)
+        assertEquals(listOf(1 to false, 2 to true, 1 to true), quests().mapIndexed { i, q -> q.first to (i > 0) })
+        assertEquals(25, EM.st.gems["g9"]); assertEquals(15, EM.progress!!.sessions.single { it.kind == "quests" }.gems)
+        // a mistake after it does not take the day back, and nothing is paid twice
+        EM.finish("station", listOf(Try("z", "bad")), 10, 10, "g2", 5); EM.finish("fix", listOf(Try("z", "ok", twin = true)), 20)
+        assertEquals(35, EM.st.gems["g9"]); assertEquals(1, EM.progress!!.sessions.count { it.kind == "quests" }); assertEquals(3, EM.me()["dailyDone"].int)
+        // open mistakes do hold it
+        EM.startProgress(emptyList()); EM.finish("station", listOf(Try("z", "bad")), 10, 10, "g1", 5)
+        assertEquals(0 to false, quests()[1]); assertEquals(0, EM.progress!!.sessions.count { it.kind == "quests" })
+        EM.st.gems["g9"] = 120
+    }
+
+    private fun marks(right: Int, of: Int) = List(of) { Try("q$it", if (it < right) "ok" else "bad", first = it < right) }
+    private fun st(id: String) = D["path"]["g9"]["sections"].list.flatMap { it["stations"].list }.first { it["id"].str == id }
+
+    @Test fun theNextStationOpensOnlyAfterAPass() {
+        EM.today = { day }; val two = listOf(ses(day, sid = "g1"), ses(day, sid = "g2"))
+        // 1 of 8 in the quiz: it stays the current station and says what it needs
+        EM.startProgress(two + ses(day, "quiz", "g3", tries = marks(1, 8)))
+        assertEquals(listOf("COMPLETED", "COMPLETED", "CURRENT", "LOCKED", "LOCKED"), states("g9").take(5))
+        assertEquals(60, st("g3")["need"].int); assertEquals(13, st("g3")["best"].int); assertEquals(0, st("g3")["stars"].int)
+        assertTrue("60%" in st("g4")["why"]["ar"].str)
+        // a later try passes, and a worse one after it takes nothing back
+        EM.startProgress(two + ses(day, "quiz", "g3", tries = marks(1, 8)) + ses(day, "quiz", "g3", tries = marks(5, 8)) + ses(day, "quiz", "g3", tries = marks(2, 8)))
+        assertEquals(listOf("COMPLETED", "CURRENT", "LOCKED"), states("g9").subList(2, 5)); assertEquals(1, st("g3")["stars"].int)
+        // skipping it with a test-out opens the next one too
+        EM.startProgress(two + ses(day, "testout", "g3", tries = marks(8, 8))); assertEquals("CURRENT", states("g9")[3])
+        // the unit test needs 70 %
+        val p = Progress(listOf(ses(day, "unit", "g13", tries = marks(8, 12)), ses(day, "unit", "x", tries = marks(9, 12))), day)
+        assertTrue(!p.passed("g13", "UNIT_TEST")); assertTrue(p.passed("x", "UNIT_TEST"))
+    }
+
+    @Test fun whatAnOlderRuleOpenedStaysOpen() {
+        EM.today = { day }
+        // a failed quiz with finished stations after it: the student goes on, and can still take it again
+        EM.startProgress(listOf(ses(day, sid = "g1"), ses(day, sid = "g2"), ses(day, "quiz", "g3", tries = marks(1, 8)), ses(day, sid = "g4"), ses(day, "review", "g5"), ses(day, "game", "g6")))
+        assertEquals(listOf("AVAILABLE", "COMPLETED", "COMPLETED", "COMPLETED", "CURRENT", "LOCKED"), states("g9").subList(2, 8))
+        assertEquals("g7", EM.week()!!.first { it.today }.items.first { !it.ok }.p["sid"])
+    }
+
+    @Test fun gamesAndChallengesNeverHoldThePathBack() {
+        EM.today = { day }; val to5 = listOf(ses(day, sid = "g1"), ses(day, sid = "g2"), ses(day, "quiz", "g3", tries = marks(8, 8)), ses(day, sid = "g4"), ses(day, "review", "g5"))
+        EM.startProgress(to5); assertEquals(listOf("CURRENT", "AVAILABLE", "LOCKED"), states("g9").subList(5, 8))
+        EM.startProgress(to5 + ses(day, sid = "g7")); assertEquals(listOf("AVAILABLE", "COMPLETED", "CURRENT", "LOCKED"), states("g9").subList(5, 9))
+    }
+
+    @Test fun starsFollowTheFirstAttempts() {
+        fun stars(vararg log: Session) = Progress(log.toList(), day).stars("g1", "LEARN")
+        val hint = Try("h", "ok", first = true, hinted = true); val twin = Try("q3", "ok", twin = true)
+        assertEquals(0, stars()); assertEquals(3, stars(ses(day, sid = "g1", tries = marks(4, 4)))); assertEquals(2, stars(ses(day, sid = "g1", tries = marks(3, 4) + twin)))
+        assertEquals(1, stars(ses(day, sid = "g1", tries = marks(2, 4)))); assertEquals(2, stars(ses(day, sid = "g1", tries = marks(3, 3) + hint)))
+        // the part it was left in counts, the best run stays
+        assertEquals(1, stars(ses(day, "left", "g1", tries = marks(0, 2)), ses(day, sid = "g1", tries = marks(2, 2))))
+        assertEquals(3, stars(ses(day, sid = "g1", tries = marks(4, 4)), ses(day, sid = "g1", tries = marks(1, 4))))
+        assertEquals(null, Progress(emptyList(), day).stars("g6", "GAME"))
     }
 
     @Test fun theExamDateIsTheStudentsOwn() {

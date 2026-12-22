@@ -83,6 +83,9 @@ import com.ahmadmol.enmath.l3.ui.hl
 import com.ahmadmol.enmath.l3.ui.press
 import com.ahmadmol.enmath.l3.ui.r
 import kotlinx.coroutines.delay
+import com.ahmadmol.enmath.l3.core.DlgAction
+import com.ahmadmol.enmath.l3.core.Progress
+import com.ahmadmol.enmath.l3.ui.Stars
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -159,22 +162,25 @@ private fun quizQs(keys: List<String>) = keys.mapIndexed { i, k -> RQ(i + 1, key
 
 private fun runKind(kind: String, p: P): Cfg {
     val sid = sidOf(p)
-    return Cfg("quiz", quizQs(setFor(kind))) { results ->
+    return Cfg("quiz", quizQs(setFor(kind)), keep = Open.key(kind, sid)) { results ->
         val keys = setFor(kind)
         val ok = results.count { it.firstOrNull() == "ok" }
         LAST = QuizLast(kind, keys, results.map { it.firstOrNull() ?: "none" }, sid)
         val tries = keys.mapIndexed { i, k -> val v = results[i].firstOrNull() ?: "none"; Try(k, if (v == "form") "bad" else v, first = v == "ok") }
-        val pass = kind == "quiz" || ok.toFloat() / keys.size >= (if (kind == "testout") .9f else .8f)
-        // a test that is not passed keeps its answers and leaves the station open
+        val pass = Progress.share(ok, keys.size) >= passOf(kind)
+        // a test that is not passed keeps its answers and leaves the next station closed; the reward waits for the pass
         val s = when {
-            !pass -> EM.finish("left", tries, sid = sid)
-            kind == "quiz" -> EM.finish("quiz", tries, ok * 3, 10, sid)
+            kind == "quiz" -> EM.finish("quiz", tries, ok * 3, if (pass) 10 else 0, sid)
+            !pass -> EM.finish(if (kind == "unit") "unit" else "left", tries, sid = sid)
             else -> EM.finish(if (kind == "testout") "testout" else "unit", tries, 50, 15, sid)
         }
         if (kind == "quiz") EM.go("quiz-result", p("sid" to sid), replace = true, anim = "up")
         else EM.go("unit-result", p("kind" to kind, "score" to ok, "total" to keys.size, "sid" to sid, "gems" to (s?.gems ?: 15)), replace = true, anim = "up")
     }
 }
+
+/** the % that passes: the path's rule for a student, the site's own (unit test 80 %) in the demo */
+private fun passOf(kind: String): Int = when (kind) { "testout" -> 90; "quiz" -> Progress.passMark("QUIZ")!!; else -> if (EM.progress == null) 80 else Progress.passMark("UNIT_TEST")!! }
 
 @Composable
 private fun ExamRun(p: P, c: Ctx) {
@@ -190,6 +196,7 @@ private fun ExamRun(p: P, c: Ctx) {
         Cfg(
             "exam", qs, title = if (part != null) tr(part.name) else nextExam(), secs = secs, total = part?.let { it.min * 60 } ?: 10800,
             state = c.state, start = if (c.state == "restored") 2 else 0, pre = if (c.state == "restored" || c.state == "warn") kotlin.collections.setOf(0, 1) else emptySet(),
+            keep = Open.key("exam", part?.k),
         ) { results ->
             var got = 0; var total = 0
             val per = qs.mapIndexed { i, q -> var g = 0; q.parts.forEachIndexed { j, pt -> total += pt.marks; if (results[i][j] == "ok") g += pt.marks }; got += g; g }
@@ -202,6 +209,22 @@ private fun ExamRun(p: P, c: Ctx) {
 }
 
 /* ═══════════ intro pieces ═══════════ */
+
+/** starts a test; one that was left goes on from its question, or starts again after a confirmation */
+@Composable
+private fun StartBtn(key: String?, label: String, icon: String, start: () -> Unit) {
+    val at = Open.at(key)
+    if (at == null) { Btn(label, block = true, size = "lg", icon = icon) { start() }; return }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Btn(tr("أكمل من السؤال ${nT(at.first)}", "Continue from question ${nT(at.first)}"), block = true, size = "lg", icon = "play") { start() }
+        Btn(tr("ابدأ من جديد", "Start again"), kind = "txt", block = true) {
+            EM.dialog(
+                icon = "refresh", title = tr("تبدأ من جديد؟", "Start again?"), body = tr("تُحذف الإجابات التي حفظناها من هذه المحاولة.", "The answers kept from this attempt are deleted."),
+                actions = listOf(DlgAction(tr("ابدأ من جديد", "Start again"), act = { Open.drop(key); start() }), DlgAction(tr("أكملها", "Continue it"), "pri", act = { start() })),
+            )
+        }
+    }
+}
 
 private val INTRO_ART = mapOf("QUIZ" to "quiz", "UNIT_TEST" to "target", "CHALLENGE" to "rocket")
 
@@ -230,10 +253,11 @@ private fun IntroHero(kind: String, title: String, metas: List<Pair<String, Stri
 @Composable
 private fun QuizStart(p: P) {
     val keys = setFor("quiz")
-    Page(close = true, foot = { Btn(tr("ابدأ الاختبار", "Start the quiz"), block = true, size = "lg", icon = "play") { EM.go("quiz", p("sid" to sidOf(p))) } }) {
+    Page(close = true, foot = { StartBtn(Open.key("quiz", sidOf(p)), tr("ابدأ الاختبار", "Start the quiz"), "play") { EM.go("quiz", p("sid" to sidOf(p))) } }) {
         IntroHero(
             "QUIZ", titleOf(sidOf(p), EM.by(A("اختبار: الكسور", "Quiz: fractions"), A("اختبار: النهايات", "Quiz: limits"))),
-            listOf("edit" to "${keys.size} ${tr("أسئلة", "questions")}", "clock" to tr("نحو ${keys.size + 2} دقائق", "about ${keys.size + 2} min")),
+            listOf("edit" to "${keys.size} ${tr("أسئلة", "questions")}", "clock" to tr("نحو ${keys.size + 2} دقائق", "about ${keys.size + 2} min")) +
+                (if (EM.progress != null) listOf("target" to tr("النجاح ${passOf("quiz")}%", "Pass ${passOf("quiz")}%")) else emptyList()),
         )
         Sec(tr("قبل أن تبدأ", "Before you start"))
         Rules(
@@ -321,12 +345,15 @@ private fun QuizResult(p: P) {
     val ok = d.results.count { it == "ok" }
     val wrong = n - ok
     val r = ok.toFloat() / n
-    val head = if (r >= .8f) tr("عمل متقن", "Solid work") else if (r >= .5f) tr("نتيجة جيدة، وبقي القليل", "Good, with a little left") else tr("بداية، ونصلح الباقي معًا", "A start; we'll fix the rest together")
+    val live = EM.progress != null
+    val pass = !live || Progress.share(ok, n) >= passOf("quiz")
+    val head = if (!pass) tr("ليس بعد، ونصلح الباقي معًا", "Not yet; we'll fix the rest together") else if (r >= .8f) tr("عمل متقن", "Solid work") else if (r >= .5f) tr("نتيجة جيدة، وبقي القليل", "Good, with a little left") else tr("بداية، ونصلح الباقي معًا", "A start; we'll fix the rest together")
     val mood = if (r >= .8f) EM.by("celebrate", "success") else if (r >= .5f) "success" else "retry"
     LaunchedEffect(Unit) { if (r >= .8f) { delay(250); EM.confetti() } }
     ResultPage(foot = {
         if (wrong > 0) Btn(tr("ابدأ جولة الإصلاح", "Start the fix round"), block = true, size = "lg", icon = "wrench") { EM.go("fix-round") }
         else Btn(tr("تابع المسار", "Continue the path"), block = true, size = "lg") { EM.reset("home", emptyMap(), "down") }
+        if (!pass) Btn(tr("أعد الاختبار", "Retake the quiz"), kind = "ton", block = true, icon = "refresh") { EM.go("quiz-start", p("sid" to (sidOf(p) ?: d.sid)), replace = true) }
         Btn(if (wrong > 0) tr("لاحقًا", "Later") else tr("راجع دفتر الأخطاء", "Open the notebook"), kind = "txt", block = true) {
             if (wrong > 0) EM.reset("home", emptyMap(), "down") else EM.go("mistakes")
         }
@@ -344,6 +371,14 @@ private fun QuizResult(p: P) {
             }
             H1(head, Modifier.rise(120))
             Tx(titleOf(sidOf(p) ?: d.sid, EM.by(A("اختبار: الكسور", "Quiz: fractions"), A("اختبار: النهايات", "Quiz: limits"))), Modifier.rise(200), style = L3.t.bodyS, color = c.ink2, align = TextAlign.Center)
+            if (live) {
+                Stars(if (pass) Progress.starsOf(Progress.share(ok, n)) else 0, 36.dp, gap = 6.dp, pop = true)
+                Tx(
+                    if (pass) tr("نجحت، وفُتحت المحطة التالية.", "Passed: the next station is open.")
+                    else tr("تحتاج ${pctT(passOf("quiz"))} لتفتح المحطة التالية. أصلح أخطاءك ثم أعد الاختبار، بلا حد للمحاولات.", "You need ${pctT(passOf("quiz"))} to open the next station. Fix your mistakes, then retake it, as often as you like."),
+                    MaxW(32), style = L3.t.bodyS, color = c.ink2, align = TextAlign.Center,
+                )
+            }
             FlowRow(Modifier.widthIn(max = 280.dp), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 d.results.forEachIndexed { i, v ->
                     val col = when (v) { "ok" -> c.ok; "bad", "form" -> c.bad.copy(alpha = c.bad.alpha * .75f); "none" -> c.line2; else -> c.surface3 }
@@ -383,10 +418,10 @@ private fun QuizResult(p: P) {
 @Composable
 private fun UnitIntro(p: P) {
     val keys = setFor("unit")
-    Page(close = true, foot = { Btn(tr("ابدأ اختبار الوحدة", "Start the unit test"), block = true, size = "lg", icon = "play") { EM.go("unit-test", p("go" to 1, "sid" to sidOf(p))) } }) {
+    Page(close = true, foot = { StartBtn(Open.key("unit", sidOf(p)), tr("ابدأ اختبار الوحدة", "Start the unit test"), "play") { EM.go("unit-test", p("go" to 1, "sid" to sidOf(p))) } }) {
         IntroHero(
             "UNIT_TEST", EM.by(tr("اختبار الوحدة الأولى: الأعداد والكسور", "Unit 1 test: numbers & fractions"), tr("اختبار الوحدة: النهايات والاستمرار", "Unit test: limits & continuity")),
-            listOf("edit" to "${keys.size} ${tr("سؤالًا", "questions")}", "clock" to tr("نحو 20 دقيقة", "about 20 min"), "target" to tr("النجاح 80%", "Pass 80%")),
+            listOf("edit" to "${keys.size} ${tr("سؤالًا", "questions")}", "clock" to tr("نحو 20 دقيقة", "about 20 min"), "target" to tr("النجاح ${passOf("unit")}%", "Pass ${passOf("unit")}%")),
             tr("إذا حصلت على 80% أو أكثر تصبح كل مهارات الوحدة «متقنة».", "Score 80% or more and every skill in the unit becomes Mastered."),
         )
         Sec(tr("القواعد", "The rules"))
@@ -394,7 +429,7 @@ private fun UnitIntro(p: P) {
             listOf(
                 RuleI("bulb", tr("بلا تلميحات، والأدوات مقفلة", "No hints, tools locked"), null, "hint"),
                 RuleI("flag", tr("علّم وراجع قبل التسليم", "Flag and review before submitting"), null, "acc"),
-                RuleI("refresh", tr("إن لم تصل إلى 80%", "If you score under 80%"), tr("نريك ما تراجعه، وتعيد الاختبار بعد مراجعته. لا شيء يضيع من تقدّمك.", "We show what to review, and you retake it after. Nothing of your progress is lost."), "ok"),
+                RuleI("refresh", tr("إن لم تصل إلى ${passOf("unit")}%", "If you score under ${passOf("unit")}%"), tr("نريك ما تراجعه، وتعيد الاختبار بعد مراجعته. لا شيء يضيع من تقدّمك.", "We show what to review, and you retake it after. Nothing of your progress is lost."), "ok"),
             ),
         )
         Covers(keys)
@@ -405,11 +440,13 @@ private fun UnitIntro(p: P) {
 private fun UnitResult(p: P, ctx: Ctx) {
     val c = L3.c
     val kind = p["kind"]?.toString()?.takeIf { it.isNotEmpty() } ?: "unit"
-    val need = if (kind == "testout") .9f else .8f
+    val need = passOf(kind) / 100f
     val total = p.int("total").takeIf { it > 0 } ?: setFor(kind).size
     val score = if (p["score"] != null) p.int("score") else if (ctx.state == "partial") floor(total * .66).toInt() else ceil(total * .92).toInt()
     val r = score.toFloat() / total
     val pass = r >= need
+    // passed, but under the 80 % that masters the unit
+    val near = pass && kind == "unit" && r < .8f
     LaunchedEffect(Unit) {
         val t0 = p.int("total").takeIf { it > 0 } ?: 12
         val sc = if (p["score"] != null) p.int("score") else if (ctx.state == "partial") 0 else t0
@@ -423,9 +460,11 @@ private fun UnitResult(p: P, ctx: Ctx) {
                     ShadowIll(if (kind == "testout") "rocket" else "medal", 132.dp, dy = 16.dp, blur = 18.dp, alpha = .16f, modifier = Modifier.pop(100, 700))
                 }
                 Ov(if (kind == "testout") tr("تجاوزت بالاختبار", "Tested out") else tr("اختبار الوحدة", "Unit test"))
-                H1(if (kind == "testout") tr("هذه المحطات صارت متقنة", "These stations are now mastered") else tr("أتقنت الوحدة", "Unit mastered"), Modifier.rise(120))
+                H1(if (kind == "testout") tr("هذه المحطات صارت متقنة", "These stations are now mastered") else if (near) tr("نجحت في اختبار الوحدة", "Unit test passed") else tr("أتقنت الوحدة", "Unit mastered"), Modifier.rise(120))
+                if (EM.progress != null && kind == "unit") Stars(Progress.starsOf(Progress.share(score, total)), 36.dp, gap = 6.dp, pop = true)
                 Tx(
                     if (kind == "testout") tr("تخطيت ما تعرفه، ووقتك الآن لما هو جديد.", "You skipped what you already know; your time goes to what is new.")
+                    else if (near) tr("فُتحت المحطة التالية. من 80% تصبح الوحدة متقنة، ويمكنك إعادة الاختبار متى شئت.", "The next station is open. From 80% the unit is mastered; retake the test whenever you like.")
                     else tr("كل مهارات الوحدة انتقلت إلى «متقنة»، وتعود في المراجعة الذكية بفواصل أطول.", "Every skill moved to Mastered and returns in smart review at longer intervals."),
                     MaxW(30).rise(200), style = L3.t.bodyS, color = c.ink2, align = TextAlign.Center,
                 )
@@ -511,7 +550,7 @@ private fun whatOf(p: P): String = findStation(sidOf(p))?.let { EM.T(it) }
 private fun TestoutIntro(p: P) {
     val keys = setFor("testout")
     val what = whatOf(p)
-    Page(close = true, foot = { Btn(tr("ابدأ التجاوز", "Start the test-out"), block = true, size = "lg", icon = "bolt") { EM.go("testout", p("go" to 1, "sid" to sidOf(p))) } }) {
+    Page(close = true, foot = { StartBtn(Open.key("testout", sidOf(p)), tr("ابدأ التجاوز", "Start the test-out"), "bolt") { EM.go("testout", p("go" to 1, "sid" to sidOf(p))) } }) {
         IntroHero(
             "CHALLENGE", tr("تعرف هذا مسبقًا؟", "Already know this?"),
             listOf("edit" to "${keys.size} ${tr("أسئلة صعبة", "hard questions")}", "target" to tr("النجاح 90%", "Pass 90%"), "clock" to tr("مرة كل 24 ساعة", "once per 24 h")),
@@ -577,6 +616,12 @@ private fun Exams(ctx: Ctx) {
     val prev = h.getOrNull(h.size - 2)
     val days = EM.me()["examDays"].int
     Page(tr("الامتحانات التجريبية", "Mock exams"), large = true, sub = tr("$days يومًا حتى امتحان البكالوريا", "$days days to the BAC exam")) {
+        // an exam left half way: its time is stopped
+        (listOf(null) + PARTS.map { it.k }).firstNotNullOfOrNull { k -> Open.at(Open.key("exam", k))?.let { k to it } }?.let { (k, at) ->
+            Banner("pause", Modifier.padding(start = G, end = G, bottom = 12.dp).press { EM.go("exam-intro", p("part" to k)) }, cls = "acc") {
+                Tx(tr("لديك امتحان متوقف عند السؤال ${nT(at.first)}، وبقي من وقته ${hms(at.second)}. اضغط لتكمله.", "An exam is paused at question ${nT(at.first)} with ${hms(at.second)} left. Tap to continue."), style = L3.t.labelS)
+            }
+        }
         // .next.as-hcard: the full exam, art behind the text
         val sh = r(24.dp)
         Box(Modifier.padding(horizontal = G).fillMaxWidth().press(scale = .985f) { EM.go("exam-intro") }.clip(sh).background(c.pri)) {
@@ -631,7 +676,7 @@ private fun Exams(ctx: Ctx) {
 @Composable
 private fun ExamIntro(p: P) {
     val part = partOf(p.int("part"))
-    Page(close = true, foot = { Btn(tr("ابدأ الامتحان", "Start the exam"), block = true, size = "lg", icon = "play") { EM.go("exam", p("part" to part?.k)) } }) {
+    Page(close = true, foot = { StartBtn(Open.key("exam", part?.k), tr("ابدأ الامتحان", "Start the exam"), "play") { EM.go("exam", p("part" to part?.k)) } }) {
         HeroCol {
             Hart { HartArt(if (part != null) "hourglass" else "exam", 128.dp) }
             Ov(if (part != null) tr("جزء من امتحان", "One exam part") else tr("امتحان كامل", "Full exam"))

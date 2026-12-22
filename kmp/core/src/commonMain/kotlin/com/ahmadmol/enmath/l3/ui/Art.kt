@@ -134,3 +134,28 @@ fun Mark(size: Dp = 40.dp, modifier: Modifier = Modifier, fill: Color = LocalInk
         drawCircle(dot, 12 * k, Offset(50 * k, 50 * k))
     }
 }
+
+/** the stars of a station: [n] of 3, the missing ones grey. [pop] = they land one after another (a result screen) */
+@Composable
+fun Stars(n: Int, size: Dp, modifier: Modifier = Modifier, gap: Dp = 2.dp, pop: Boolean = false) {
+    val label = com.ahmadmol.enmath.l3.core.EM.t("$n من 3 نجوم", "$n of 3 stars")
+    androidx.compose.foundation.layout.Row(
+        modifier.semantics(mergeDescendants = true) { contentDescription = label },
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(gap), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        repeat(3) { i ->
+            val on = i < n
+            val still = !pop || !on || com.ahmadmol.enmath.l3.core.Mo.still
+            val a = remember { androidx.compose.animation.core.Animatable(if (still) 1f else 0f) }
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                if (!still) { kotlinx.coroutines.delay(350L + i * 180L); a.animateTo(1f, androidx.compose.animation.core.tween(com.ahmadmol.enmath.l3.core.Mo.lg, easing = com.ahmadmol.enmath.l3.core.Mo.spring2)) }
+            }
+            // the middle one stands a little higher and larger on a result screen
+            val big = pop && i == 1
+            Ill("star", if (big) size * 1.25f else size, Modifier.graphicsLayer {
+                scaleX = a.value; scaleY = a.value; alpha = if (on) a.value.coerceIn(0f, 1f) else .38f
+                if (!on) colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) })
+            })
+        }
+    }
+}

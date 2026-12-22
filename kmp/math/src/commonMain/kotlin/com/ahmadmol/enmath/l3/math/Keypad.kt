@@ -208,6 +208,30 @@ class MField(val placeholder: String? = null) {
 
     fun set(keys: List<String>) { clear(); keys.forEach { press(it) } }
 
+    /** the field as text, for [load]: its keys between spaces, a structure as `{frac … | … }` */
+    fun save(): String {
+        touch()
+        fun of(l: List<Any>): List<String> = l.flatMap { n -> if (n is MNode) listOf("{${n.t}") + of(n.a) + "|" + of(n.b) + "}" else listOf(n as String) }
+        return of(root).joinToString(" ")
+    }
+
+    /** puts a [save]d field back, the caret at its end */
+    fun load(text: String) {
+        clear()
+        val open = ArrayList<Pair<MNode, Boolean>>()  // the node, and whether its second part is being filled
+        for (k in text.split(' ').filter { it.isNotEmpty() }) {
+            val to = open.lastOrNull()?.let { (n, b) -> if (b) n.b else n.a } ?: root
+            when {
+                k.length > 1 && k[0] == '{' -> { val n = MNode(k.drop(1)); to.add(n); open.add(n to false) }
+                k == "|" && open.isNotEmpty() -> open[open.lastIndex] = open.last().first to true
+                k == "}" && open.isNotEmpty() -> open.removeAt(open.lastIndex)
+                else -> to.add(k)
+            }
+        }
+        cur = Cur(root, root.size)
+        render()
+    }
+
     /**
      * api.mark(ok): true → .ok, false → .bad (and the shake); the field then shows the answer without its caret.
      * Any key clears it (render() removes ok / bad). Null = neither.

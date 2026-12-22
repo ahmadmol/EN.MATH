@@ -61,6 +61,20 @@ class RenderLive {
             ))
             listOf("smart-review", "home", "mistakes", "plan", "streak", "lesson", "review-method").forEach { shot(it, "g9", "due") }
             shot("smart-review", "g9", "due", mapOf("go" to 1), "review-go")
+            // reminders, birthday, backup
+            EM.st.name = "ليان"; EM.birth = 12 to 22
+            listOf("settings", "privacy", "birth", "birthday", "sys-notify", "sys-denied", "profile-new", "legacy-import").forEach { shot(it, "g9", "p1", if (it == "sys-denied") mapOf("kind" to "notify") else emptyMap()) }
+            EM.st.name = null; EM.birth = null
+            // a quiz and an exam left half way
+            EM.st.prefs["run:g9:quiz:g3"] = "s\n2\n0\n"; EM.st.prefs["run:bac:exam:"] = "s\n1\n9615\n"
+            shot("quiz-start", "g9", "open", mapOf("sid" to "g3")); shot("exams", "bac", "open"); shot("exam-intro", "bac", "open"); EM.st.prefs.clear()
+            // the path's stars, a quiz under its pass mark, and the results of the tests
+            fun marks(right: Int, of: Int) = List(of) { Try("m$it", if (it < right) "ok" else "bad", first = it < right, lesson = "alg-1-1") }
+            EM.startProgress(listOf(Session("g9", day, "station", "g1", 6, 30, 10, marks(4, 4)), Session("g9", day, "station", "g2", 6, 25, 10, marks(3, 4)), Session("g9", day, "quiz", "g3", 6, 3, 0, marks(1, 8))))
+            shot("home", "g9", "stars"); shot("station", "g9", "stars", mapOf("id" to "g3")); shot("station", "g9", "stars", mapOf("id" to "g1"), "station-g1"); shot("station", "g9", "stars", mapOf("id" to "g4"), "station-g4")
+            shot("quiz-start", "g9", "stars", mapOf("sid" to "g3")); shot("unit-test", "g9", "stars", mapOf("sid" to "g13"))
+            shot("station-summary", "g9", "stars", mapOf("correct" to 3, "total" to 4, "first" to 3, "xp" to 25, "sid" to "g2", "gems" to 10, "stars" to 2))
+            shot("unit-result", "g9", "stars", mapOf("kind" to "unit", "score" to 9, "total" to 12, "gems" to 15, "sid" to "g13"))
         } finally { EM.startProgress(null); EM.today = clock; EM.drafts = false }
         if (fails.isNotEmpty()) error("render failures:\n" + fails.joinToString("\n"))
     }

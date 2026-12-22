@@ -11,3 +11,5 @@ actual fun platformInsets(): Insets = Insets(28.dp, 18.dp)
 
 @Composable
 actual fun SystemBarIcons(lightIcons: Boolean) {}
+
+internal actual val fixedLines: Boolean get() = false

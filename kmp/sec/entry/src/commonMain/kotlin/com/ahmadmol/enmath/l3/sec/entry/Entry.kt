@@ -131,6 +131,8 @@ internal class EnState {
     var plI by mutableIntStateOf(-1)
     val plA = mutableStateListOf<Int>()
     var legacy by mutableStateOf("merge")
+    /** the backup the student picked, read and checked; null = the demo's sample */
+    var backup: com.ahmadmol.enmath.l3.core.Backup? = null
     var ob by mutableIntStateOf(0)
 }
 
@@ -581,6 +583,11 @@ private fun ProfileNew(ctx: Ctx) {
                 Tx(t("ترافقك في الدروس وتتغير حالتها مع تقدّمك. تغيّرها متى شئت من «أنا».", "It joins you in lessons and reacts as you progress. Change it any time in Me."), Modifier.padding(top = 12.dp), style = L3.t.micro, color = c.ink3)
             }
         }
+        if (EM.progress != null) Box(Modifier.padding(top = 16.dp)) {
+            LiList {
+                Li(t("عيد ميلادك", "Your birthday"), sub = EM.birth?.let { (m, d) -> "$d ${EM.t(MONTHS_AR[m - 1], MONTHS_EN[m - 1])}" } ?: t("اختياري، لنهنئك في يومك", "Optional, so we can greet you"), icon = "calendar") { EM.go("birth") }
+            }
+        }
     }
 }
 
@@ -733,7 +740,7 @@ private fun Goal() {
         LiList {
             Li(
                 t("تذكير يومي", "Daily reminder"),
-                sub = if (E.remind) t("كل يوم الساعة", "Every day at") + " `17:30`" else t("متوقف", "Off"),
+                sub = if (E.remind) t("كل يوم الساعة", "Every day at") + " `${EM.st.reminder}`" else t("متوقف", "Off"),
                 lead = { Ic("bell", size = 24.dp, color = c.pri) }, chev = false,
                 end = { Switch(E.remind, label = t("تذكير يومي", "Daily reminder")) { E.remind = !E.remind } },
             )

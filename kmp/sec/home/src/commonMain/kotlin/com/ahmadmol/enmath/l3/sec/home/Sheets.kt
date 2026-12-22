@@ -48,6 +48,7 @@ import com.ahmadmol.enmath.l3.ui.KIND_IC
 import com.ahmadmol.enmath.l3.ui.MB
 import com.ahmadmol.enmath.l3.ui.Stat
 import com.ahmadmol.enmath.l3.ui.Stat3
+import com.ahmadmol.enmath.l3.ui.Stars
 import com.ahmadmol.enmath.l3.ui.Tag
 import com.ahmadmol.enmath.l3.ui.Tx
 import com.ahmadmol.enmath.l3.ui.elev
@@ -86,6 +87,7 @@ internal fun StationSheet(p: P, c: Ctx) {
                     Tag(stateName(s.state), when (s.state) { "LOCKED" -> ""; "MASTERED" -> "gold"; "REVIEW_DUE" -> "acc"; else -> "line" })
                 }
                 Tx(s.title, Modifier.padding(top = 8.dp), style = L3.t.h2)
+                s.stars?.let { Stars(it, 24.dp, Modifier.padding(vertical = 4.dp)) }
                 Tx("${EM.t("بحث", "Lesson")}: ${EM.T(s.sec)}", style = L3.t.bodyS, color = cl.ink2)
             }
         }
@@ -114,11 +116,13 @@ internal fun StationSheet(p: P, c: Ctx) {
             FlowRow(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val st = ts(13f, 600, 1.3f)
                 if (s.min > 0) ArtPill(34.dp, cl.surface2, 8.dp, 12.dp, 5.dp, listOf(n(s.min), EM.t("دقائق", "min")), st, cl.ink) { Ic("clock", size = 18.dp, color = cl.ink2) }
-                ArtPill(34.dp, cl.surface2, 8.dp, 12.dp, 5.dp, listOf(sgn(if (s.kind == "UNIT_TEST") 40 else 10, " XP")), st, cl.ink) { Ill("star", 22.dp) }
-                ArtPill(34.dp, cl.surface2, 8.dp, 12.dp, 5.dp, listOf(sgn(if (s.kind == "PRACTICE") 5 else 10)), st, cl.ink) { Ill("gem", 22.dp) }
+                val (xp, gem) = if (EM.progress != null) com.ahmadmol.enmath.l3.core.stationReward(s.kind) else (if (s.kind == "UNIT_TEST") 40 else 10) to (if (s.kind == "PRACTICE") 5 else 10)
+                if (xp != null) ArtPill(34.dp, cl.surface2, 8.dp, 12.dp, 5.dp, listOf(sgn(xp, " XP")), st, cl.ink) { Ill("star", 22.dp) }
+                if (gem != null) ArtPill(34.dp, cl.surface2, 8.dp, 12.dp, 5.dp, listOf(sgn(gem)), st, cl.ink) { Ill("gem", 22.dp) }
             }
         }
         val canTest = s.kind in listOf("LEARN", "PRACTICE", "CHALLENGE", "QUIZ")
+        s.again?.let { Banner("target", it, Modifier.padding(top = 16.dp), cls = "acc") }
         when (s.state) {
             "LOCKED" -> {
                 Banner("lock", EM.T(s.why).ifEmpty { EM.t("تُفتح عندما تكمل المحطة التي قبلها.", "Opens when you finish the station before it.") }, Modifier.padding(top = 16.dp))
@@ -153,7 +157,7 @@ internal fun StationSheet(p: P, c: Ctx) {
                 val cnt = if (s.count != 0) s.count else 5
                 val desc = when (s.kind) {
                     "QUIZ" -> EM.t("8 أسئلة بلا تلميحات. يمكنك التنقل بينها ووضع علامة «للمراجعة».", "8 questions without hints. Move between them and flag any for review.")
-                    "UNIT_TEST" -> EM.t("15 سؤالًا. 80% أو أكثر تجعل الوحدة متقنة.", "15 questions. 80% or more masters the unit.")
+                    "UNIT_TEST" -> EM.t("15 سؤالًا. 80% أو أكثر تجعل الوحدة متقنة.", "15 questions. 80% or more masters the unit.").let { if (EM.progress == null) it else EM.t("12 سؤالًا. تحتاج 70% لتكمل المسار، و80% أو أكثر تجعل الوحدة متقنة.", "12 questions. 70% to go on; 80% or more masters the unit.") }
                     "GAME" -> EM.t("لعبة تُلعب بالرياضيات نفسها: كل حركة عملية.", "A game played with the maths itself: every move is an operation.")
                     "FIX" -> EM.t("$cnt أخطاء من دفترك تعود بصيغ جديدة. يُصلح الخطأ عندما تحل صيغة جديدة منه.", "$cnt mistakes from your notebook return as new variants. A mistake is fixed when you solve a new one.")
                     else -> null

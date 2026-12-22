@@ -109,7 +109,6 @@ fun registerMe() {
     val x = EM.st.extra
     if (x["meSeg"] == null) x["meSeg"] = "progress"
     if (x["chMood"] == null) x["chMood"] = "welcome"
-    if (x["remindOn"] == null) x["remindOn"] = true
     EM.reg(ScreenDef("me", "me", "أنا", "Me", tab = "me", nav = true, states = listOf("default", "loading"), ownLoading = true) { _, c -> MeHub(c) })
     EM.reg(ScreenDef("profile", "me", "شخصيتي", "My character", tab = "me") { _, _ -> Profile() })
     EM.reg(ScreenDef("companion", "me", "اختيار الشخصية", "Choose a character", tab = "me") { _, _ -> Companion() })
@@ -118,6 +117,8 @@ fun registerMe() {
     EM.reg(ScreenDef("switch-profile", "me", "تبديل الملف", "Switch profile", overlay = true, base = "me") { _, _ -> SwitchProfile() })
     EM.reg(ScreenDef("help", "me", "المساعدة", "Help", tab = "me") { _, _ -> Help() })
     EM.reg(ScreenDef("about", "me", "حول التطبيق", "About", tab = "me") { _, _ -> About() })
+    EM.reg(ScreenDef("birth", "me", "عيد الميلاد", "Birthday", overlay = true, base = "settings") { _, _ -> BirthSheet() })
+    EM.reg(ScreenDef("birthday", "me", "تهنئة عيد الميلاد", "Birthday greeting", overlay = true, base = "home") { _, _ -> Birthday() })
     EM.reg(ScreenDef("edit-exam-date", "me", "موعد الامتحان", "Exam date", overlay = true, base = "me", stages = listOf("bac"), alt = "goal-edit") { p, _ -> ExamDate(p) })
 }
 
@@ -141,8 +142,8 @@ private var chMood: String
     get() = EM.st.extra["chMood"] as? String ?: "welcome"
     set(v) { EM.st.extra["chMood"] = v }
 private var remindOn: Boolean
-    get() = EM.st.extra["remindOn"] as? Boolean ?: true
-    set(v) { EM.st.extra["remindOn"] = v }
+    get() = EM.reminding
+    set(v) { EM.st.remind = v }
 
 /**
  * .list: like the kit's LiList, but the 1px border takes room as in CSS (the rows start 1dp inside it), so a list is
@@ -315,6 +316,7 @@ private fun SegProgress(bac: Boolean) {
         Li(
             if (bac) EM.t("إيقاع الدراسة", "Study rhythm") else EM.t("السلسلة", "Streak"),
             sub = if (bac) EM.t("${rh[0].int} من ${rh[1].int} أيام هذا الأسبوع", "${rh[0].int} of ${rh[1].int} days this week")
+            else if (EM.progress != null) EM.t("${com.ahmadmol.enmath.l3.core.count(s["streak"].int, "يوم واحد", "يومان", "أيام", "يومًا")} · ${com.ahmadmol.enmath.l3.core.count(s["shields"].int, "درع واحد", "درعان", "دروع", "درعًا")}", "${s["streak"].int} days · ${s["shields"].int} shields")
             else EM.t("${s["streak"].int} أيام · ${s["shields"].int} درع", "${s["streak"].int} days · ${s["shields"].int} shields"),
             icon = if (bac) "calendar" else "flame", tile = if (bac) "" else "acc",
         ) { EM.go("streak") }
@@ -348,7 +350,7 @@ private fun SegPlan(bac: Boolean) {
         Li(EM.t("جلسة تركيز", "Focus session"), sub = EM.t("25 دقيقة بلا مقاطعة", "25 minutes, no interruptions"), icon = "focus", tile = "hint") { EM.go("focus") }
         Li(EM.t("الهدف اليومي", "Daily goal"), sub = if (EM.progress != null) EM.studyDays.count { it }.let { n -> EM.t("${EM.st.goal[EM.st.stage] ?: 15} دقيقة · أيام الدراسة $n", "${EM.st.goal[EM.st.stage] ?: 15} min · $n study days") } else if (bac) EM.t("45 دقيقة · 5 أيام في الأسبوع", "45 min · 5 days a week") else EM.t("15 دقيقة يوميًا", "15 minutes a day"), icon = "target") { EM.go("goal-edit") }
         if (bac) Li(EM.t("موعد الامتحان", "Exam date"), sub = "${EM.T(s["examDate"])} · `${s["examDays"].int}` ${EM.t("يومًا", "days")}", icon = "calendar", tile = "acc") { EM.open("edit-exam-date") }
-        Li(EM.t("التذكير اليومي", "Daily reminder"), sub = "${EM.t("الساعة", "At")} `${EM.st.reminder}`", icon = "bell") { EM.go("settings") }
+        Li(EM.t("التذكير اليومي", "Daily reminder"), sub = if (EM.reminding) "${EM.t("الساعة", "At")} `${EM.st.reminder}`" else EM.t("متوقف", "Off"), icon = "bell") { EM.go("settings") }
     }
 }
 
@@ -614,7 +616,7 @@ private fun Settings() {
             ) { Btn(EM.t("تغيير", "Change"), kind = "txt", size = "sm") { EM.go("companion") } }
             // the Inter time in the Plex line makes that line 19.3 tall
             SetRow("bell", EM.t("التذكير اليومي", "Daily reminder"), "${EM.t("الساعة", "At")} `${s.reminder}`", subLh = 19.3f / 13f) {
-                Switch(remindOn, label = EM.t("التذكير", "Reminder")) { val on = !remindOn; remindOn = on; if (on) EM.go("sys-notify") }
+                Switch(remindOn, label = EM.t("التذكير", "Reminder")) { val on = !remindOn; remindOn = on; if (on && EM.device?.canNotify != true) EM.go("sys-notify") }
             }
             SetRow("sigma", EM.t("الأرقام والرموز", "Numerals and symbols"), EM.t("أرقام 0–9 ورموز لاتينية داخل الرياضيات كما في كتب الوزارة", "Digits 0–9 and Latin symbols in maths, as in the ministry books")) {
                 IBtn("info", label = "info") {
@@ -648,6 +650,7 @@ private fun Settings() {
                     ),
                 )
             }
+            if (EM.progress != null) Li(EM.t("عيد الميلاد", "Birthday"), sub = birthLabel(), icon = "calendar") { EM.go("birth") }
             Li(EM.t("الخصوصية والبيانات", "Privacy and data"), icon = "shield") { EM.go("privacy") }
             Li(EM.t("حول التطبيق", "About"), icon = "info") { EM.go("about") }
         }
@@ -679,7 +682,7 @@ private fun Privacy(cx: Ctx) {
                 }
             }
         }
-        if (cx.state == "success") Banner("check", EM.t("حُفظت النسخة في «التنزيلات/EN.MATH».", "Backup saved to \"Downloads/EN.MATH\"."), Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp), cls = "ok")
+        if (cx.state == "success") Banner("check", if (EM.progress != null) EM.t("حُفظت النسخة في المكان الذي اخترته.", "Backup saved where you chose.") else EM.t("حُفظت النسخة في «التنزيلات/EN.MATH».", "Backup saved to \"Downloads/EN.MATH\"."), Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp), cls = "ok")
         Sec(EM.t("النسخ الاحتياطي", "Backup"))
         MeList {
             Li(EM.t("تصدير نسخة احتياطية", "Export a backup"), sub = EM.t("ملف واحد فيه تقدّمك وأخطاؤك وإعداداتك", "One file with your progress, mistakes and settings"), icon = "download") { exportSheet() }
@@ -691,7 +694,7 @@ private fun Privacy(cx: Ctx) {
                 listOf(
                     EM.t("تقدّمك في المحطات والمهارات", "Your progress in stations and skills"), EM.t("دفتر الأخطاء وجدول المراجعة", "The mistakes notebook and review schedule"),
                     EM.t("الجواهر والمتجر والمرافق", "Gems, shop and companion"), EM.t("إعداداتك", "Your settings"),
-                ),
+                ) + (if (EM.birth != null) listOf(EM.t("يوم ميلادك وشهره", "The day and month of your birthday")) else emptyList()),
             )
         }
         Sec(EM.t("منطقة الخطر", "Danger zone"))
@@ -703,6 +706,8 @@ private fun Privacy(cx: Ctx) {
 
 private fun exportSheet() = EM.sheet {
     val c = L3.c
+    // a student's file is made when the sheet opens; the demo shows the site's sample
+    val file = remember { if (EM.progress == null) null else com.ahmadmol.enmath.l3.core.Backup.fileName(EM.today()) to EM.backup().text() }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ITile("download", size = "lg", iconSize = 28.dp)
         SheetH2(EM.t("تصدير نسخة احتياطية", "Export a backup"))
@@ -712,13 +717,20 @@ private fun exportSheet() = EM.sheet {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             ITile("file", size = "sm", iconSize = 20.dp)
             Column(Modifier.weight(1f)) {
-                Tx("enmath-backup-2026-12-13.json", style = L3.t.labelS.copy(fontFamily = L3.f.latin, fontFeatureSettings = "tnum"))
-                Tx("148 KB", style = L3.t.micro.copy(fontFamily = L3.f.latin, fontFeatureSettings = "tnum"), color = c.ink2)
+                Tx(file?.first ?: "enmath-backup-2026-12-13.json", style = L3.t.labelS.copy(fontFamily = L3.f.latin, fontFeatureSettings = "tnum"))
+                Tx(file?.second?.let { "${max(1, it.encodeToByteArray().size / 1024)} KB" } ?: "148 KB", style = L3.t.micro.copy(fontFamily = L3.f.latin, fontFeatureSettings = "tnum"), color = c.ink2)
             }
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Btn(EM.t("اختر المكان واحفظ", "Choose a place and save"), block = true, size = "lg") { EM.closeTop(); EM.st.state = "success" }
+        Btn(EM.t("اختر المكان واحفظ", "Choose a place and save"), block = true, size = "lg") {
+            EM.closeTop()
+            val dev = EM.device
+            if (file == null || dev == null) EM.st.state = "success" else dev.saveFile(file.first, file.second) { ok ->
+                if (ok == true && EM.cur().id == "privacy") EM.st.state = "success"
+                else if (ok == false) EM.toast(EM.t("تعذّر حفظ النسخة. جرّب مكانًا آخر.", "The backup could not be saved. Try another place."), icon = "alert")
+            }
+        }
         Btn(EM.t("إلغاء", "Cancel"), kind = "txt", block = true) { EM.closeTop() }
     }
 }
@@ -772,7 +784,7 @@ private fun SwitchProfile() {
                         Char(EM.st.avatar[st] ?: "", "idle", 56.dp, crop = "bust", anim = false)
                     }
                     Column {
-                        Tx(EM.T(D["students"][st]["name"]), style = ts(16f, 600, 1.55f))
+                        Tx(EM.st.name?.takeIf { EM.progress != null && it.isNotBlank() } ?: EM.T(D["students"][st]["name"]), style = ts(16f, 600, 1.55f))
                         Tx(sub, style = ts(13f, 500, STRUT / 13f), color = c.ink2)
                     }
                 }
@@ -933,6 +945,41 @@ private fun ExamDate(p: P) {
         Btn(EM.t("لا أعرف بعد", "I don't know yet"), kind = "txt", block = true) { keep(4, 17, true); EM.closeTop(); EM.toast(EM.t("سنفترض منتصف أيار حتى تحدده.", "We will assume mid-May until you set it."), icon = "info") }
     }
 }
+
+/** the day and the month of a birthday: optional, kept on the device only; the year is not asked for */
+@Composable
+private fun BirthSheet() {
+    val b = EM.birth
+    var m by remember { mutableIntStateOf((b?.first ?: 1) - 1) }
+    var day by remember { mutableIntStateOf(b?.second ?: 1) }
+    val len = com.ahmadmol.enmath.l3.core.daysIn(m + 1)
+    SheetH2(EM.t("متى عيد ميلادك؟", "When is your birthday?"))
+    Tx(EM.t("اختياري. نحفظ اليوم والشهر على جهازك فقط لنهنئك، ولا نسأل عن السنة.", "Optional. The day and month stay on your device, only to greet you. We don't ask for the year."), Modifier.padding(top = 4.dp), style = L3.t.bodyS, color = L3.c.ink2)
+    Row(Modifier.padding(top = 16.dp, bottom = 16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        DateCol(1f, "$day", true, EM.t("اليوم", "Day"), { day = day % len + 1 }, { day = (day - 2 + len) % len + 1 })
+        DateCol(1.4f, EM.T(MONTHS[m]), false, EM.t("الشهر", "Month"), { m = (m + 1) % 12; day = minOf(day, com.ahmadmol.enmath.l3.core.daysIn(m + 1)) }, { m = (m + 11) % 12; day = minOf(day, com.ahmadmol.enmath.l3.core.daysIn(m + 1)) })
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Btn(EM.t("احفظ", "Save"), block = true, size = "lg") { EM.birth = (m + 1) to day; EM.closeTop() }
+        if (b != null) Btn(EM.t("احذف التاريخ", "Remove the date"), kind = "txt", block = true) { EM.birth = null; EM.closeTop() }
+        else Btn(EM.t("لا أريد", "No thanks"), kind = "txt", block = true) { EM.closeTop() }
+    }
+}
+
+/** the greeting, once a year over Home */
+@Composable
+private fun Birthday() {
+    LaunchedEffect(Unit) { EM.confetti() }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Cmp("celebrate", 168.dp, force = true)
+        SheetH2(EM.t("عيد ميلاد سعيد يا ${EM.name()}!", "Happy birthday, ${EM.name()}!"))
+        Tx(EM.t("نتمنى لك سنة جميلة. اليوم يومك، والمسار ينتظرك متى شئت.", "Have a lovely year. Today is yours; the path will wait."), style = L3.t.bodyS, color = L3.c.ink2, align = TextAlign.Center)
+    }
+    Btn(EM.t("شكرًا", "Thank you"), Modifier.padding(top = 20.dp), block = true, size = "lg") { EM.closeTop() }
+}
+
+/** "22 كانون الأول", or that none was given */
+private fun birthLabel(): String = EM.birth?.let { (m, d) -> "$d ${EM.T(MONTHS[m - 1])}" } ?: EM.t("اختياري", "Optional")
 
 @Composable
 private fun RowScope.DateCol(w: Float, v: String, num: Boolean, lbl: String, up: () -> Unit, down: () -> Unit) {

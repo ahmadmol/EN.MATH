@@ -114,8 +114,8 @@ private val QUEST_ILL = mapOf("check" to "target", "wrench" to "magnifier", "ref
 internal fun TasksScreen(cx: Ctx) {
     val c = L3.c
     val bac = cx.bac
-    class Q(val title: String, val done: Int, val of: Int, val icon: String)
-    val qs = D["quests"][cx.stage].list.map { Q(EM.T(it), if (cx.state == "success") it["of"].int else it["done"].int, it["of"].int, it["icon"].str) }
+    class Q(val title: String, val done: Int, val of: Int, val icon: String, val idle: Boolean)
+    val qs = D["quests"][cx.stage].list.map { Q(EM.T(it), if (cx.state == "success") it["of"].int else it["done"].int, it["of"].int, it["icon"].str, it["idle"].bool) }
     val all = qs.all { it.done >= it.of }
     val nd = qs.count { it.done >= it.of }
     Page(
@@ -130,7 +130,8 @@ internal fun TasksScreen(cx: Ctx) {
                     Box(Modifier.align(Alignment.BottomEnd).offset(x = 36.dp, y = (-4).dp)) { Ill("gems", 64.dp) }
                 }
                 Tx(EM.t("أنجزت مهام اليوم", "Today's quests done"), style = L3.t.h1, align = TextAlign.Center)
-                Tx(EM.t("+15 جوهرة. عُد غدًا لمهام جديدة.", "+15 gems. New quests tomorrow."), style = L3.t.bodyS, color = c.ink2, align = TextAlign.Center)
+                val got = EM.progress?.let { pr -> pr.sessions.lastOrNull { it.kind == "quests" && it.day == pr.today }?.gems ?: 0 } ?: 15
+                Tx(if (got > 0) EM.t("+$got جوهرة. عُد غدًا لمهام جديدة.", "+$got gems. New quests tomorrow.") else EM.t("بلغت الحد اليومي للجواهر. عُد غدًا لمهام جديدة.", "You reached today's gem cap. New quests tomorrow."), style = L3.t.bodyS, color = c.ink2, align = TextAlign.Center)
             }
         } else {
             Box(Modifier.padding(horizontal = 20.dp)) {
@@ -152,7 +153,7 @@ internal fun TasksScreen(cx: Ctx) {
                 val ok = q.done >= q.of
                 Li(
                     q.title,
-                    sub = ltr("`${q.done}/${q.of}`"),
+                    sub = if (q.idle) (if (q.icon == "wrench") EM.t("لا أخطاء تنتظر الإصلاح", "No mistakes to fix") else EM.t("لا شيء مستحق اليوم", "Nothing due today")) else ltr("`${q.done}/${q.of}`"),
                     lead = { Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { Ill(QUEST_ILL[q.icon] ?: "target", 40.dp) } },
                     end = {
                         if (ok) Ic("check", size = 24.dp, color = c.ok)

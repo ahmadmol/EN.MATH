@@ -163,15 +163,18 @@ internal fun GoalEdit() {
 
 private fun shift(time: String, d: Int): String {
     val (h, m) = time.split(':').map { it.toIntOrNull() ?: 0 }
-    val v = ((h * 60 + m + d) % 1440 + 1440) % 1440
+    // a student's reminder stays within the day: no notification at night
+    val v = if (EM.progress != null) (h * 60 + m + d).coerceIn(com.ahmadmol.enmath.l3.core.REMIND_FROM, com.ahmadmol.enmath.l3.core.REMIND_TO) else ((h * 60 + m + d) % 1440 + 1440) % 1440
     return "${(v / 60).toString().padStart(2, '0')}:${(v % 60).toString().padStart(2, '0')}"
 }
 
 private fun save(d: Draft) {
+    val turnedOn = EM.progress != null && d.remind && !EM.reminding
     planGoal[EM.st.stage] = GoalV(d.min, d.days.toList(), d.remind)
     if (EM.progress != null) { EM.st.goal[EM.st.stage] = d.min; EM.studyDays = d.days.map { it != 0 }; EM.st.remind = d.remind }
     EM.st.reminder = d.time
     draft = null
     EM.back()
     EM.toast(EM.t("حُفظ الهدف. ستتكيف الخطة من الغد.", "Goal saved. The plan adapts from tomorrow."), icon = "check")
+    if (turnedOn && EM.device?.canNotify == false) EM.go("sys-notify")
 }

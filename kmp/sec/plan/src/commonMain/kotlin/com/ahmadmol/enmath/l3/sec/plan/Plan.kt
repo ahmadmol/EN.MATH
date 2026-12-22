@@ -153,7 +153,7 @@ private val planDay: SnapshotStateMap<String, Int> get() = EM.st.extra["planDay"
 internal val focusCfg: FocusCfg get() = EM.st.extra["focus"] as FocusCfg
 
 internal fun goal(): GoalV =
-    if (EM.progress != null) GoalV(EM.st.goal[EM.st.stage] ?: 15, EM.studyDays.map { if (it) 1 else 0 }, EM.st.remind) else planGoal.getValue(EM.st.stage)
+    if (EM.progress != null) GoalV(EM.st.goal[EM.st.stage] ?: 15, EM.studyDays.map { if (it) 1 else 0 }, EM.reminding) else planGoal.getValue(EM.st.stage)
 internal fun weekMin(): Int = D["week"]["minutes"][EM.st.stage].list.sumOf { it.int }
 private fun week(): List<Day> = EM.week()?.map { d ->
     Day(d.done, d.today, d.rest, d.items.map { x -> Task(x.icon, x.title, x.min, x.ok, if (x.go.isEmpty()) null else ({ EM.go(x.go, x.p) })) }, d.missed)

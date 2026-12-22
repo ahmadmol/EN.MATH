@@ -23,6 +23,12 @@ fun stationRoute(s: J): Pair<String, P> {
     }
 }
 
+/** what finishing a station of [kind] gives for certain: XP and gems, null = none, or it depends on the answers */
+fun stationReward(kind: String): Pair<Int?, Int?> = when (kind) {
+    "PRACTICE" -> 10 to 5; "QUIZ" -> null to 10; "UNIT_TEST" -> 50 to 15; "GAME" -> null to 5; "REVIEW", "FIX" -> null to null
+    else -> 10 to 10
+}
+
 private val KIND_ICON = mapOf("QUIZ" to "clipcheck", "UNIT_TEST" to "clipcheck", "GAME" to "game", "REVIEW" to "refresh", "FIX" to "wrench")
 
 /** Arabic counts of a noun: one, two, 3–10, 11 and more */
@@ -34,7 +40,7 @@ fun reviewTitle(n: Int) = "مراجعة ${count(n, "مهارة واحدة", "م�
 fun planWeek(pr: Progress, path: J, days: List<Boolean>, goal: Int): List<PlanDay> {
     val all = path["sections"].list.flatMap { it["stations"].list }
     fun station(s: J) = stationRoute(s).let { (go, p) -> PlanTask(KIND_ICON[s["kind"].str] ?: "book", s.ae, s["min"].int, false, go, p) }
-    fun done(day: Long): List<PlanTask> = pr.sessions.filter { it.day == day && it.kind != "buy" }.map { s ->
+    fun done(day: Long): List<PlanTask> = pr.sessions.filter { it.day == day && it.kind != "buy" && it.kind != "quests" }.map { s ->
         val st = s.sid?.let { id -> all.firstOrNull { it["id"].str == id } }
         val (icon, name) = when (s.kind) {
             "quiz" -> "clipcheck" to ("اختبار قصير" to "Quiz"); "unit" -> "clipcheck" to ("اختبار الوحدة" to "Unit test"); "testout" -> "clipcheck" to ("اختبار التخطي" to "Test out")
@@ -46,7 +52,7 @@ fun planWeek(pr: Progress, path: J, days: List<Boolean>, goal: Int): List<PlanDa
         PlanTask(icon, if (st != null && s.kind != "left") st.ae else name, s.minutes, true)
     }.groupBy { it.title }.values.map { g -> PlanTask(g[0].icon, g[0].title, g.sumOf { it.min }, true) }
 
-    val todo = all.filter { it["state"].str in listOf("CURRENT", "AVAILABLE", "LOCKED") && it["kind"].str != "MILESTONE" }
+    val todo = all.filter { it["state"].str in listOf("CURRENT", "AVAILABLE", "LOCKED") && it["kind"].str != "MILESTONE" }.sortedBy { it["state"].str != "CURRENT" }
     val ahead = todo.drop(1).iterator()
     val i0 = Progress.weekday(pr.today)
     return (0..6).map { i ->

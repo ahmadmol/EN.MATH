@@ -79,6 +79,7 @@ import com.ahmadmol.enmath.l3.ui.hl
 import com.ahmadmol.enmath.l3.ui.press
 import com.ahmadmol.enmath.l3.ui.r
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 /* EN.MATH L3 · Home: G9 path ("مختبر الاكتشاف") and BAC readiness ("غرفة الاستعداد"), station sheet, units sheet,
    path as list, daily tasks, the skill mosaic and skill detail. SCR-HOME-01..07, PRG-03. */
@@ -125,6 +126,7 @@ private fun HomeBody(bac: Boolean) {
     val ctl = remember(stage) { PathCtl(stage) }
     val scr = rememberScrollState()
     ctl.scr = scr
+    LaunchedEffect(EM.progress?.today) { if (EM.progress != null) { delay(700); if (EM.cur().id == "home") EM.greetBirthday() } }
     Box(Modifier.fillMaxSize().closesPop(ctl)) {
         Column(Modifier.fillMaxSize()) {
             HomeHead(bac)
@@ -221,8 +223,9 @@ private fun HomeG9(ctl: PathCtl) {
                     Tx("${EM.t("بحث", "Lesson")}: ${EM.T(s.sec)}", Modifier.padding(top = 2.dp), style = L3.t.bodyS, color = mix(c.onPri, .84f))
                     FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         HeroChip(n(s.min), EM.t("دقائق", "min")) { Ic("clock", size = 16.dp, color = c.onPri) }
-                        HeroChip(sgn(10, " XP")) { Ill("star", 20.dp) }
-                        HeroChip(sgn(10)) { Ill("gem", 20.dp) }
+                        val (xp, gem) = if (EM.progress == null) 10 to 10 else com.ahmadmol.enmath.l3.core.stationReward(s.kind)
+                        if (xp != null) HeroChip(sgn(xp, " XP")) { Ill("star", 20.dp) }
+                        if (gem != null) HeroChip(sgn(gem)) { Ill("gem", 20.dp) }
                     }
                 }
                 // .hm-hero-art (bottom 0, inline-end -6, 150 wide; the character rises above the hero)

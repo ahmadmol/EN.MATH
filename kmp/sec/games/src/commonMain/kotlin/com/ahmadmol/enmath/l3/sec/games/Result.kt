@@ -145,7 +145,7 @@ internal fun Result(p: P) {
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             InfoCard("target", "", GAMES.getValue(g).skillT,
-                if (ok == total) EM.t("تدريب ثابت. المهارة تقترب من «ثابتة».", "Solid practice. The skill is nearing \"proficient\".") else EM.t("ما أخطأت فيه أُضيف إلى مراجعتك القادمة.", "What you missed was added to your next review."))
+                if (ok == total) EM.t("تدريب ثابت. المهارة تقترب من «ثابتة».", "Solid practice. The skill is nearing \"proficient\".") else if (EM.progress != null) EM.t("الخطأ هنا تدريب فقط، ولا يدخل دفتر أخطائك.", "A miss here is only practice; it does not go into your notebook.") else EM.t("ما أخطأت فيه أُضيف إلى مراجعتك القادمة.", "What you missed was added to your next review."))
             InfoCard("bolt", "acc", EM.t("بقيت $e طاقة", "$e energy left"), EM.t("تعود واحدة كل 30 دقيقة. التعلّم لا يحتاجها.", "One returns every 30 minutes. Learning never needs it."))
         }
     }

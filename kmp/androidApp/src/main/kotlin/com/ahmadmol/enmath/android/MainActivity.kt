@@ -10,26 +10,27 @@ import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
 import com.ahmadmol.enmath.l3.L3App
 import com.ahmadmol.enmath.l3.core.EM
-import com.ahmadmol.enmath.l3.data.androidStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.TimeZone
 import kotlin.coroutines.cancellation.CancellationException
 
 class MainActivity : ComponentActivity() {
     /** the system's "Remove animations" state last applied; null until the first resume */
     private var sysReduced: Boolean? = null
+    /** notifications and file pickers; it registers for their results, so it is created with the activity */
+    private val phone = PhoneDevice(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         // the Grade 9 draft bank is for testers and teachers: debug builds only, never a release build
         EM.drafts = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        phone.refresh(); EM.device = phone
         // the composition root: inject the device store once per process; a recreated activity keeps the live state
         if (EM.store != null) { setContent { L3App() }; return }
-        EM.today = { System.currentTimeMillis().let { (it + TimeZone.getDefault().getOffset(it)).floorDiv(86_400_000L) } }
-        val store = androidStore(applicationContext)
+        EM.today = ::localDay
+        val store = DeviceStore.get(applicationContext)
         lifecycleScope.launch {
             // read off the main thread, before the first screen, so the splash already wears the saved theme and stage
             val saved = try {
@@ -60,8 +61,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        phone.refresh()
+        Reminder.clear(this)
         EM.syncDay()  // a new day: today's minutes, quests and the streak
         if (EM.store != null) syncMotion()  // on the first launch it runs once the saved profile is back
+    }
+
+    override fun onDestroy() {
+        if (EM.device === phone) EM.device = null
+        super.onDestroy()
     }
 
     /**

@@ -725,8 +725,8 @@ private fun LiveReview(pp: P, pr: Progress, mine: List<Rev>) {
     if (pp["go"] != null) {
         fun own(ts: List<com.ahmadmol.enmath.l3.core.Try>) = ts.mapIndexed { i, t -> t.copy(lesson = round.getOrNull(i)?.d?.lesson) }
         com.ahmadmol.enmath.l3.sec.player.PlayerHost(remember { round.map { it.item } }, noFix = true, onExit = { stopReview(own(it)) }, onDone = { ok, total, tries ->
-            EM.finish("review", own(tries), ok * 5); if (onTime) com.ahmadmol.enmath.l3.core.Energy.fill()
-            EM.go("smart-review", p("done" to 1, "ok" to ok, "total" to total, "ls" to round.joinToString(",") { it.d.lesson }), replace = true, anim = "up")
+            EM.finish("review", own(tries), ok * 5, gems = if (onTime) 5 else 0); if (onTime) com.ahmadmol.enmath.l3.core.Energy.fill()
+            EM.go("smart-review", p("done" to 1, "ok" to ok, "total" to total, "early" to if (onTime) null else 1, "ls" to round.joinToString(",") { it.d.lesson }), replace = true, anim = "up")
         })
         return
     }
@@ -777,7 +777,7 @@ private fun LiveReviewDone(pp: P, pr: Progress) {
         Celebrate {
             RewardVis("star", 84.dp)
             Tx(EM.t("ثبّتّ ما تعلّمته", "You locked it in"), style = L3.t.h1, align = TextAlign.Center)
-            CelP(EM.t("ما أجبت عنه صحيحًا يعود بفاصل أطول، وما أخطأت فيه يعود غدًا.", "What you got right returns after a longer gap; what you missed returns tomorrow."))
+            CelP(if (pp["early"] != null) EM.t("راجعت قبل الموعد، فيبقى موعد كل مهارة كما هو.", "You reviewed ahead of time, so each skill keeps its date.") else EM.t("ما أجبت عنه صحيحًا يعود بفاصل أطول، وما أخطأت فيه يعود غدًا.", "What you got right returns after a longer gap; what you missed returns tomorrow."))
             RvStats(listOf(
                 RvStat("", ok, "/$total", EM.t("صحيحة", "correct"), "check", c.ok), RvStat("", ls.size, "", EM.t("مهارات", "skills"), "refresh", c.pri), RvStat("+", ok * 5, "", "XP", "star", c.gold),
             ))

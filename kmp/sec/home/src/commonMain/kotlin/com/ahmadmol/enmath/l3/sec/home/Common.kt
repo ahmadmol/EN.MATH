@@ -102,6 +102,13 @@ class Stn(val j: J, val sec: J, val si: Int) {
     val min get() = j["min"].int
     val progress: Float? get() = if (j.has("progress")) j["progress"].dbl.toFloat() else null
     val score: String? get() = j["score"].strOrNull
+    /** the student's stars (0..3), null = none to show */
+    val stars: Int? get() = if (j.has("stars")) j["stars"].int else null
+    /** a test handed in below its pass mark: what it needs, else null */
+    val again: String? get() = if (!j.has("need")) null else EM.t(
+        "تحتاج ${pct(j["need"].int)} لتفتح المحطة التالية، وأفضل نتيجة لك ${pct(j["best"].int)}. أصلح أخطاءك ثم أعد الاختبار، بلا حد للمحاولات.",
+        "You need ${pct(j["need"].int)} to open the next station; your best is ${pct(j["best"].int)}. Fix your mistakes, then retake it, as often as you like.",
+    )
     val gain get() = j["gain"].int
     val why get() = j["why"]
     val count get() = j["count"].int

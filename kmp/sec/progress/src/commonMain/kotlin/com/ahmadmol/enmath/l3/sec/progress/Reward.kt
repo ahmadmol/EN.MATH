@@ -212,7 +212,7 @@ internal fun ReportScreen() {
                     contentAlignment = Alignment.BottomCenter,
                 ) { Cmp("welcome", 44.dp, "bust", force = true) }
                 Column(Modifier.weight(1f)) {
-                    Tx("${EM.t("تقرير الأسبوع", "Weekly report")} · ${T(me["name"])}", Modifier.inlineBox(), style = L3.t.label, color = Color.White)
+                    Tx("${EM.t("تقرير الأسبوع", "Weekly report")} · ${EM.name()}", Modifier.inlineBox(), style = L3.t.label, color = Color.White)
                     Tx("${live?.let { "${EM.T(rangeName(it.weekStart, it.weekStart + 6))} ${Progress.civil(it.weekStart + 6).first}" } ?: EM.t("5 – 11 كانون الأول 2026", "5 – 11 Dec 2026")} · ${if (bac) EM.t("البكالوريا العلمي", "Baccalaureate") else EM.t("الصف التاسع", "Grade 9")}",
                         Modifier.padding(top = 2.dp), style = L3.t.micro.copy(lineHeight = 1.55.em), color = Color.White.copy(alpha = .85f))
                 }

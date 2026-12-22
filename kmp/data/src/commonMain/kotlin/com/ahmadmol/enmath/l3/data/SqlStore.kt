@@ -70,6 +70,8 @@ class SqlStore(driver: SqlDriver) : Store {
 
     override fun clear() = db.transaction { db.progressQueries.clearAttempts(); db.progressQueries.clearSessions() }
 
+    override fun replaceAll(s: Saved, log: List<Session>) = db.transaction { clear(); save(s); log.forEach { add(it) } }
+
     private val Boolean.l get() = if (this) 1L else 0L
     private fun String.toList() = if (isEmpty()) emptyList() else split(SEP)
 

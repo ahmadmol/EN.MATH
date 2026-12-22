@@ -159,7 +159,7 @@ private fun earned(pr: com.ahmadmol.enmath.l3.core.Progress): List<J> = pr.sessi
     val st = D["path"][EM.st.stage]["sections"].list.flatMap { it["stations"].list }.firstOrNull { it["id"].str == s.sid }
     val name = if (s.kind == "buy") byId(s.item).let { (it?.ar ?: "المتجر") to (it?.en ?: "Shop") } else if (st != null) st["ar"].str to st["en"].str else when (s.kind) {
         "quiz" -> "اختبار قصير" to "Quiz"; "unit" -> "اختبار الوحدة" to "Unit test"; "testout" -> "اختبار التخطي" to "Test out"
-        "game" -> "لعبة" to "Game"; "hunt" -> "صيّاد الأخطاء" to "Error hunter"; else -> "محطة" to "Station"
+        "quests" -> "مهام اليوم" to "Daily quests"; "review" -> "مراجعة ذكية" to "Smart review"; "game" -> "لعبة" to "Game"; "hunt" -> "صيّاد الأخطاء" to "Error hunter"; else -> "محطة" to "Station"
     }
     val ago = com.ahmadmol.enmath.l3.core.ago(pr.today - s.day)
     J.of(mapOf("ar" to name.first, "en" to name.second, "v" to s.gems, "when" to ago))

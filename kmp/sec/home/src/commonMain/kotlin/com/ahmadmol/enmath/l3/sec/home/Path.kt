@@ -102,6 +102,7 @@ import com.ahmadmol.enmath.l3.core.mix
 import com.ahmadmol.enmath.l3.core.p
 import com.ahmadmol.enmath.l3.ui.Char
 import com.ahmadmol.enmath.l3.ui.Ic
+import com.ahmadmol.enmath.l3.ui.Stars
 import com.ahmadmol.enmath.l3.ui.Ill
 import com.ahmadmol.enmath.l3.ui.KIND_IC
 import com.ahmadmol.enmath.l3.ui.PlatformBack
@@ -439,6 +440,7 @@ private fun StationRow(stage: String, nd: NodeInfo, ctl: PathCtl, clock: Animata
                     else -> "$K${if (s.min > 0) " · ${n(s.min)} ${EM.t("د", "min")}" else ""}"
                 }
                 Tx(sub, Modifier.fillMaxWidth().padding(top = 2.dp), style = ts(12f, 500, 1.55f), color = c.ink3, align = al)
+                s.stars?.let { Stars(it, 16.dp, Modifier.align(if (nd.leftHalf) AbsoluteAlignment.Left else AbsoluteAlignment.Right).padding(top = 3.dp)) }
             }
         }
         // the companion beside the current station (.pn-cmp)
@@ -688,13 +690,13 @@ private fun PopCard(pp: Pop, geo: PopGeo, ctl: PathCtl) {
             val tagIc = mapOf("LOCKED" to "lock", "MASTERED" to "star", "COMPLETED" to "check", "REVIEW_DUE" to "refresh")[st]
             HTag("${stateName(st)}${if (s.score != null) " · ${n(s.score!!)}" else ""}", tagCls, tagIc, h = 28.dp, pill = true, padH = 10.dp)
             val pm = ts(12f, 600, 1f)
+            s.stars?.let { Box(Modifier.heightIn(min = 28.dp), contentAlignment = Alignment.Center) { Stars(it, 20.dp) } }
             if (s.min > 0) ArtPill(28.dp, c.surface2, 6.dp, 10.dp, 4.dp, listOf(n(s.min), EM.t("د", "min")), pm, c.ink) { Ic("clock", size = 16.dp, color = c.ink2) }
             if (s.kind == "MILESTONE") ArtPill(28.dp, c.surface2, 6.dp, 10.dp, 4.dp, listOf(EM.t("مكافأة الوحدة", "Unit reward")), pm, c.ink) { Ill("gift", 18.dp) }
             else {
-                val xp = if (s.kind == "UNIT_TEST") 40 else 10
-                val gem = if (s.kind == "PRACTICE") 5 else 10
-                ArtPill(28.dp, c.surface2, 6.dp, 10.dp, 4.dp, listOf(sgn(xp, " XP")), pm, c.ink) { Ill("star", 18.dp) }
-                ArtPill(28.dp, c.surface2, 6.dp, 10.dp, 4.dp, listOf(sgn(gem)), pm, c.ink) { Ill("gem", 18.dp) }
+                val (xp, gem) = if (EM.progress != null) com.ahmadmol.enmath.l3.core.stationReward(s.kind) else (if (s.kind == "UNIT_TEST") 40 else 10) to (if (s.kind == "PRACTICE") 5 else 10)
+                if (xp != null) ArtPill(28.dp, c.surface2, 6.dp, 10.dp, 4.dp, listOf(sgn(xp, " XP")), pm, c.ink) { Ill("star", 18.dp) }
+                if (gem != null) ArtPill(28.dp, c.surface2, 6.dp, 10.dp, 4.dp, listOf(sgn(gem)), pm, c.ink) { Ill("gem", 18.dp) }
             }
         }
         // the note
@@ -709,6 +711,7 @@ private fun PopCard(pp: Pop, geo: PopGeo, ctl: PathCtl) {
                 if (s.kind == "MILESTONE") EM.t("تُفتح بعد اختبار الوحدة، وفيها كأس الوحدة.", "Opens after the unit test, with the unit trophy.")
                 else EM.t("تُفتح عندما تكمل المحطة التي قبلها.", "Opens when you finish the station before it.")
             }, c.surface2, c.ink2)
+            s.again != null -> why("target", s.again!!, c.accCont, c.onAccCont)
             st == "REVIEW_DUE" -> why("refresh", EM.t("مرّت 7 أيام على آخر تدريب. مراجعة قصيرة تثبّت المهارة قبل أن تنساها.", "7 days since you practised. A short review locks it in before it fades."), c.accCont, c.onAccCont)
             st == "MASTERED" -> why("star", EM.t("أتقنت هذه المهارة. تظهر مراجعة قصيرة بعد 14 يومًا.", "Mastered. A short review appears in 14 days."), c.goldCont, c.ink)
             (s.progress ?: 0f) > 0f -> Column(Modifier.padding(top = 12.dp)) {

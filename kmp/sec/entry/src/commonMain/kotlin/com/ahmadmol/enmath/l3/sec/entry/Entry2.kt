@@ -75,7 +75,10 @@ import com.ahmadmol.enmath.l3.ui.Foot
 import com.ahmadmol.enmath.l3.ui.elev
 import com.ahmadmol.enmath.l3.ui.hl
 import com.ahmadmol.enmath.l3.ui.press
+import com.ahmadmol.enmath.l3.core.Backup
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -309,7 +312,7 @@ internal fun Ready() {
         Triple("book", t("الصف", "Year"), if (bac) t("البكالوريا · العلمي", "Baccalaureate · science") else t("التاسع", "Grade 9")),
         if (bac) Triple("calendar", t("الامتحان", "Exam"), if (E.exUnknown) t("تقديري: منتصف أيار", "Estimate: mid-May") else "${examLabel()} · `${daysTo(E.exM, E.exD)}` ${t("يومًا", "days")}") else null,
         Triple("target", t("الهدف اليومي", "Daily goal"), "`${E.goal[EM.st.stage]}` ${t("دقيقة", "min")}"),
-        Triple("bell", t("التذكير", "Reminder"), if (E.remind) "`17:30`" else t("متوقف", "Off")),
+        Triple("bell", t("التذكير", "Reminder"), if (E.remind) "`${EM.st.reminder}`" else t("متوقف", "Off")),
         Triple("pin", t("البداية", "Start"), if (bac) t("إزالة عدم التعيين 0/0", "Removing 0/0") else t("كسور مختزلة", "Reduced fractions")),
     )
     val fx = if (bac) listOf(Fx("top:10px;left:2px") { Ill("plan", 58.dp) })
@@ -365,7 +368,7 @@ internal fun LegacyImport(p: P, ctx: Ctx) {
                 btn2 = t("عودة", "Go back"), onBtn2 = { EM.back() },
             )
             Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-                Banner("info") { Tx(t("ملفات النسخ تنتهي بـ ⁦.enm⁩ وتُحفظ عادة في مجلد التنزيلات.", "Backup files end in .enm and usually sit in Downloads."), style = L3.t.labelS) }
+                Banner("info") { Tx(if (EM.progress != null) t("اسم ملف النسخة يبدأ بـ ⁦enmath-backup⁩ وينتهي بـ ⁦.json⁩.", "A backup file starts with enmath-backup and ends in .json.") else t("ملفات النسخ تنتهي بـ ⁦.enm⁩ وتُحفظ عادة في مجلد التنزيلات.", "Backup files end in .enm and usually sit in Downloads."), style = L3.t.labelS) }
             }
         }
         return
@@ -377,6 +380,17 @@ internal fun LegacyImport(p: P, ctx: Ctx) {
             val sh = RoundedCornerShape(24.dp)
             Column(
                 Modifier.padding(horizontal = 20.dp).fillMaxWidth().press(scale = .985f) {
+                    val dev = EM.device
+                    if (dev != null && EM.progress != null) {
+                        dev.openFile { text ->
+                            if (text != null) scope.launch {
+                                val b = withContext(Dispatchers.Default) { Backup.read(text, EM.today()) }
+                                E.backup = b
+                                if (b == null) EM.st.state = "error" else EM.go("legacy-import", p("step" to 2), replace = true, anim = "fwd")
+                            }
+                        }
+                        return@press
+                    }
                     EM.toast(t("يفتح منتقي الملفات في النظام…", "Opening the system file picker…"), icon = "folder", ms = 1200)
                     scope.launch { delay(if (EM.st.static) 0L else 700L); EM.go("legacy-import", p("step" to 2), replace = true, anim = "fwd") }
                 }.clip(sh).background(c.surface).dashed(2.dp, c.line2, 24.dp, 6.dp, 6.dp).padding(2.dp).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 24.dp),
@@ -384,7 +398,7 @@ internal fun LegacyImport(p: P, ctx: Ctx) {
             ) {
                 Ill("backpack", 104.dp, Modifier.padding(bottom = 4.dp))
                 Tx(t("اختر ملف النسخة", "Choose the backup file"), style = ts(16f, 700), color = c.ink, align = TextAlign.Center)
-                Tx(t("يفتح منتقي الملفات في النظام · ⁦.enm⁩", "Opens the system file picker · .enm"), style = L3.t.micro, color = c.ink3, align = TextAlign.Center)
+                Tx(if (EM.progress != null) t("يفتح منتقي الملفات في النظام · ⁦.json⁩", "Opens the system file picker · .json") else t("يفتح منتقي الملفات في النظام · ⁦.enm⁩", "Opens the system file picker · .enm"), style = L3.t.micro, color = c.ink3, align = TextAlign.Center)
             }
             Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
                 Banner("shield") { Tx(t("الاستيراد يقرأ الملف فقط ولا يرسله إلى أي مكان.", "Import only reads the file; it never sends it anywhere."), style = L3.t.labelS) }
@@ -392,6 +406,9 @@ internal fun LegacyImport(p: P, ctx: Ctx) {
         }
         return
     }
+    val b = E.backup
+    // what the student will see after a restore, counted from the file's own log
+    val nums = remember(b) { b?.let(::backupNumbers) }
     Page(t("معاينة النسخة", "Backup preview"), foot = { Btn(t("استورد", "Import"), block = true, size = "lg", icon = "download") { EM.go("migrating") } }) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             com.ahmadmol.enmath.l3.ui.Card(pad = PaddingValues(17.dp)) {
@@ -400,13 +417,13 @@ internal fun LegacyImport(p: P, ctx: Ctx) {
                         Modifier.size(44.dp, 52.dp).clip(androidx.compose.foundation.shape.AbsoluteRoundedCornerShape(topLeft = 8.dp, topRight = 14.dp, bottomRight = 8.dp, bottomLeft = 8.dp))
                             .background(c.priCont),
                         contentAlignment = Alignment.Center,
-                    ) { Tx("ENM", style = ts(10f, 700, 1.55f, L3.f.latin).copy(letterSpacing = androidx.compose.ui.unit.TextUnit(.04f, androidx.compose.ui.unit.TextUnitType.Em)), color = c.onPriCont) }
+                    ) { Tx(if (b != null) "JSON" else "ENM", style = ts(10f, 700, 1.55f, L3.f.latin).copy(letterSpacing = androidx.compose.ui.unit.TextUnit(.04f, androidx.compose.ui.unit.TextUnitType.Em)), color = c.onPriCont) }
                     Column(Modifier.weight(1f)) {
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                            Tx("enmath-backup-2026-11-30.enm".replace("-", "-\u200B"), Modifier.fillMaxWidth(), style = ts(15f, 600, 1.3f), color = c.ink, align = TextAlign.Start)
+                            Tx((b?.let { Backup.fileName(it.day) } ?: "enmath-backup-2026-11-30.enm").replace("-", "-\u200B"), Modifier.fillMaxWidth(), style = ts(15f, 600, 1.3f), color = c.ink, align = TextAlign.Start)
                         }
                         Box(Modifier.heightIn(min = (24.8f * EM.st.fs).dp), contentAlignment = Alignment.CenterStart) {
-                            Tx(t("2.4 ميغابايت · الإصدار 0.7 · 30 تشرين الثاني", "2.4 MB · version 0.7 · 30 November"), style = L3.t.micro, color = c.ink2)
+                            Tx(b?.let { com.ahmadmol.enmath.l3.core.dateName(it.day) }?.let { t("أُنشئت في ${it.first}", "Made on ${it.second}") } ?: t("2.4 ميغابايت · الإصدار 0.7 · 30 تشرين الثاني", "2.4 MB · version 0.7 · 30 November"), style = L3.t.micro, color = c.ink2)
                         }
                     }
                     Ic("check", size = 20.dp, color = c.ok)
@@ -415,8 +432,8 @@ internal fun LegacyImport(p: P, ctx: Ctx) {
             Column {
                 OverlineIn(t("ما في داخلها", "What's inside"))
                 val kv = listOf(
-                    EM.name() to (if (EM.isBac) t("البكالوريا", "Baccalaureate") else t("التاسع", "Grade 9")),
-                    "214" to t("إجابة", "answers"), "38" to t("خطأ في الدفتر", "notebook mistakes"), "6" to t("مهارات متقنة", "mastered skills"),
+                    (b?.saved?.name ?: EM.name()) to (if (b?.saved?.stage?.let { it == "bac" } ?: EM.isBac) t("البكالوريا", "Baccalaureate") else t("التاسع", "Grade 9")),
+                    "${nums?.first ?: 214}" to t("إجابة", "answers"), "${nums?.second ?: 38}" to t("خطأ في الدفتر", "notebook mistakes"), "${nums?.third ?: 6}" to t("مهارات متقنة", "mastered skills"),
                 )
                 Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     kv.chunked(2).forEach { row ->
@@ -435,13 +452,21 @@ internal fun LegacyImport(p: P, ctx: Ctx) {
                 OverlineIn(t("كيف نضيفها؟", "How to add it?"))
                 Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
-                        Triple("merge", t("ادمجها مع بياناتي", "Merge with my data"), t("نحتفظ بالأحدث لكل مهارة. موصى به.", "We keep the newest for each skill. Recommended.")),
-                        Triple("replace", t("استبدل بياناتي بها", "Replace my data"), t("تُحفظ نسخة من بياناتك الحالية أولًا.", "A copy of your current data is saved first.")),
+                        Triple("merge", t("ادمجها مع بياناتي", "Merge with my data"), if (b != null) t("نضيف ما في النسخة إلى تقدّمك هنا، وتبقى إعداداتك. موصى به.", "What is in the copy is added to your progress here; your settings stay. Recommended.") else t("نحتفظ بالأحدث لكل مهارة. موصى به.", "We keep the newest for each skill. Recommended.")),
+                        Triple("replace", t("استبدل بياناتي بها", "Replace my data"), if (b != null) t("تُحذف بياناتك الحالية وتحل النسخة محلها. صدّر نسخة منها أولًا إن أردت.", "Your current data is deleted and the copy takes its place. Export it first if you want to keep it.") else t("تُحفظ نسخة من بياناتك الحالية أولًا.", "A copy of your current data is saved first.")),
                     ).forEach { (k, a, b) -> EnOpt(E.legacy == k, a, b) { E.legacy = k } }
                 }
             }
         }
     }
+}
+
+/** answers, open mistakes and mastered skills of a backup */
+private fun backupNumbers(b: Backup): Triple<Int, Int, Int> {
+    val day = EM.today()
+    val by = listOf("g9", "bac").associateWith { s -> com.ahmadmol.enmath.l3.core.Progress(b.log.filter { it.stage == s }, day) }
+    val pr = by.getValue(b.saved.stage)
+    return Triple(pr.answered, pr.open.size, com.ahmadmol.enmath.l3.core.liveData(com.ahmadmol.enmath.l3.core.D.root, by).getValue("students")[b.saved.stage]["skills"]["mastered"].int)
 }
 
 /* ═══════════ migrating ═══════════ */
@@ -529,18 +554,25 @@ internal fun Migrating(ctx: Ctx) {
                     Modifier.widthIn(max = ch(30f, 14f)).stg(2), style = ts(14f), color = c.ink2, align = TextAlign.Center,
                 )
                 Box(Modifier.fillMaxWidth().stg(3)) {
-                    Stat3(listOf(Stat("214", t("إجابة", "answers"), "check", "cok"), Stat("38", t("خطأ", "mistakes"), "wrench", "cacc"), Stat("6", t("متقنة", "mastered"), "star", "cgold")))
+                    val pr = EM.progress
+                    Stat3(listOf(Stat("${pr?.answered ?: 214}", t("إجابة", "answers"), "check", "cok"), Stat("${pr?.open?.size ?: 38}", t("خطأ", "mistakes"), "wrench", "cacc"), Stat("${if (pr == null) 6 else EM.me()["skills"]["mastered"].int}", t("متقنة", "mastered"), "star", "cgold")))
                 }
             }
         }
         "error" -> Page(noTop = true, foot = {
             Btn(t("أعد المحاولة", "Try again"), block = true, size = "lg", icon = "refresh") { EM.st.state = "default"; EM.refresh() }
-            Btn(t("احفظ تقريرًا في ملف", "Save a report to a file"), kind = "txt", block = true) { EM.toast(t("حُفظ التقرير في التنزيلات", "Report saved to Downloads"), icon = "download") }
+            if (EM.progress == null) Btn(t("احفظ تقريرًا في ملف", "Save a report to a file"), kind = "txt", block = true) { EM.toast(t("حُفظ التقرير في التنزيلات", "Report saved to Downloads"), icon = "download") }
         }) { MigBody(46f, true) }
         else -> {
             var v by remember { mutableFloatStateOf(if (EM.st.static) 58f else 4f) }
             LaunchedEffect(Unit) {
                 if (EM.st.static) return@LaunchedEffect
+                val b = E.backup
+                if (b != null) try { EM.importBackup(b, merge = E.legacy == "merge"); E.backup = null } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel } catch (e: Exception) {
+                    println("L3 import failed: ${e.message}")
+                    if (EM.cur().id == "migrating") EM.st.state = "error"
+                    return@LaunchedEffect
+                }
                 while (v < 100f) { delay(70); v = minOf(100f, v + 1.6f) }
                 delay(350)
                 if (EM.cur().id == "migrating") { EM.st.state = "success"; EM.refresh() }

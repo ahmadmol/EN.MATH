@@ -68,6 +68,7 @@ import com.ahmadmol.enmath.l3.ui.ErrorState
 import com.ahmadmol.enmath.l3.ui.Foot
 import com.ahmadmol.enmath.l3.ui.Ic
 import com.ahmadmol.enmath.l3.ui.Ill
+import com.ahmadmol.enmath.l3.ui.Stars
 import com.ahmadmol.enmath.l3.ui.Li
 import com.ahmadmol.enmath.l3.ui.LiList
 import com.ahmadmol.enmath.l3.ui.LocalInsets
@@ -421,6 +422,14 @@ private fun Summary(p: com.ahmadmol.enmath.l3.core.P) {
                     } else Box(Modifier.align(Alignment.Center)) { Ill(if (fix) "medal" else if (great) "trophy" else "target", 132.dp) }
                 }
                 Tx(head, Modifier.padding(top = 12.dp), style = L3.t.h1, align = TextAlign.Center)
+                if (live && !fix && p.containsKey("stars")) {
+                    Stars(p.int("stars"), 40.dp, Modifier.padding(vertical = 4.dp), gap = 6.dp, pop = true)
+                    if (p.int("stars") < 3) Tx(
+                        if (p.int("stars") == 2) EM.t("النجمة الثالثة: 90% من أول محاولة وبلا تلميح.", "The third star: 90% on the first try, no hints.")
+                        else EM.t("النجمة الثانية: 70% من أول محاولة وبلا تلميح.", "The second star: 70% on the first try, no hints."),
+                        style = L3.t.micro, color = c.ink3, align = TextAlign.Center,
+                    )
+                }
                 // a fix round opened from the notebook belongs to no station
                 val sub = if (!live || p["sid"] != null) EM.T(s) else if (fix) EM.t("جولة الإصلاح", "Fix round") else ""
                 if (sub.isNotEmpty()) Tx(sub, style = L3.t.bodyS, color = c.ink2, align = TextAlign.Center)
@@ -457,7 +466,7 @@ private fun Summary(p: com.ahmadmol.enmath.l3.core.P) {
             }
         }
         Foot {
-            Btn(EM.t("تابع المسار", "Continue the path"), kind = "pri", size = "lg", block = true) { EM.reset("home", emptyMap(), "down") }
+            Btn(EM.t("تابع المسار", "Continue the path"), kind = "pri", size = "lg", block = true) { EM.reset("home", emptyMap(), "down"); EM.askReminderOnce() }
             if (correct < total) Btn(EM.t("راجع أخطائي الآن", "Review my mistakes now"), kind = "txt", block = true) { EM.go("mistakes") }
         }
     }

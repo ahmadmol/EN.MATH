@@ -116,6 +116,35 @@ object EM {
     /** local storage, injected by the app's composition root; null on desktop renders: nothing is read or written */
     var store: Store? = null
 
+    /** the phone's notifications and file pickers, injected beside [store]; null on desktop renders */
+    var device: Device? = null
+    /** the daily reminder is on, and the phone lets it through */
+    val reminding: Boolean get() = st.remind && device?.canNotify != false
+    /** the birthday as (month, day), optional; kept with the small choices, so "Delete all data" removes it */
+    var birth: Pair<Int, Int>?
+        get() = birthOf(st.prefs["birth"])
+        set(v) {
+            if (v == birth) return
+            // a corrected date gets its own greeting this year
+            st.prefs.remove("greeted")
+            if (v == null) st.prefs.remove("birth") else st.prefs["birth"] = "${v.first}-${v.second}"
+        }
+    /** opens the birthday greeting, once in its year (Home calls it) */
+    fun greetBirthday() {
+        val day = progress?.today ?: return
+        if (!st.onboarded || overlays.isNotEmpty() || !isBirthday(st.prefs["birth"], day)) return
+        val year = Progress.civil(day).first.toString()
+        if (st.prefs["greeted"] == year) return
+        st.prefs["greeted"] = year; go("birthday")
+    }
+    /** the student agreed to reminders but the phone has not been asked yet: asked once, after their first station */
+    fun askReminderOnce() {
+        if (progress == null || device?.canNotify != false || !st.remind || "askedNotify" in st.prefs) return
+        st.prefs["askedNotify"] = "1"; go("sys-notify")
+    }
+    /** today's reminder as it would read now (the example in the permission screen); null = demo */
+    fun notePreview(): Note? = progress?.let { pr -> dailyNote(st.stage, pr, nextStation(pr, st.stage), me()["examDays"].takeUnless { it.isNull }?.int, ::t) }
+
     /** test builds only: show the Grade 9 draft question bank (not reviewed, never for students). The app sets it from the debuggable flag. */
     var drafts = false
 
@@ -153,7 +182,7 @@ object EM {
 
     /** the study days of the week, Saturday first (chosen in the goal screen) */
     var studyDays: List<Boolean>
-        get() = (st.prefs["days:${st.stage}"]?.takeIf { it.length == 7 } ?: if (isBac) "1111010" else "1111110").map { it == '1' }
+        get() = studyDaysOf(st.prefs, st.stage)
         set(v) { st.prefs["days:${st.stage}"] = v.joinToString("") { if (it) "1" else "0" } }
     /** the student's week, null = the demo plan */
     fun week(): List<PlanDay>? = progress?.let { planWeek(it, D["path"][st.stage], studyDays, st.goal[st.stage] ?: 15) }
@@ -193,8 +222,19 @@ object EM {
         }, item, score)
         record(s)
         if (s.gems > 0) st.gems[s.stage] = (st.gems[s.stage] ?: 0) + s.gems
+        questReward()
         return s
     }
+
+    /** the day's three quests are done: their gems, once a day and within the caps */
+    private fun questReward() {
+        val pr = progress ?: return
+        if (pr.sessions.any { it.kind == "quests" && it.day == pr.today } || D["quests"][st.stage].list.any { it["done"].int < it["of"].int }) return
+        val gems = pr.allowGems(QUEST_GEMS)
+        record(Session(st.stage, pr.today, "quests", gems = gems))
+        if (gems > 0) { st.gems[st.stage] = (st.gems[st.stage] ?: 0) + gems; toast(t("أنجزت مهام اليوم: +$gems جوهرة", "Today's quests done: +$gems gems"), icon = "check") }
+    }
+    private const val QUEST_GEMS = 15
 
     /** the station an activity opened from elsewhere (the review tab, the games hub) finishes: open now, and of its kind */
     fun openStation(kind: String, game: String? = null): String? {
@@ -218,8 +258,20 @@ object EM {
         )
     }
 
+    /** the student's choices and whole log as they are now (specs/backup.md) */
+    fun backup(): Backup = Backup(saved(), log.orEmpty(), today())
+    /** writes [b] over what is on the device, or [merge]s it in, and shows it; throws, with nothing changed, when it cannot be written */
+    suspend fun importBackup(b: Backup, merge: Boolean) {
+        val all = (if (merge) b.mergedInto(saved(), log.orEmpty()) else b).let { Backup(it.saved.copy(onboarded = true), it.log, it.day) }
+        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { store?.replaceAll(all.saved, all.log) }
+            restore(all.saved); startProgress(all.log)
+        }
+    }
+
     /** puts saved choices back, before the first screen is drawn */
     fun restore(s: Saved) = with(st) {
+        prefs.clear()
         onboarded = s.onboarded; name = s.name; stage = s.stage
         avatar.putAll(s.avatar); gems.putAll(s.gems); owned.putAll(s.owned); goal.putAll(s.goal)
         examM = s.examMonth; examD = s.examDay; examUnknown = s.examUnknown; remind = s.remind; reminder = s.remindAt

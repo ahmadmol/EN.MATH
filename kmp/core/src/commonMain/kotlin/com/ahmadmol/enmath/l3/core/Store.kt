@@ -40,4 +40,6 @@ interface Store {
     fun add(s: Session)
     /** deletes the log ("Delete all data"); the profile is overwritten by the next [save] */
     fun clear()
+    /** replaces everything at once (a restored backup): all of it is written, or nothing */
+    fun replaceAll(s: Saved, log: List<Session>)
 }

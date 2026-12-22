@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.TextUnit
 import com.ahmadmol.enmath.l3.core.EM
 import com.ahmadmol.enmath.l3.core.L3
 import com.ahmadmol.enmath.l3.core.L3Colors
@@ -128,7 +129,15 @@ fun Tx(
         flush()
     }
     val content = phs.mapIndexed { j, (ph, draw) -> "m$j" to InlineTextContent(ph) { draw() } }.toMap()
-    BasicText(ann, modifier, st, maxLines = maxLines, overflow = overflow, softWrap = softWrap, inlineContent = content)
+    val line = st.lineHeight.let { if (it.isEm) it.value else if (it.isSp && st.fontSize.isSp) it.value / st.fontSize.value else Float.MAX_VALUE }
+    val tall = fixedLines && phs.any { (ph, _) -> ph.height.value > line }
+    BasicText(ann, modifier, if (tall) st.copy(lineHeight = TextUnit.Unspecified) else st, maxLines = maxLines, overflow = overflow, softWrap = softWrap, inlineContent = content)
 }
+
+/**
+ * Android gives every line of a paragraph the same height, so a line with a fraction does not grow and the next line is drawn
+ * over it. Such a paragraph uses the font's own line height there, which does grow.
+ */
+internal expect val fixedLines: Boolean
 
 private val MATH_RE = Regex("""\$([^$]+)\$""")

@@ -35,3 +35,5 @@ actual fun SystemBarIcons(lightIcons: Boolean) {
         }
     }
 }
+
+internal actual val fixedLines: Boolean get() = true

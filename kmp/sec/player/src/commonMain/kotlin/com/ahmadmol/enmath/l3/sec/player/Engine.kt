@@ -153,9 +153,15 @@ internal class Ply(steps0: List<Step>, val o: PlyOpts = PlyOpts()) {
             p("correct" to res.count { it == "ok" }, "total" to res.size, "first" to first, "xp" to xp, "fixed" to queue.size) + if (s == null) emptyMap() else p(
                 "sid" to s.sid, "gems" to s.gems, "l0" to (lesson?.let { old?.mastery(it) } ?: 0), "l1" to (lesson?.let { EM.progress?.mastery(it) } ?: 0),
                 "r0" to before, "r1" to EM.me()["readiness"].int,
-            ),
+            ) + (s?.let { runStars(it) }?.let { p("stars" to it) } ?: emptyMap()),
             replace = true, anim = "up",
         )
+    }
+
+    /** the stars of this run, with the part it was left in; null = it belongs to no station */
+    private fun runStars(s: com.ahmadmol.enmath.l3.core.Session): Int? = s.sid?.let { sid ->
+        val own = (EM.progress?.answers(sid) ?: s.tries).filter { !it.twin }
+        com.ahmadmol.enmath.l3.core.Progress.starsOf(com.ahmadmol.enmath.l3.core.Progress.share(own.count { it.first && !it.hinted }, own.size))
     }
 
     /** closed before the end: the answers given so far count, the station does not. After the last answer it is finished: true = the summary opened */

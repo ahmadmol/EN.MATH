@@ -143,6 +143,10 @@ private fun SaveOnChange() {
             }
         }
     }
+    // the alarm follows the reminder's switch, its time and the permission
+    LaunchedEffect(store) {
+        snapshotFlow { if (EM.st.onboarded && EM.reminding) EM.st.reminder else null }.distinctUntilChanged().collect { EM.device?.remind(it) }
+    }
     // finished activities, one by one; a write that started is completed even if the activity is recreated meanwhile
     LaunchedEffect(store) {
         for (s in EM.unsaved) try {

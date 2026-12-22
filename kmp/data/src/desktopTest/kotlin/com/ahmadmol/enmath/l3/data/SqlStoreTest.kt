@@ -55,6 +55,19 @@ class ProgressStoreTest {
         assertEquals(listOf(a, b, a), s.sessions())
     }
 
+    /** specs/backup.md: a restored backup replaces both the profile and the log */
+    @Test fun aRestoredBackupReplacesEverything() {
+        val s = SqlStore(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { L3Db.Schema.create(it) })
+        val p = Saved(
+            onboarded = true, name = "نور", stage = "g9", avatar = mapOf("g9" to "g9f", "bac" to "bacm"), gems = mapOf("g9" to 5, "bac" to 0), owned = mapOf("g9" to emptyList(), "bac" to emptyList()),
+            goal = mapOf("g9" to 10, "bac" to 25), examMonth = 4, examDay = 20, examUnknown = false, remind = true, remindAt = "17:30", theme = "light", lang = "ar", textScale = 1f,
+            motion = "full", sound = true, haptics = true, prefs = mapOf("birth" to "4-12"),
+        )
+        s.save(p.copy(name = "قديم", prefs = mapOf("days:g9" to "1111111"))); s.add(b)
+        s.replaceAll(p, listOf(a, a))
+        assertEquals(p, s.load()); assertEquals(listOf(a, a), s.sessions())
+    }
+
     @Test fun whatASessionWasAboutIsKept() {
         val s = SqlStore(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { L3Db.Schema.create(it) })
         val x = listOf(Session("g9", 20809, "game", minutes = 3, gems = 5, item = "g1", score = 40), Session("g9", 20809, "buy", gems = -60, item = "shield"), a)

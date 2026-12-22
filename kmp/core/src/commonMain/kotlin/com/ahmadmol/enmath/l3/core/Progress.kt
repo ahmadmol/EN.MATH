@@ -25,7 +25,7 @@ data class Try(
 
 /**
  * One finished activity. [kind]: station | quiz | unit | testout | review | fix | game | hunt | focus | exam | draft | left (closed
- * before its end: its answers count, the station does not) | buy (the shop: [gems] is negative). [item]: the game, the exam ("full" or its
+ * before its end: its answers count, the station does not) | buy (the shop: [gems] is negative) | quests (the reward of the day's three quests). [item]: the game, the exam ("full" or its
  * part) or what was bought; [score]: a game's points or an exam's estimated mark. [day] = days since 1970-01-01 in the student's time zone.
  */
 data class Session(
@@ -130,6 +130,30 @@ class Progress(val sessions: List<Session>, val today: Long) {
 
     /** stations finished at least once */
     val stations: Set<String> = sessions.filter { it.kind != "left" }.mapNotNullTo(HashSet()) { it.sid }
+    /** stations opened at least once: they never lock again */
+    val opened: Set<String> = sessions.mapNotNullTo(HashSet()) { it.sid }
+    /** stations finished other than by skipping them with a test-out */
+    val worked: Set<String> = sessions.filter { it.kind != "left" && it.kind != "testout" }.mapNotNullTo(HashSet()) { it.sid }
+    /** every finished run of a station or a test: % of its own questions right on the first attempt and without a hint; null = it had none */
+    private val runs: Map<String, List<Pair<String, Int?>>>
+    init {
+        val r = HashMap<String, MutableList<Pair<String, Int?>>>()
+        val part = HashMap<String, List<Try>>()
+        sessions.forEach { s ->
+            val sid = s.sid ?: return@forEach
+            if (s.kind == "left") { part[sid] = part[sid].orEmpty() + s.tries; return@forEach }
+            // a station goes on from where it was left; a test starts again
+            val own = (part.remove(sid).orEmpty().takeIf { s.kind == "station" }.orEmpty() + s.tries).filter { !it.twin }
+            r.getOrPut(sid) { ArrayList() } += s.kind to if (own.isEmpty()) null else share(own.count { it.first && !it.hinted }, own.size)
+        }
+        runs = r
+    }
+    /** the best % in the tests of a station, null = none handed in */
+    fun bestScore(sid: String): Int? = runs[sid]?.filter { it.first in TESTS }?.mapNotNull { it.second }?.maxOrNull()
+    /** the station of [kind] is done and opens the next one: a test needs its pass mark, the rest only needs to be finished */
+    fun passed(sid: String, kind: String): Boolean = passMark(kind).let { need -> if (need == null || runs[sid]?.any { it.first == "testout" } == true) sid in stations else (bestScore(sid) ?: 0) >= need }
+    /** 0..3 stars, the best run counts; null = the station has none (a game has medals; a review and a fix round have no mark) */
+    fun stars(sid: String, kind: String): Int? = if (kind !in STARRED) null else if (!passed(sid, kind)) 0 else (runs[sid].orEmpty().maxOfOrNull { it.second ?: 0 } ?: 0).let { starsOf(it) }
     /** the answers of a station closed before its end, since it was last finished: it goes on from there */
     fun unfinished(sid: String): List<Try> =
         sessions.drop(sessions.indexOfLast { it.sid == sid && it.kind != "left" } + 1).filter { it.sid == sid && it.kind == "left" }.flatMap { it.tries }
@@ -207,6 +231,16 @@ class Progress(val sessions: List<Session>, val today: Long) {
         const val GEMS_DAY = 40
         const val GEMS_WEEK = 120
         private const val WINDOW = 6
+        /* the path's rules (owner decision 2026-12-22, specs/product-requirements.md) */
+        /** the % that passes a test of the path and opens the next station; null = finishing is enough */
+        fun passMark(kind: String): Int? = when (kind) { "QUIZ" -> 60; "UNIT_TEST" -> 70; else -> null }
+        /** the stars of a finished station: 90 % three, 70 % two, else one */
+        fun starsOf(pct: Int) = if (pct >= 90) 3 else if (pct >= 70) 2 else 1
+        /** stations with stars */
+        private val STARRED = setOf("LEARN", "PRACTICE", "CHALLENGE", "QUIZ", "UNIT_TEST")
+        /** they never hold the path back */
+        val OPTIONAL = setOf("GAME", "CHALLENGE")
+        private val TESTS = setOf("quiz", "unit", "testout")
         private val STUDY = setOf("station", "quiz", "unit", "testout", "review", "fix", "exam", "draft")
 
         /** the total XP at which level [n] starts (provisional, see the spec) */
@@ -324,14 +358,19 @@ fun liveData(demo: J, by: Map<String, Progress>): Map<String, J> {
                 "names" to ls.map { ae(it[0].str, it[1].str) }, "recent" to ls.indices.map { pr.recent("$book-$n-${it + 1}") },
             )
         }
+        // a quest with nothing to do today (no open mistake, no due skill) does not block the others, once something was studied
+        val studied = pr.countToday("station", "quiz", "unit", "draft", "review", "fix") > 0
+        val rewarded = pr.sessions.any { it.kind == "quests" && it.day == pr.today }
         val tasks = demo["quests"][stage].list.map { q ->
+            val of = q["of"].int
             val done = when (q["icon"].str) {
                 "check" -> pr.countToday("station", "quiz", "unit", "draft")
                 "wrench" -> pr.fixedToday
                 "refresh" -> pr.countToday("review")
                 else -> if (pr.minutesToday("focus") >= 25) 1 else 0
             }
-            q.map() + ("done" to minOf(done, q["of"].int))
+            val idle = studied && done < of && when (q["icon"].str) { "wrench" -> pr.open.isEmpty(); "refresh" -> pr.due.isEmpty(); else -> false }
+            q.map() + mapOf("done" to if (idle || rewarded) of else minOf(done, of), "idle" to idle)
         }
         quests[stage] = tasks
         students[stage] = students[stage] as Map<*, *> + mapOf("dailyDone" to tasks.count { it["done"] as Int >= (it["of"] as Number).toInt() }, "dailyGoal" to tasks.size)
@@ -362,17 +401,25 @@ private fun readiness(units: List<J>): Int {
 /** the questions of a station (PlyProgressTest checks it against the player's stations) */
 const val STATION_QUESTIONS = 4
 
+/** the station the student is on, null = the whole path is done */
+internal fun nextStation(pr: Progress, stage: String): J? =
+    J.of(livePath(D.root["path"][stage], pr))["sections"].list.flatMap { it["stations"].list }.firstOrNull { it["state"].str == "CURRENT" && it["kind"].str != "MILESTONE" }
+
 private fun livePath(path: J, pr: Progress): Map<String, Any?> {
     val all = path["sections"].list.flatMap { it["stations"].list }
-    fun done(s: J) = s["id"].str in pr.stations || (s["kind"].str == "FIX" && pr.open.isEmpty())
+    fun done(s: J) = pr.passed(s["id"].str, s["kind"].str) || (s["kind"].str == "FIX" && pr.open.isEmpty())
+    // only what comes after the last station worked on can hold the student back: what an older rule opened stays open
+    val reached = all.indexOfLast { it["id"].str in pr.worked }.coerceAtLeast(0)
+    /** the station that must be passed to go on */
+    val gate = (reached..all.lastIndex).firstOrNull { !done(all[it]) && all[it]["kind"].str !in Progress.OPTIONAL } ?: all.size
     // the last station stays current when everything is done: there is no next unit on the path yet
-    val todo = all.filter { !done(it) }.ifEmpty { listOf(all.last()) }
-    val cur = todo[0]["id"].str
-    val next = todo.getOrNull(1)?.get("id")?.str
+    val cur = (reached..minOf(gate, all.lastIndex)).firstOrNull { !done(all[it]) } ?: all.indices.firstOrNull { !done(all[it]) } ?: all.lastIndex
+    val at = all.withIndex().associate { (i, s) -> s["id"].str to i }
     return path.map() + ("sections" to path["sections"].list.map { sec ->
         sec.map() + ("stations" to sec["stations"].list.map { s ->
             val id = s["id"].str
-            val state = when { id == cur -> "CURRENT"; done(s) -> "COMPLETED"; id == next -> "AVAILABLE"; else -> "LOCKED" }
+            val i = at.getValue(id); val kind = s["kind"].str
+            val state = when { i == cur -> "CURRENT"; done(s) -> "COMPLETED"; i <= gate || id in pr.opened -> "AVAILABLE"; else -> "LOCKED" }
             val m = LinkedHashMap(s.map())
             listOf("progress", "score", "gain").forEach { m.remove(it) }
             m["state"] = state
@@ -383,6 +430,12 @@ private fun livePath(path: J, pr: Progress): Map<String, Any?> {
                 val ok = l.count { it.result == "ok" }
                 m["right"] = "$ok/${l.size}"; m["first"] = l.count { it.first }; m["wrong"] = l.size - ok
                 if (s["kind"].str == "QUIZ" || s["kind"].str == "UNIT_TEST") m["score"] = "$ok/${l.size}"
+            }
+            pr.stars(id, kind)?.takeIf { it > 0 || (state != "LOCKED" && id in pr.stations) }?.let { m["stars"] = it }
+            // a test handed in below its pass mark: what it still needs
+            if (state != "LOCKED" && !done(s)) pr.bestScore(id)?.let { m["best"] = it; m["need"] = Progress.passMark(kind) }
+            if (state == "LOCKED" && gate < all.size && i > gate) Progress.passMark(all[gate]["kind"].str)?.let { n ->
+                m["why"] = ae("تُفتح عندما تنجح في «${all[gate]["ar"].str}» بنسبة $n% أو أكثر.", "Opens when you score $n% or more in “${all[gate]["en"].str}”.")
             }
             m
         })
