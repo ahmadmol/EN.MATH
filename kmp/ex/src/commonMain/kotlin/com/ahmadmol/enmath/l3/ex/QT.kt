@@ -116,7 +116,9 @@ object QT {
 
 /** EM.items: items[stage][key] (falls back to g9), items.ar = the {ar, en} helper */
 object Items {
-    fun get(stage: String, key: String): J = ItemBank.root[stage][key].takeUnless { it.isNull } ?: ItemBank.root["g9"][key]
+    fun get(stage: String, key: String): J =
+        if (key.startsWith(Drafts.KEY)) Drafts.item(key)
+        else ItemBank.root[stage][key].takeUnless { it.isNull } ?: ItemBank.root["g9"][key]
     /** the item keys of a stage, in the order of EM.items */
     fun keys(stage: String): List<String> = ItemBank.root[stage].keys
     /** EM.items.ar: a bilingual node */

@@ -1,5 +1,13 @@
 package com.ahmadmol.enmath.l3.sec.tools
 
+import com.ahmadmol.enmath.core.math.MathEngine
+import com.ahmadmol.enmath.core.math.calculator.AngleUnit
+import com.ahmadmol.enmath.core.math.calculator.CalcErrorCode
+import com.ahmadmol.enmath.core.math.calculator.CalcResult
+import com.ahmadmol.enmath.core.math.calculator.CalculatorSettings
+import com.ahmadmol.enmath.core.math.i18n.Lang
+import com.ahmadmol.enmath.core.math.render.Latex
+import com.ahmadmol.enmath.core.model.StudyStage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -68,12 +76,9 @@ import com.ahmadmol.enmath.l3.ui.hl
 import com.ahmadmol.enmath.l3.ui.plainTex
 import com.ahmadmol.enmath.l3.ui.press
 import com.ahmadmol.enmath.l3.ui.r
-import kotlin.math.E
-import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.max
-import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.cos
 import kotlin.math.sqrt
@@ -90,70 +95,46 @@ private fun openCount(toks: List<String>) = toks.sumOf { x -> x.count { it == '(
 private fun prettyToks(toks: List<String>) = toks.joinToString("") { PRETTY[it] ?: it }
 private fun closedToks(toks: List<String>) = prettyToks(toks) + ")".repeat(max(0, openCount(toks)))
 
-/** the calculator's evaluation: the token list becomes the prototype's JS expression (implicit ×, unary minus as (−1)×), then is read with JS precedence */
-private fun calcEval(toks: List<String>, deg: Boolean): Double {
-    if (toks.isEmpty()) return Double.NaN
-    val all = toks + List(max(0, openCount(toks))) { ")" }
-    fun ends(x: String) = isNum(x) || x == ")" || x == "pi" || x == "e" || x == "%" || x == "^2" || x == "^(-1)"
-    fun starts(x: String) = isNum(x) || x == "(" || x == "pi" || x == "e" || x.endsWith("(")
-    val js = StringBuilder()
-    var prev: String? = null
-    for (x in all) {
-        if (prev != null && ends(prev) && starts(x) && !(isNum(prev) && isNum(x))) js.append('*')
-        if (x == "-" && (prev == null || prev.last() in "(+-*/^")) js.append("(-1)*")
-        else js.append(
-            when (x) {
-                "sqrt(" -> "q("; "sin(" -> "s("; "cos(" -> "c("; "tan(" -> "t("; "ln(" -> "l("; "pi" -> "P"; "e" -> "E"
-                "^" -> "**"; "^2" -> "**2"; "^(-1)" -> "**(-1)"; "%" -> "/100"; else -> x
-            },
+/**
+ * One calculation by the maths engine (`MathEngine.calculate`): the verified exact value in TeX (null when it has no
+ * exact form, or when that form is the decimal itself), its decimal, or why it has no value. Memoised per input:
+ * the screen asks for the same tokens on every recomposition.
+ */
+internal class CalcOut(val v: Double, val exact: String?, val code: CalcErrorCode?, val err: Ar?)
+
+private val calcMemo = LinkedHashMap<String, CalcOut>()
+
+/** the keypad's tokens in the engine's syntax: brackets closed, % as ÷100 */
+internal fun engineCalcText(toks: List<String>): String =
+    (toks + List(max(0, openCount(toks))) { ")" }).joinToString("") { if (it == "%") "/100" else it }
+
+internal fun calcOut(toks: List<String>, deg: Boolean, bac: Boolean = EM.isBac): CalcOut {
+    if (toks.isEmpty()) return CalcOut(Double.NaN, null, null, null)
+    val text = engineCalcText(toks)
+    val key = "$deg|$bac|$text"
+    calcMemo[key]?.let { return it }
+    val settings = CalculatorSettings(angleUnit = if (deg) AngleUnit.DEG else AngleUnit.RAD, stage = if (bac) StudyStage.BAC else StudyStage.G9)
+    val out = when (val r = MathEngine.calculate(text, settings)) {
+        is CalcResult.Value -> {
+            val v = r.decimal.toDouble()
+            val exact = r.exact?.takeIf { r.exactText != null && r.exactText != r.decimalText }?.let { Latex.of(it) }
+            CalcOut(if (abs(v) < 1e-12) 0.0 else v, exact, null, null)
+        }
+        is CalcResult.Error -> CalcOut(
+            if (r.code == CalcErrorCode.DIVISION_BY_ZERO) Double.POSITIVE_INFINITY else Double.NaN, null, r.code,
+            A(noPos(r.text(Lang.AR)), noPos(r.text(Lang.EN))),
         )
-        prev = x
     }
-    val k = if (deg) PI / 180 else 1.0
-    val v = try { JsExpr(js.toString(), k).parse() } catch (_: Exception) { Double.NaN }
-    return if (abs(v) < 1e-12) 0.0 else if (abs(v) > 1e15 && deg) Double.POSITIVE_INFINITY else v
+    if (calcMemo.size > 64) calcMemo.remove(calcMemo.keys.first())
+    calcMemo[key] = out
+    return out
 }
 
-/** a small reader of the generated expression: + − (left), × ÷ (left), ** (right, above unary), calls and constants */
-private class JsExpr(val s: String, val k: Double) {
-    var i = 0
-    fun parse(): Double { val v = add(); if (i != s.length) error("trailing"); return v }
-    private fun at(p: String) = s.startsWith(p, i)
-    private fun add(): Double {
-        var v = mul()
-        while (i < s.length) { if (at("+")) { i++; v += mul() } else if (at("-")) { i++; v -= mul() } else break }
-        return v
-    }
-    private fun mul(): Double {
-        var v = unary()
-        while (i < s.length && !at("**")) { if (at("*")) { i++; v *= unary() } else if (at("/")) { i++; v /= unary() } else break }
-        return v
-    }
-    private fun unary(): Double = if (at("-")) { i++; -unary() } else if (at("+")) { i++; unary() } else pow()
-    private fun pow(): Double { val b = primary(); if (at("**")) { i += 2; return b.pow(unary()) }; return b }
-    private fun group(): Double { if (!at("(")) error("("); i++; val v = add(); if (!at(")")) error(")"); i++; return v }
-    private fun primary(): Double {
-        if (i >= s.length) error("end")
-        val ch = s[i]
-        return when {
-            ch == '(' -> group()
-            ch in "qsctl" && i + 1 < s.length && s[i + 1] == '(' -> {
-                i++; val a = group()
-                when (ch) { 'q' -> sqrt(a); 's' -> sin(a * k); 'c' -> cos(a * k); 't' -> tan(a * k); else -> ln(a) }
-            }
-            ch == 'P' -> { i++; PI }
-            ch == 'E' -> { i++; E }
-            ch.isDigit() || ch == '.' -> {
-                val st = i
-                while (i < s.length && (s[i].isDigit() || s[i] == '.')) i++
-                val num = s.substring(st, i)
-                if (num == "." || num.count { it == '.' } > 1) error("num")
-                num.toDouble()
-            }
-            else -> error("token")
-        }
-    }
-}
+/** the engine ends its messages with the position in the input: the calculator shows the expression itself instead */
+private fun noPos(s: String) = s.replace(Regex("\\s*[(（][^()]*\\d+[^()]*[)）]\\s*(?=\\.?$)"), "").trim()
+
+/** the value the keypad continues from (Infinity for a division by zero, NaN for no value) */
+private fun calcEval(toks: List<String>, deg: Boolean): Double = calcOut(toks, deg).v
 
 /** the calculator's state lives with the app, like the prototype's CALC */
 private object CalcS {
@@ -198,7 +179,7 @@ private object CalcS {
     }
 }
 
-private fun resTex(v: Double, exact: Boolean): String? = if (exact) exactTex(v) else null
+private fun resTex(toks: List<String>, exact: Boolean): String? = if (exact) calcOut(toks, CalcS.deg).exact else null
 
 internal fun regCalc() = EM.reg(ScreenDef("calc", "tools", "الآلة الحاسبة", "Calculator", tab = "tools") { p, _ -> Calc(p) })
 
@@ -280,7 +261,7 @@ private fun Screen() {
                     IBtn("copy", label = t("انسخ الناتج", "Copy result")) { copyResult() }
                     Result(toks, v, dd)
                 }
-                val exT = if (v.isFinite() && toks.isNotEmpty()) exactTex(v) else null
+                val exT = if (v.isFinite() && toks.isNotEmpty()) calcOut(toks, S.deg).exact else null
                 Row(Modifier.heightIn(min = 28.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     val st = TextStyle(fontFamily = L3.f.latin, fontWeight = FontWeight.W500, fontSize = L3.t.sz(13f), color = c.ink3, textDirection = TextDirection.Ltr)
                     if (exT != null && exT != dec(v).replace("−", "-")) {
@@ -301,11 +282,16 @@ private fun Result(toks: List<String>, v: Double, dd: Boolean) {
     when {
         toks.isEmpty() -> Txt("0", big, color = c.ink)
         v.isInfinite() -> Txt(t("غير معرّف: القسمة على صفر", "Undefined: division by zero"), L3.t.bodyS.copy(fontWeight = FontWeight.W500), color = c.bad)
-        v.isNaN() -> if (dd) Txt(t("التعبير غير مكتمل", "The expression is incomplete"), L3.t.bodyS.copy(fontWeight = FontWeight.W500), color = c.bad)
+        v.isNaN() -> if (dd) {
+            // the engine says why there is no value (a root of a negative number, ln of 0, tan 90°…); a syntax error is an unfinished expression
+            val out = calcOut(toks, S.deg)
+            val why = out.err?.takeIf { out.code != CalcErrorCode.SYNTAX }
+            Txt(if (why != null) T(why) else t("التعبير غير مكتمل", "The expression is incomplete"), L3.t.bodyS.copy(fontWeight = FontWeight.W500), color = c.bad)
+        }
         else Txt("…", TextStyle(fontFamily = L3.f.display, fontWeight = FontWeight.W500, fontSize = L3.t.sz(28f), lineHeight = 1.1.em), color = c.ink3)
         else -> {
             val prev = !S.done
-            val ex = resTex(v, S.exact)
+            val ex = resTex(toks, S.exact)
             Box(Modifier.enter("pop", Mo.md, easing = Mo.spring, key = S.pop)) {
                 // the .res line box (2.75rem / 1.1) holds a fraction a little below its centre, as the site's inline maths does
                 if (ex != null) M(ex, Modifier.padding(top = if ("\\frac" in ex) 9.dp else 0.dp, bottom = if ("\\frac" in ex) 5.dp else 0.dp), size = L3.t.sz(if (prev) 28f else 36.8f), color = if (prev) c.ink3 else c.ink)
@@ -325,7 +311,7 @@ private fun Tape() {
         for (i in from until S.tape.size) {
             val toks = S.tape[i]
             val v = calcEval(toks, S.deg)
-            val ex = resTex(v, S.exact)
+            val ex = resTex(toks, S.exact)
             Row(
                 Modifier.enter("fade-up", Mo.md, key = "${S.tapeGen}-$i").press { EM.buzz(4); S.tokens = toks; S.done = true; S.failed = false; S.pop++ }
                     .heightIn(min = 34.dp).clip(r(8.dp)).padding(horizontal = 6.dp),
@@ -341,7 +327,7 @@ private fun Tape() {
 private fun copyResult() {
     val S = CalcS
     val r = calcEval(S.tokens, S.deg)
-    val ex = exactTex(r)
+    val ex = calcOut(S.tokens, S.deg).exact
     val txt = if (S.exact && ex != null) plainTex(ex) else dec(r).replace("−", "-")
     Clip.set?.invoke(txt)
     EM.toast(t("نُسخ الناتج", "Result copied"), icon = "copy")
@@ -413,6 +399,7 @@ private fun RowScope.CalcKey(k: String) {
     m = m.innerShadow(sh, Shadow(radius = 0.dp, offset = DpOffset(0.dp, (-3).dp), color = if (k == "=") Color.Black.copy(alpha = .18f) else mix(c.ink, .08f)))
     Box(m, contentAlignment = Alignment.Center) {
         if (k == "⌫") Ic("backspace", size = 20.dp, color = fg, noflip = true)
-        else Txt(k, TextStyle(fontFamily = L3.f.latin, fontWeight = FontWeight(w), fontSize = L3.t.sz(px), lineHeight = 1.em), color = fg)
+        // Ltr: in Arabic a lone bracket would be drawn mirrored, so the "(" key showed ")"
+        else Txt(k, TextStyle(fontFamily = L3.f.latin, fontWeight = FontWeight(w), fontSize = L3.t.sz(px), lineHeight = 1.em, textDirection = TextDirection.Ltr), color = fg)
     }
 }

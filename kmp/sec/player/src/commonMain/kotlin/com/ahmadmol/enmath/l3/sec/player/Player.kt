@@ -259,6 +259,16 @@ fun registerPlayer() {
         }
     })
 
+    // the Grade 9 draft bank (test builds only, opened from the curriculum's draft lesson): the auto-graded questions in the real player
+    EM.reg(ScreenDef("draft-practice", "player", "تدريب على المسودة", "Draft practice", modal = true, cls = "player") { p, _ ->
+        val id = p["id"]?.toString() ?: com.ahmadmol.enmath.l3.ex.Drafts.root["lessons"][0]["id"].str
+        val keys = remember(id) { com.ahmadmol.enmath.l3.ex.Drafts.playable(id) }
+        PlayerHost(keys, noFix = true, onExit = { EM.back() }, onDone = { ok, total ->
+            EM.back()
+            EM.toast(EM.t("$ok من $total صحيحة · مسودة، لا تُحتسب", "$ok of $total right · draft, not counted"), icon = "check")
+        })
+    })
+
     EM.reg(ScreenDef("station-summary", "player", "ملخص المحطة", "Station summary", modal = true) { p, _ -> Summary(p) })
 
     EM.reg(ScreenDef("lesson-resume", "player", "استئناف الجلسة", "Resume session", overlay = true, base = "home") { _, _ -> Resume() })

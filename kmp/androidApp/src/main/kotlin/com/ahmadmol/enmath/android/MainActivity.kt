@@ -1,5 +1,6 @@
 package com.ahmadmol.enmath.android
 
+import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
@@ -22,6 +23,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // the Grade 9 draft bank is for testers and teachers: debug builds only, never a release build
+        EM.drafts = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         // the composition root: inject the device store once per process; a recreated activity keeps the live state
         if (EM.store != null) { setContent { L3App() }; return }
         val store = androidStore(applicationContext)

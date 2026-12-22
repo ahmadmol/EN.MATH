@@ -225,7 +225,7 @@ private fun FixLine(tex: String) {
     }
 }
 
-private class NLine(val tex: String, val r: Ana)
+private class NLine(val tex: String, val r: Ana, val lin: String)
 
 @Composable
 private fun CheckNew() {
@@ -240,19 +240,26 @@ private fun CheckNew() {
             Box(Modifier.padding(horizontal = 20.dp)) {
                 Intro("pencil", t("اكتب المسألة في السطر الأول، ثم سطور حلك واحدًا واحدًا. أفحص كل سطر لحظة إضافته.", "Type the problem on the first line, then your working one line at a time. Each line is checked as you add it."))
             }
-            // each line against the problem's solution set: the first line that changes it breaks the rest
-            val base = if (lines.isEmpty()) null else rootsOf(lines[0].r)
-            var broken = false
-            val kinds = lines.mapIndexed { i, l ->
-                val rr = rootsOf(l.r)
-                when {
-                    i == 0 -> "problem"
-                    broken -> "after"
-                    rr == null || base == null -> "hint"
-                    sameSet(rr, base) -> "ok"
-                    else -> { broken = true; "bad" }
+            // the engine checks each line against the last line it could check: the first line that does not follow breaks the rest
+            val snap = lines.toList()
+            val kinds = remember(snap) {
+                var prev: String? = null
+                var bad = false
+                snap.mapIndexed { i, l ->
+                    when {
+                        i == 0 -> { prev = l.lin; "problem" }
+                        bad -> "after"
+                        else -> when (followsLine(prev!!, l.lin)) {
+                            null -> "hint"
+                            true -> { prev = l.lin; "ok" }
+                            false -> { bad = true; "bad" }
+                        }
+                    }
                 }
             }
+            val broken = "bad" in kinds
+            val base = if (lines.isEmpty()) null else rootsOf(lines[0].r)
+            val baseTex = remember(snap.firstOrNull()) { snap.firstOrNull()?.let { solutionSetTex(it.lin) } }
             Note(Modifier.padding(top = 16.dp)) {
                 if (lines.isEmpty()) {
                     Ln(0, "", false) { Txt(t("المسألة تظهر هنا", "The problem appears here"), L3.t.labelS, color = c.ink3, modifier = Modifier.weight(1f), align = TextAlign.Center) }
@@ -271,7 +278,7 @@ private fun CheckNew() {
                     }
                     if (kind == "bad") Callout {
                         Tx(
-                            "**${t("هذا السطر غيّر الحل.", "This line changed the answer.")}** ${t("حل المسألة", "The problem gives")} \$${setTex(base ?: emptyList())}\$ ${t("أما هذا السطر فيعطي", "but this line gives")} \$${setTex(rootsOf(l.r) ?: emptyList())}\$.",
+                            "**${t("هذا السطر غيّر الحل.", "This line changed the answer.")}** ${t("حل المسألة", "The problem gives")} \$${baseTex ?: setTex(base ?: emptyList())}\$ ${t("أما هذا السطر فيعطي", "but this line gives")} \$${solutionSetTex(l.lin) ?: setTex(rootsOf(l.r) ?: emptyList())}\$.",
                             style = L3.t.bodyS.copy(lineHeight = 1.6.em), color = c.onBadCont,
                         )
                     }
@@ -280,7 +287,8 @@ private fun CheckNew() {
             Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp)) { MFieldView(mf, Modifier.fillMaxWidth()) }
             if (lines.size > 1) {
                 val last = lines.last()
-                if (!broken && last.r.k == "lin" && kotlin.math.abs(last.r.b - 1) < 1e-12 && sameSet(rootsOf(last.r), base)) {
+                // every line follows from the problem (the engine checked them all) and the last one isolates x
+                if (!broken && kinds.last() == "ok" && "hint" !in kinds && isolatesX(last.lin)) {
                     Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp).enter("fade-up", Mo.md)) {
                         Banner("check", cls = "ok") { Tx("**${t("وصلتَ إلى الحل، وكل الأسطر مكافئة.", "You reached the answer, and every line holds.")}**") }
                     }
@@ -295,7 +303,7 @@ private fun CheckNew() {
                 EM.toast(t("السطر يحتاج علامة = وطرفين", "The line needs “=” and two sides"), icon = "info")
                 return@Dock
             }
-            lines.add(NLine(mf.tex(), r)); mf.clear()
+            lines.add(NLine(mf.tex(), r, mf.lin())); mf.clear()
         }
     }
 }

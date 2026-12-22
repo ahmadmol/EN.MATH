@@ -8,6 +8,8 @@ import com.ahmadmol.enmath.core.math.render.Latex
 import com.ahmadmol.enmath.core.math.sets.RealSet
 import com.ahmadmol.enmath.core.math.steps.Outcome
 import com.ahmadmol.enmath.core.math.steps.Statement
+import com.ahmadmol.enmath.core.math.steps.Statements
+import com.ahmadmol.enmath.core.math.grade.interact.FindError
 import com.ahmadmol.enmath.core.model.StudyStage
 import kotlin.math.abs
 import kotlin.math.floor
@@ -98,3 +100,39 @@ private val RULES = mapOf(
     "factor_common" to A("عامل مشترك", "A common factor"),
     "factor_difference" to A("فرق مربعين", "Difference of two squares"),
 )
+
+/* ── «Check my work» on the engine ── */
+
+/**
+ * Whether the line [next] follows from [prev] for the engine: the same solution set (or the same relation up to a
+ * non-zero factor). Null when the engine cannot read one of them as an equation or inequality, so the line is not
+ * checked ("I cannot check this line yet").
+ */
+internal fun followsLine(prev: String, next: String): Boolean? {
+    if (!isRelation(prev) || !isRelation(next)) return null
+    return try {
+        FindError.locate(listOf(prev, next)) == null
+    } catch (_: RuntimeException) {
+        null
+    }
+}
+
+private fun isRelation(lin: String) = try {
+    Statements.relation(MathEngine.parseNode(lin)) != null
+} catch (_: RuntimeException) {
+    false
+}
+
+/** The solution set of the equation [lin] in TeX, stage-free; null when the engine does not solve it. */
+internal fun solutionSetTex(lin: String): String? =
+    ((MathEngine.solve(lin) as? Outcome.Solved)?.value?.answer as? Statement.Solutions)?.let { stTex(it) }
+
+/**
+ * the line gives x: "x=11" or "11=x". The site only asked for a coefficient of 1 after collecting,
+ * so it announced the answer on 3x-6=2x+5 already.
+ */
+internal fun isolatesX(lin: String): Boolean {
+    val p = lin.split('=')
+    if (p.size != 2 || p.any { it.isEmpty() }) return false
+    return (p[0] == "x" && 'x' !in p[1]) || (p[1] == "x" && 'x' !in p[0])
+}

@@ -30,7 +30,7 @@ import java.io.File
 object L3Render {
     val out: File get() = File(System.getProperty("l3.out") ?: "build").resolve("renders").also { it.mkdirs() }
 
-    fun render(id: String, stage: String, theme: String = "light", state: String = "default", p: P = emptyMap(), lang: String = "ar", file: File? = null): File {
+    fun render(id: String, stage: String, theme: String = "light", state: String = "default", p: P = emptyMap(), lang: String = "ar", file: File? = null, taps: List<Pair<Int, Int>> = emptyList()): File {
         EM.st.static = true
         EM.st.stage = stage; EM.st.theme = theme; EM.st.lang = lang; EM.st.state = state
         EM.boot(id, p, state)
@@ -48,6 +48,15 @@ object L3Render {
         try {
             var img = scene.render(0)
             for (i in 1..6) img = scene.render(i * 500_000_000L)
+            // [taps]: real taps in the pixels of the render (786 × 1704), for the states a student reaches by typing
+            var ns = 3_000_000_000L
+            for ((x, y) in taps) {
+                val at = androidx.compose.ui.geometry.Offset(x.toFloat(), y.toFloat())
+                scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at, timeMillis = ns / 1_000_000)
+                ns += 60_000_000; scene.render(ns)
+                scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at, timeMillis = ns / 1_000_000)
+                repeat(3) { ns += 300_000_000; img = scene.render(ns) }
+            }
             val data = img.encodeToData(EncodedImageFormat.PNG) ?: error("encode")
             f.writeBytes(data.bytes)
         } finally { scene.close() }

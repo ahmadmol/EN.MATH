@@ -1,5 +1,6 @@
 package com.ahmadmol.enmath.l3.sec.tools
 
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.LinearEasing
@@ -628,7 +629,7 @@ internal fun Dock(mf: MField, hint: String, tabs: List<String>, action: String?,
                             .innerShadow(sh, Shadow(radius = 0.dp, offset = DpOffset(0.dp, (-2).dp), color = mix(c.ink, .08f)))
                             .padding(horizontal = 10.dp),
                         contentAlignment = Alignment.Center,
-                    ) { Txt(k, mathStyle(18.4f, line = 1f), color = c.ink) }
+                    ) { Txt(k, mathStyle(18.4f, line = 1f).copy(textDirection = TextDirection.Ltr), color = c.ink) }  // Ltr: a lone bracket is not mirrored
                 }
                 // the hint keeps the page's direction (span { direction: rtl }) and sits at the right end
                 CompositionLocalProvider(LocalLayoutDirection provides outer) {

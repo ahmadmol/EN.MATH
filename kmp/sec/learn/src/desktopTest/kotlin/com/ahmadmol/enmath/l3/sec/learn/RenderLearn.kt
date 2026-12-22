@@ -17,3 +17,16 @@ class RenderLearn {
         }
     }
 }
+
+class RenderDrafts {
+    /** the draft bank (test builds only, no site reference): checked by eye under build/renders */
+    @Test fun render() {
+        installMath(); registerLearn()
+        com.ahmadmol.enmath.l3.core.EM.drafts = true
+        try {
+            L3Render.render("unit", "g9", p = mapOf("b" to 0, "u" to 0), file = java.io.File(L3Render.out, "draft-unit__g9.png"))
+            L3Render.render("draft-lesson", "g9", p = mapOf("id" to "G9-A-U01-L01"), file = java.io.File(L3Render.out, "draft-lesson-1__g9.png"))
+            L3Render.render("draft-lesson", "g9", p = mapOf("id" to "G9-A-U05-L02"), file = java.io.File(L3Render.out, "draft-lesson-2__g9.png"))
+        } finally { com.ahmadmol.enmath.l3.core.EM.drafts = false }
+    }
+}

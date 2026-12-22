@@ -111,6 +111,9 @@ object EM {
     /** local storage, injected by the app's composition root; null on desktop renders: nothing is read or written */
     var store: Store? = null
 
+    /** test builds only: show the Grade 9 draft question bank (not reviewed, never for students). The app sets it from the debuggable flag. */
+    var drafts = false
+
     /** the student's name: the one they typed, else the demo student's */
     fun name(): String = st.name?.takeIf { it.isNotBlank() } ?: T(me()["name"])
 

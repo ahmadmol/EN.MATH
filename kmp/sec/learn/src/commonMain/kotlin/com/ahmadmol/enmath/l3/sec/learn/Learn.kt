@@ -532,6 +532,7 @@ private fun UnitScreen(pp: P) {
             if (bac) Li(EM.t("أسئلة الدورات من هذه الوحدة", "Past-paper questions from this unit"), sub = EM.t("مع سلّم التصحيح", "With the mark scheme"), lead = { La("quiz") }) { EM.go("exams") }
         }
         Note(EM.t("الاختبارات تقيس، لا تعاقب: الخطأ يعود إليك في جولة إصلاح.", "Tests measure, they never punish: mistakes return in a fix round."))
+        DraftSection(b["id"].str, u["n"].int)
     }
 }
 
@@ -1109,6 +1110,7 @@ private fun FilesScreen(state: String) {
 fun registerLearn() {
     EM.reg(ScreenDef("cur", "learn", "المنهج", "Curriculum", tab = "learn", nav = true, states = listOf("default", "loading", "empty", "error"), ownLoading = true, ownError = true) { _, c -> CurScreen(c.state) })
     EM.reg(ScreenDef("unit", "learn", "تفاصيل الوحدة", "Unit detail", tab = "learn") { p, _ -> UnitScreen(p) })
+    EM.reg(ScreenDef("draft-lesson", "learn", "أسئلة مسودة", "Draft questions", tab = "learn") { p, _ -> DraftLessonScreen(p) })
     EM.reg(ScreenDef("lesson-ref", "learn", "بطاقة الدرس", "Lesson reference", tab = "learn") { _, _ -> LessonRefScreen() })
     EM.reg(ScreenDef("soon", "learn", "وحدة قادمة", "Coming soon", overlay = true, base = "cur") { p, _ -> SoonSheet(p) })
     EM.reg(ScreenDef("search", "learn", "البحث", "Search", tab = "learn", states = listOf("default", "empty")) { p, c -> SearchScreen(p, c.state) })
