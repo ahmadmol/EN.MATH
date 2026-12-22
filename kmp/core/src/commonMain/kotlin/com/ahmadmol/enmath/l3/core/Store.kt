@@ -24,13 +24,20 @@ data class Saved(
     val motion: String,
     val sound: Boolean,
     val haptics: Boolean,
+    /** small choices kept as text ([St.prefs]) */
+    val prefs: Map<String, String> = emptyMap(),
 )
 
 /**
  * Local storage of [Saved], declared here beside its consumer ([EM]); `:data` implements it and the app's composition
- * root injects it into [EM.store]. Both calls block: call them off the main thread.
+ * root injects it into [EM.store]. All calls block: call them off the main thread.
  */
 interface Store {
     fun load(): Saved?
     fun save(s: Saved)
+    /** the log of finished activities, oldest first (specs/progress-persistence.md) */
+    fun sessions(): List<Session>
+    fun add(s: Session)
+    /** deletes the log ("Delete all data"); the profile is overwritten by the next [save] */
+    fun clear()
 }

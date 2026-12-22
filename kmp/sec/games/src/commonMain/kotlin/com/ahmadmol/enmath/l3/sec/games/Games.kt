@@ -203,8 +203,10 @@ internal fun seed(): Long = if (EM.st.static) 7L else kotlin.random.Random.nextL
 
 /** finish(): spend one energy, then the result screen replaces the game */
 internal fun finish(g: String, ok: Int, total: Int, pts: Int) {
-    setEnergy(maxOf(0, energy() - 1))
-    EM.go("game-result", p("g" to g, "ok" to ok, "total" to total, "pts" to pts, "prev" to best(g)), replace = true, anim = "up")
+    com.ahmadmol.enmath.l3.core.Energy.spend()
+    val prev = best(g)
+    val s = EM.finish("game", gems = 5, game = g, score = pts)
+    EM.go("game-result", p("g" to g, "ok" to ok, "total" to total, "pts" to pts, "prev" to prev, "gems" to (s?.gems ?: 5)), replace = true, anim = "up")
 }
 
 internal fun exitAct() = EM.dialog(

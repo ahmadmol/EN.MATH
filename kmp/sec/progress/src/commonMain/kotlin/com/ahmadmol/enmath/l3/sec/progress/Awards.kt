@@ -60,6 +60,7 @@ import com.ahmadmol.enmath.l3.core.J
 import com.ahmadmol.enmath.l3.core.L3
 import com.ahmadmol.enmath.l3.core.Mo
 import com.ahmadmol.enmath.l3.core.P
+import com.ahmadmol.enmath.l3.core.Progress
 import com.ahmadmol.enmath.l3.core.mix
 import com.ahmadmol.enmath.l3.core.p
 import com.ahmadmol.enmath.l3.core.str
@@ -86,7 +87,7 @@ import com.ahmadmol.enmath.l3.ui.r
 /** each achievement gets a 3D piece: trophies, medals, badges, the crown */
 private val ACH_ART = mapOf("wrench" to "badge", "star" to "star", "flame" to "flame", "focus" to "hourglass", "crown" to "crown", "refresh" to "medal", "clipcheck" to "exam", "bolt" to "target")
 internal fun achArt(a: J) = ACH_ART[a["icon"].str] ?: "trophy"
-private fun achList() = D["achievements"].list.filter { !it["bac"].bool || EM.isBac }
+private fun achList() = EM.achievements()
 
 @Composable
 internal fun AchievementsScreen(c: Ctx) {
@@ -123,7 +124,7 @@ internal fun AchievementsScreen(c: Ctx) {
                 PBar(done.size.toFloat() / list.size, Modifier.padding(top = 8.dp), fill = cc.gold, clock = clk, delay = 200, dur = 1000)
             }
         }
-        Sec(EM.t("مكتملة", "Earned"))
+        if (done.isNotEmpty()) Sec(EM.t("مكتملة", "Earned"))
         TroGrid(done)
         Sec(EM.t("في الطريق", "In progress"))
         TroGrid(list.filter { !it["done"].bool })
@@ -210,7 +211,7 @@ private val LinearEasingCompat = androidx.compose.animation.core.LinearEasing
 @Composable
 internal fun AchievementSheet(p: P) {
     val c = L3.c
-    val all = D["achievements"].list
+    val all = if (EM.progress == null) D["achievements"].list else EM.achievements()
     val a = all.firstOrNull { it["id"].str == p.str("id") } ?: all[0]
     val done = a["done"].bool
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -220,7 +221,7 @@ internal fun AchievementSheet(p: P) {
         Tx(T(a["d"]), style = L3.t.bodyS, color = c.ink2, align = TextAlign.Center)
     }
     if (done) {
-        Banner("check", Modifier.padding(top = 16.dp), cls = "ok") { Tx("${EM.t("كُسب في", "Earned on")} ${T(a["date"])} · ${sg(15)} ${EM.t("جوهرة", "gems")}") }
+        Banner("check", Modifier.padding(top = 16.dp), cls = "ok") { Tx("${EM.t("كُسب في", "Earned on")} ${T(a["date"])}" + if (EM.progress != null) "" else " · ${sg(15)} ${EM.t("جوهرة", "gems")}") }
     } else {
         val pr = a["p"].list; val n0 = pr[0].int; val n1 = pr[1].int
         Column(Modifier.padding(top = 16.dp).fillMaxWidth()) {
@@ -329,7 +330,7 @@ internal fun StreakScreen() {
             }
             Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 MonthCard(true)
-                PCard(Modifier.fillMaxWidth()) {
+                if (EM.progress == null) PCard(Modifier.fillMaxWidth()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Ill("calendar", 48.dp)
                         Column(Modifier.weight(1f)) {
@@ -346,6 +347,8 @@ internal fun StreakScreen() {
     val streak = me["streak"].int
     val shields = PS.shields()
     val days = D["week"]["days"].list
+    val live = EM.progress
+    val today = D["week"]["today"].int
     val clk = rememberClock(600)
     Page(EM.t("السلسلة", "Streak")) {
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -358,11 +361,11 @@ internal fun StreakScreen() {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     days.forEachIndexed { i, d ->
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            val on = i <= 3
+                            val on = live?.let { it.weekStart + i in it.studyDays } ?: (i <= 3)
                             Box(
                                 Modifier.size(32.dp)
-                                    .then(if (i == 3) Modifier.drawBehind { drawCircle(c.ink, size.width / 2 + 4.dp.toPx()); drawCircle(c.surface, size.width / 2 + 2.dp.toPx()) } else Modifier)
-                                    .then(if (on) Modifier.popIn(clk, listOf(0, 60, 120, 180)[i], Mo.d(240, 0).coerceAtLeast(1)) else Modifier)
+                                    .then(if (i == today) Modifier.drawBehind { drawCircle(c.ink, size.width / 2 + 4.dp.toPx()); drawCircle(c.surface, size.width / 2 + 2.dp.toPx()) } else Modifier)
+                                    .then(if (on) Modifier.popIn(clk, i * 60, Mo.d(240, 0).coerceAtLeast(1)) else Modifier)
                                     .clip(CircleShape)
                                     .background(if (on) cssLinear(160f, 0f to mix(c.acc, .78f, Color.White), 1f to c.acc) else androidx.compose.ui.graphics.SolidColor(c.surface2)),
                                 contentAlignment = Alignment.Center,
@@ -379,7 +382,7 @@ internal fun StreakScreen() {
                         (0..2).forEach { k -> Box(Modifier.align(Alignment.CenterStart).offset(x = (28 * k).dp)) { Shield(k < shields) } }
                     }
                     Column(Modifier.weight(1f)) {
-                        Tx(EM.t("$shields درعان", "$shields shields"), Modifier.inlineBox(), style = L3.t.label)
+                        Tx(if (shields == 0) EM.t("لا دروع بعد", "No shields yet") else if (EM.progress == null) EM.t("$shields درعان", "$shields shields") else EM.t(com.ahmadmol.enmath.l3.core.count(shields, "درع واحد", "درعان", "دروع", "درعًا"), if (shields == 1) "1 shield" else "$shields shields"), Modifier.inlineBox(), style = L3.t.label)
                         Tx(EM.t("يحمي الدرع تلقائيًا يومًا فاتك. الحد 3.", "A shield protects a missed day automatically. Up to 3."), style = L3.t.micro, color = c.ink2)
                     }
                     Btn(EM.t("المتجر", "Shop"), kind = "ton", size = "sm") { EM.go("shop", p("cat" to "util")) }
@@ -387,8 +390,8 @@ internal fun StreakScreen() {
             }
             MonthCard(false)
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                KpiCard("12", EM.t("أطول سلسلة", "Longest streak"), Modifier.weight(1f).fillMaxHeight())
-                KpiCard("23", EM.t("يوم دراسة هذا الفصل", "study days this term"), Modifier.weight(1f).fillMaxHeight())
+                KpiCard("${live?.longest ?: 12}", EM.t("أطول سلسلة", "Longest streak"), Modifier.weight(1f).fillMaxHeight())
+                KpiCard("${live?.studyDays?.size ?: 23}", EM.t("يوم دراسة هذا الفصل", "study days this term"), Modifier.weight(1f).fillMaxHeight())
             }
             Tx(EM.t("إن انقطعت السلسلة لا تخسر شيئًا من تقدّمك: المهارات والجواهر تبقى.", "If the streak breaks you lose nothing of your progress: skills and gems stay."), style = L3.t.micro, color = c.ink3)
         }
@@ -462,20 +465,26 @@ private fun Flame(n: Int) {
     }
 }
 
-/** the December calendar: 3 blank days, then 1–31; study days, shielded days, today ringed */
+/** the month's calendar (the site's December without a log): blank days, then the month; study days, shielded days, today ringed */
 @Composable
 private fun MonthCard(bac: Boolean) {
     val c = L3.c
+    val live = EM.progress
+    val (year, month, dom) = live?.let { Progress.civil(it.today) } ?: Triple(2026, 12, 8)
     val days = D["week"]["days"].list
     PCard(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Tx(EM.t("كانون الأول", "December"), style = L3.t.label)
+            Tx(EM.T(com.ahmadmol.enmath.l3.core.MONTHS[month - 1]), style = L3.t.label)
             Legend(
                 if (bac) listOf(Triple(c.pri, 12.dp, EM.t("يوم دراسة", "study day")))
-                else listOf(Triple(c.acc, 12.dp, EM.t("يوم دراسة", "study day")), Triple(c.priCont, 12.dp, EM.t("حماه درع", "shielded"))),
+                else listOfNotNull(Triple(c.acc, 12.dp, EM.t("يوم دراسة", "study day")), if (live != null && live.shielded.isEmpty()) null else Triple(c.priCont, 12.dp, EM.t("حماه درع", "shielded"))),
             )
         }
-        val cells = List(3) { "x" to 0 } + (1..31).map { d ->
+        val cells = if (live != null) {
+            val first = live.today - dom + 1
+            val len = (28..31).last { Progress.civil(first + it - 1).let { d -> d.first == year && d.second == month } }
+            List(Progress.weekday(first)) { "x" to 0 } + (1..len).map { d -> (if (first + d - 1 in live.studyDays) (if (d == dom) "today" else "on") else if (d == dom) "now" else if (first + d - 1 in live.shielded) "sh" else "") to d }
+        } else List(3) { "x" to 0 } + (1..31).map { d ->
             var cls = ""
             if (d < 8) cls = if (bac) (if (d in listOf(1, 2, 3, 5, 7)) "on" else "") else (if (d == 3) "sh" else if (d >= 4 || d == 1 || d == 2) "on" else "")
             if (d == 8) cls = "today"
@@ -504,7 +513,7 @@ private fun DayCell(cls: String, d: Int, bac: Boolean, modifier: Modifier) {
     val sh = r(9.dp)
     Box(
         modifier.aspectRatio(1f)
-            .then(if (cls == "today") Modifier.drawBehind {
+            .then(if (cls == "today" || cls == "now") Modifier.drawBehind {
                 val k = 1.dp.toPx()
                 drawRoundRect(c.ink, Offset(-4 * k, -4 * k), Size(size.width + 8 * k, size.height + 8 * k), CornerRadius(13 * k))
                 drawRoundRect(c.surface, Offset(-2 * k, -2 * k), Size(size.width + 4 * k, size.height + 4 * k), CornerRadius(11 * k))
@@ -532,7 +541,7 @@ private fun DayCell(cls: String, d: Int, bac: Boolean, modifier: Modifier) {
 @Composable
 internal fun EnergySheet() {
     val c = L3.c
-    val e = PS.energy()
+    val e = com.ahmadmol.enmath.l3.core.Energy.now()
     val clk = rememberClock(700)
     val charge = loop(2400, reverse = true, easing = EASE_IN_OUT)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -585,7 +594,7 @@ internal fun EnergySheet() {
     }
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
         Ic("hourglass", size = 16.dp, color = c.ink2)
-        Tx(if (e < 5) EM.t("الطاقة التالية بعد 18 دقيقة", "Next energy in 18 minutes") else EM.t("الطاقة ممتلئة", "Energy is full"), style = L3.t.labelS, color = c.ink2)
+        Tx(if (e < 5) com.ahmadmol.enmath.l3.core.Energy.next().let { EM.t("الطاقة التالية بعد $it دقيقة", "Next energy in $it minutes") } else EM.t("الطاقة ممتلئة", "Energy is full"), style = L3.t.labelS, color = c.ink2)
     }
     // .list.bare { margin: 0 } outranks .mt4: no gap above the rows
     LiList(bare = true) {

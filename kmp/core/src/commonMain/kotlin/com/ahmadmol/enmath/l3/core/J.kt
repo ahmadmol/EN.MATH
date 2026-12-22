@@ -83,6 +83,8 @@ class J private constructor(private val v: Any?) {
 
 /** EM.data: the prototype's reference students, curriculum outline, path, quests, mistakes, skills, achievements, shop… */
 object D {
+    /** the demo tree */
     val root: J by lazy { J.parse(DATA_JSON) }
-    operator fun get(k: String): J = root[k]
+    /** the student's own numbers where they are recorded (EM.startProgress), else the demo tree */
+    operator fun get(k: String): J = EM.live[k] ?: root[k]
 }

@@ -14,6 +14,7 @@ import com.ahmadmol.enmath.l3.data.androidStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.TimeZone
 import kotlin.coroutines.cancellation.CancellationException
 
 class MainActivity : ComponentActivity() {
@@ -27,6 +28,7 @@ class MainActivity : ComponentActivity() {
         EM.drafts = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         // the composition root: inject the device store once per process; a recreated activity keeps the live state
         if (EM.store != null) { setContent { L3App() }; return }
+        EM.today = { System.currentTimeMillis().let { (it + TimeZone.getDefault().getOffset(it)).floorDiv(86_400_000L) } }
         val store = androidStore(applicationContext)
         lifecycleScope.launch {
             // read off the main thread, before the first screen, so the splash already wears the saved theme and stage
@@ -38,7 +40,18 @@ class MainActivity : ComponentActivity() {
                 Log.w("L3", "could not read the saved profile; starting fresh", e)
                 null
             }
-            saved?.let(EM::restore)
+            // the student's log; if it cannot be read, a new one starts from zero rather than showing the demo student's numbers
+            val sessions = try {
+                withContext(Dispatchers.IO) { store.sessions() }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (e: Exception) {
+                Log.w("L3", "could not read the saved progress", e)
+                emptyList()
+            }
+            // nothing saved yet: a new student, without the demo student's gems
+            if (saved != null) EM.restore(saved) else EM.wipe()
+            EM.startProgress(sessions)
             EM.store = store
             syncMotion()  // after the restore, so the system setting wins over a saved "full"
             setContent { L3App() }
@@ -47,6 +60,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        EM.syncDay()  // a new day: today's minutes, quests and the streak
         if (EM.store != null) syncMotion()  // on the first launch it runs once the saved profile is back
     }
 

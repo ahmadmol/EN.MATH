@@ -40,6 +40,9 @@ import com.ahmadmol.enmath.l3.core.Ctx
 import com.ahmadmol.enmath.l3.core.D
 import com.ahmadmol.enmath.l3.core.EM
 import com.ahmadmol.enmath.l3.core.L3
+import com.ahmadmol.enmath.l3.core.rangeName
+import com.ahmadmol.enmath.l3.core.lessonName
+import com.ahmadmol.enmath.l3.core.Progress
 import com.ahmadmol.enmath.l3.core.Mo
 import com.ahmadmol.enmath.l3.core.P
 import com.ahmadmol.enmath.l3.core.mix
@@ -189,9 +192,10 @@ internal fun ReportScreen() {
     val mins = D["week"]["minutes"][EM.st.stage].list.map { it.int }
     val wk = mins.sum()
     val mx = (mins.maxOrNull() ?: 0).let { if (it == 0) 1 else it }
-    val good = if (bac) listOf(EM.t("أنهى امتحانًا تجريبيًا ثانيًا وتحسّن 13 علامة (141 من 200).", "Finished a second mock exam, up 13 marks (141/200)."), EM.t("درس 4 أيام من 5 مخطط لها.", "Studied 4 of 5 planned days."))
+    val live = EM.progress
+    val good = if (live != null) liveGood(live) else if (bac) listOf(EM.t("أنهى امتحانًا تجريبيًا ثانيًا وتحسّن 13 علامة (141 من 200).", "Finished a second mock exam, up 13 marks (141/200)."), EM.t("درس 4 أيام من 5 مخطط لها.", "Studied 4 of 5 planned days."))
     else listOf(EM.t("أتقن مهارة «القاسم المشترك الأكبر».", "Mastered \"greatest common divisor\"."), EM.t("درس 5 أيام متتالية، 15 دقيقة في المتوسط.", "Studied 5 days in a row, 15 minutes on average."))
-    val help = if (bac) listOf(EM.t("إشارة المشتق: خطآن وهو متأكد. مراجعة قصيرة معه تكفي.", "Sign of the derivative: two mistakes while sure. A short review together helps."))
+    val help = if (live != null) liveHelp(live) else if (bac) listOf(EM.t("إشارة المشتق: خطآن وهو متأكد. مراجعة قصيرة معه تكفي.", "Sign of the derivative: two mistakes while sure. A short review together helps."))
     else listOf(EM.t("جمع الكسور: يجمع البسطين والمقامين. اسألوه: لماذا نوحّد المقامات؟", "Adding fractions: adds tops and bottoms. Ask: why do we use a common denominator?"))
     Page(
         EM.t("تقرير ولي الأمر", "Guardian report"),
@@ -209,7 +213,7 @@ internal fun ReportScreen() {
                 ) { Cmp("welcome", 44.dp, "bust", force = true) }
                 Column(Modifier.weight(1f)) {
                     Tx("${EM.t("تقرير الأسبوع", "Weekly report")} · ${T(me["name"])}", Modifier.inlineBox(), style = L3.t.label, color = Color.White)
-                    Tx("${EM.t("5 – 11 كانون الأول 2026", "5 – 11 Dec 2026")} · ${if (bac) EM.t("البكالوريا العلمي", "Baccalaureate") else EM.t("الصف التاسع", "Grade 9")}",
+                    Tx("${live?.let { "${EM.T(rangeName(it.weekStart, it.weekStart + 6))} ${Progress.civil(it.weekStart + 6).first}" } ?: EM.t("5 – 11 كانون الأول 2026", "5 – 11 Dec 2026")} · ${if (bac) EM.t("البكالوريا العلمي", "Baccalaureate") else EM.t("الصف التاسع", "Grade 9")}",
                         Modifier.padding(top = 2.dp), style = L3.t.micro.copy(lineHeight = 1.55.em), color = Color.White.copy(alpha = .85f))
                 }
                 Mark(30.dp, fill = Color.White.copy(alpha = .9f), dot = Color.Transparent)
@@ -217,8 +221,8 @@ internal fun ReportScreen() {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
-                        "$wk" to EM.t("دقيقة", "minutes"), (if (bac) "9" else "6") to EM.t("محطات", "stations"),
-                        (if (bac) "${me["readiness"].int}%" else "1") to (if (bac) EM.t("جاهزية تقديرية", "est. readiness") else EM.t("مهارة متقنة", "skill mastered")),
+                        "$wk" to EM.t("دقيقة", "minutes"), (live?.let { l -> "${l.sessions.count { it.sid != null && it.kind != "left" && it.day >= l.weekStart }}" } ?: if (bac) "9" else "6") to EM.t("محطات", "stations"),
+                        (if (bac) "${me["readiness"].int}%" else if (live != null) "${me["weekFirm"].int}" else "1") to (if (bac) EM.t("جاهزية تقديرية", "est. readiness") else if (live != null) EM.t("مهارات ثابتة", "skills firm") else EM.t("مهارة متقنة", "skill mastered")),
                     ).forEach { (v, l) ->
                         Column(Modifier.weight(1f).fillMaxHeight().clip(r(12.dp)).background(c.surface2).padding(horizontal = 4.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Tx(v, style = L3.t.h2.copy(lineHeight = 1.15.em, fontFeatureSettings = "tnum"), align = TextAlign.Center)
@@ -237,13 +241,14 @@ internal fun ReportScreen() {
                     RepH3("check", EM.t("ما يسير جيدًا", "Going well"), "ok", mb = 0.dp)
                     Bullets(good)
                 }
-                Column {
+                if (help.isNotEmpty()) Column {
                     RepH3("bulb", EM.t("ما يمكن دعمه", "Where to help"), "hl", mb = 0.dp)
                     Bullets(help)
                 }
                 if (bac) Column {
                     RepH3("calendar", EM.t("الامتحان", "Exam"), "ex")
-                    Tx(EM.t("بعد ${me["examDays"].int} يومًا. الخطة في المرحلة الأولى: إكمال المنهج.", "In ${me["examDays"].int} days. The plan is in phase one: covering the syllabus."), style = L3.t.bodyS)
+                    if (live != null) Tx(EM.t("بعد ${me["examDays"].int} يومًا: ${EM.T(me["examDate"])}.", "In ${me["examDays"].int} days: ${EM.T(me["examDate"])}."), style = L3.t.bodyS)
+                    else Tx(EM.t("بعد ${me["examDays"].int} يومًا. الخطة في المرحلة الأولى: إكمال المنهج.", "In ${me["examDays"].int} days. The plan is in phase one: covering the syllabus."), style = L3.t.bodyS)
                 }
             }
             val dash = c.line2
@@ -258,6 +263,24 @@ internal fun ReportScreen() {
             }
         }
     }
+}
+
+/** what went well this week, from the student's log */
+private fun liveGood(pr: Progress): List<String> = buildList {
+    val before = Progress(pr.sessions.filter { it.day < pr.weekStart }, pr.weekStart - 1)
+    val firm = pr.schedule.map { it.lesson }.filter { pr.mastery(it) >= 3 && before.mastery(it) < 3 }
+    firm.take(2).forEach { l -> lessonName(EM.st.stage, l).let { add(EM.t("صارت مهارة «${it["ar"].str}» ثابتة.", "\"${it["en"].str}\" is now proficient.")) } }
+    if (pr.weekDays > 0) {
+        val avg = pr.week.sum() / pr.weekDays
+        add(EM.t("أيام الدراسة هذا الأسبوع: ${pr.weekDays}، ونحو $avg دقيقة في اليوم.", "Study days this week: ${pr.weekDays}, about $avg minutes a day."))
+    }
+    if (pr.fixedWeek > 0) add(EM.t("أخطاء أُصلحت هذا الأسبوع: ${pr.fixedWeek}.", "Mistakes fixed this week: ${pr.fixedWeek}."))
+    if (isEmpty()) add(EM.t("لا نشاط مسجّل هذا الأسبوع بعد.", "No activity recorded this week yet."))
+}
+
+/** where to help: the lessons with the most open mistakes. It names the lesson, not the mistakes */
+private fun liveHelp(pr: Progress): List<String> = pr.open.filter { it.lesson != null }.groupBy { it.lesson }.entries.sortedByDescending { it.value.size }.take(2).map { (l, m) ->
+    lessonName(EM.st.stage, l).let { EM.t("«${it["ar"].str}»: أسئلة تنتظر الإصلاح (${m.size}). مراجعة قصيرة معًا تكفي.", "\"${it["en"].str}\": questions still to fix (${m.size}). A short review together is enough.") }
 }
 
 /** .pr-rep h3: a small toned icon chip and the heading */

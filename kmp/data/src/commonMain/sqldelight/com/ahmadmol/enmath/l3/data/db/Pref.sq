@@ -1,0 +1,14 @@
+-- Small choices kept as text (St.prefs): the look, the path theme, the study days, the game energy. specs/progress-persistence.md
+CREATE TABLE pref (
+    key TEXT NOT NULL PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+all:
+SELECT * FROM pref;
+
+put:
+INSERT OR REPLACE INTO pref (key, value) VALUES (?, ?);
+
+clear:
+DELETE FROM pref;

@@ -1,0 +1,47 @@
+-- The log of finished activities and their answers, oldest first. specs/progress-persistence.md
+-- A change here needs a migration (.sqm): devices already hold this database.
+CREATE TABLE session (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    stage TEXT NOT NULL,
+    day INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    sid TEXT,
+    minutes INTEGER NOT NULL,
+    xp INTEGER NOT NULL,
+    gems INTEGER NOT NULL,
+    item TEXT,
+    score INTEGER
+);
+
+CREATE TABLE attempt (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    session_id INTEGER NOT NULL REFERENCES session(id),
+    item TEXT NOT NULL,
+    result TEXT NOT NULL,
+    first_try INTEGER NOT NULL,
+    hinted INTEGER NOT NULL,
+    twin INTEGER NOT NULL,
+    mine TEXT,
+    lesson TEXT
+);
+
+sessions:
+SELECT * FROM session ORDER BY id;
+
+attempts:
+SELECT * FROM attempt ORDER BY id;
+
+addSession:
+INSERT INTO session (stage, day, kind, sid, minutes, xp, gems, item, score) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+lastSession:
+SELECT last_insert_rowid();
+
+addAttempt:
+INSERT INTO attempt (session_id, item, result, first_try, hinted, twin, mine, lesson) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+clearAttempts:
+DELETE FROM attempt;
+
+clearSessions:
+DELETE FROM session;

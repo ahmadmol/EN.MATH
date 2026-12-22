@@ -161,7 +161,7 @@ private fun HomeHead(bac: Boolean) {
             Tx(EM.name(), style = ts(20f, 600, 1.25f, L3.f.display), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (bac) HCounter("calendar", ltr("${me["rhythm"][0].int}/${me["rhythm"][1].int}"), EM.t("الإيقاع الأسبوعي", "Weekly rhythm")) { EM.go("streak") }
-        else HCounter("flame", me["streak"].int.toString(), EM.t("السلسلة: 5 أيام", "Streak: 5 days")) { EM.go("streak") }
+        else HCounter("flame", me["streak"].int.toString(), me["streak"].int.let { EM.t("السلسلة: $it أيام", "Streak: $it days") }) { EM.go("streak") }
         HCounter("gem", (EM.st.gems[if (bac) "bac" else "g9"] ?: 0).toString(), EM.t("الجواهر", "Gems")) { EM.go("gems") }
     }
 }
@@ -446,7 +446,7 @@ private fun HomeBac(ctl: PathCtl) {
             Tx(EM.T(s.sec), Modifier.padding(top = 2.dp), style = L3.t.bodyS, color = mix(c.onPri, .82f))
             FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 HeroChip(n(s.min), EM.t("دقائق", "min")) { Ic("clock", size = 16.dp, color = c.onPri) }
-                HeroChip(sgn(s.gain, "%"), EM.t("جاهزية", "readiness")) { Ic("trendup", size = 16.dp, color = c.onPri) }
+                if (s.gain != 0) HeroChip(sgn(s.gain, "%"), EM.t("جاهزية", "readiness")) { Ic("trendup", size = 16.dp, color = c.onPri) }
             }
             Row(Modifier.padding(top = 16.dp)) { PBtn(EM.t("ابدأ", "Start"), h = 56.dp, icon = "play", size = 16f, hero = true) { EM.go(tg.first, tg.second) } }
         }
@@ -457,9 +457,10 @@ private fun HomeBac(ctl: PathCtl) {
     }
     // .hm-q3
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 16.dp).height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Q3("exams", "exam", 2, EM.t("امتحانان تجريبيان · آخر علامة 141", "2 mock exams · last 141"))
-        Q3("smart-review", "calendar", 12, EM.t("مراجعة مستحقة اليوم", "reviews due today"))
-        Q3("mistakes", "notebook", 3, EM.t("أخطاء لم تُصلح", "unfixed mistakes"))
+        val ex = EM.progress?.exams
+        Q3("exams", "exam", ex?.size ?: 2, if (ex == null) EM.t("امتحانان تجريبيان · آخر علامة 141", "2 mock exams · last 141") else EM.t("امتحانات تجريبية", "mock exams") + (ex.lastOrNull()?.score?.let { EM.t(" · آخر علامة $it", " · last $it") } ?: ""))
+        Q3("smart-review", "calendar", EM.progress?.due?.size ?: 12, EM.t("مراجعة مستحقة اليوم", "reviews due today"))
+        Q3("mistakes", "notebook", EM.progress?.open?.size ?: 3, EM.t("أخطاء لم تُصلح", "unfixed mistakes"))
     }
     SegC(
         listOf(SegItem("path", EM.t("المسار", "Path")), SegItem("map", EM.t("الخريطة", "Map")), SegItem("plan", EM.t("الخطة", "Plan"))), view,
@@ -506,8 +507,10 @@ internal fun PrioCard() {
             Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) { Ill("target", 54.dp) }
             Column(Modifier.weight(1f)) {
                 Tx(EM.t("أولوية هذا الأسبوع: الاشتقاق", "This week: derivatives"), style = L3.t.label)
+                // the derivatives unit (part 1, unit 3): what is left of it
+                val left = if (EM.progress == null) 69 else D["curriculum"]["bac"].list.first { it["id"].str == "p1" }["units"].list.first { it["n"].int == 3 }["p"].dbl.let { ((1 - it) * 100).roundToInt() }
                 Tx(
-                    EM.t("أعلى وزن في الامتحان (18 درجة تقديرية) وما زال 69% منه غير متقن. اللوغاريتم والتكامل بعده لأنهما يعتمدان عليه.", "The heaviest exam weight (≈18) and 69% not yet mastered. Logarithm and integration come after, because they build on it."),
+                    EM.t("أعلى وزن في الامتحان (18 درجة تقديرية) وما زال $left% منه غير متقن. اللوغاريتم والتكامل بعده لأنهما يعتمدان عليه.", "The heaviest exam weight (≈18) and $left% not yet mastered. Logarithm and integration come after, because they build on it."),
                     Modifier.padding(top = 4.dp), style = L3.t.bodyS, color = c.ink2,
                 )
             }
@@ -518,13 +521,14 @@ internal fun PrioCard() {
 @Composable
 private fun PlanMini() {
     val c = L3.c
-    class It(val ic: String, val ar: String, val en: String, val m: Int, val done: Boolean)
-    val items = listOf(
+    class It(val ic: String, val ar: String, val en: String, val m: Int, val done: Boolean, val open: () -> Unit = { EM.go("lesson", p("sid" to "b5")) })
+    val mine = EM.week()?.firstOrNull { it.today }?.items?.map { x -> It(x.icon, x.title.first, x.title.second, x.min, x.ok) { EM.go(x.go, x.p) } }
+    val items = mine ?: listOf(
         It("book", "إزالة عدم التعيين 0/0", "Removing 0/0", 10, false),
         It("refresh", "مراجعة: 12 بطاقة مستحقة", "Review: 12 due cards", 8, false),
         It("wrench", "إصلاح: إشارة المشتق", "Fix: sign of the derivative", 6, true),
     )
-    Sec(EM.t("اليوم · 3 مهام · 24 دقيقة", "Today · 3 tasks · 24 min"), EM.t("الخطة كاملة", "Full plan")) { EM.go("plan") }
+    Sec(if (mine == null) EM.t("اليوم · 3 مهام · 24 دقيقة", "Today · 3 tasks · 24 min") else items.sumOf { it.m }.let { EM.t("اليوم · $it دقيقة", "Today · $it min") }, EM.t("الخطة كاملة", "Full plan")) { EM.go("plan") }
     BList {
         items.forEach { x ->
             Li(
@@ -532,7 +536,7 @@ private fun PlanMini() {
                 sub = "${n(x.m)} ${EM.t("دقائق", "min")}", icon = x.ic, tile = if (x.done) "ok" else "",
                 titleStyle = if (x.done) L3.t.bodyS.copy(fontWeight = FontWeight.W600, lineHeight = 1.4.em, textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough) else null,
                 end = if (x.done) ({ Ic("check", size = 24.dp, color = c.ok) }) else null, chev = !x.done,
-                onClick = if (x.done) null else ({ EM.go("lesson", p("sid" to "b5")) }),
+                onClick = if (x.done) null else x.open,
             )
         }
     }
@@ -540,21 +544,23 @@ private fun PlanMini() {
         Card(Modifier.fillMaxWidth(), pad = CardPad) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Tx(EM.t("هذا الأسبوع", "This week"), Modifier.weight(1f), style = L3.t.label)
-                Tx(EM.t("4 من 5 أيام", "4 of 5 days"), style = L3.t.micro, color = c.ink2)
+                Tx(EM.me()["rhythm"].let { EM.t("${it[0].int} من ${it[1].int} أيام", "${it[0].int} of ${it[1].int} days") }, style = L3.t.micro, color = c.ink2)
             }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val today = D["week"]["today"].int
                 D["week"]["days"].list.forEachIndexed { i, d ->
+                    val on = EM.progress?.let { it.weekStart + i in it.studyDays } ?: (i < 3)
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         val cs = CircleShape
                         Box(
                             Modifier.size(30.dp)
-                                .then(if (i == 3) Modifier.dropShadow(cs, Shadow(radius = 0.dp, spread = 2.dp, color = c.ink)) else Modifier)
+                                .then(if (i == today) Modifier.dropShadow(cs, Shadow(radius = 0.dp, spread = 2.dp, color = c.ink)) else Modifier)
                                 .clip(cs)
-                                .background(if (i < 3) c.acc else if (i == 6) Color.Transparent else c.surface2)
-                                .then(if (i < 3) Modifier.innerShadow(cs, Shadow(radius = 0.dp, offset = DpOffset(0.dp, (-2).dp), color = Color.Black.copy(alpha = .14f))) else Modifier)
+                                .background(if (on) c.acc else if (i == 6) Color.Transparent else c.surface2)
+                                .then(if (on) Modifier.innerShadow(cs, Shadow(radius = 0.dp, offset = DpOffset(0.dp, (-2).dp), color = Color.Black.copy(alpha = .14f))) else Modifier)
                                 .then(if (i == 6) Modifier.dashedCircle(c.line2) else Modifier),
                             contentAlignment = Alignment.Center,
-                        ) { if (i < 3) Ic("check", size = 16.dp, color = c.onAcc) }
+                        ) { if (on) Ic("check", size = 16.dp, color = c.onAcc) }
                         Tx(EM.T(d), style = ts(12f, 600, 1.55f), color = c.ink3)
                     }
                 }

@@ -138,7 +138,7 @@ internal fun Result(p: P) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         StatRow("star", c.gold, "${countUp(pts, 1)}", EM.t("نقطة", "points"))
                         StatRow("trophy", c.pri, "${countUp(maxOf(prev, pts), 2)}", EM.t("الأفضل", "best"))
-                        StatRow("gem", c.gem, sgnLtr(5), EM.t("جواهر", "gems"))
+                        StatRow("gem", c.gem, sgnLtr(p.int("gems", 5)), EM.t("جواهر", "gems"))
                     }
                 }
             }

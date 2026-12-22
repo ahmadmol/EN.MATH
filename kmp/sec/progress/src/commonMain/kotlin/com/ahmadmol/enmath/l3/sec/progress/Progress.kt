@@ -97,43 +97,32 @@ internal object PS {
         get() = EM.st.extra["statsRange"] as? String ?: "week"
         set(v) { EM.st.extra["statsRange"] = v }
 
-    /** EM.st.planGoal[stage].min (set by the plan screens), else 15 / 45 */
+    /** the daily goal: the student's, else EM.st.planGoal[stage].min (set by the plan screens), else 15 / 45 */
     fun goalMin(): Int {
+        if (EM.progress != null) EM.st.goal[stage]?.let { return it }
         val g = (EM.st.extra["planGoal"] as? Map<*, *>)?.get(stage)
         val m = when (g) { is Map<*, *> -> g["min"]; else -> null }
         return (m as? Number)?.toInt() ?: if (EM.isBac) 45 else 15
     }
 
-    /** EM.me().shields: the prototype mutates the student record when a shield is bought */
-    fun shields(): Int = ((EM.st.extra["shields"] as? Map<*, *>)?.get(stage) as? Number)?.toInt() ?: EM.me()["shields"].int
-    fun setShields(v: Int) {
-        val m = (EM.st.extra["shields"] as? Map<*, *>)?.entries?.associate { it.key.toString() to it.value } ?: emptyMap()
-        EM.st.extra["shields"] = m + (stage to v)
+    /** the shields held (EM.me().shields); without a log, a bought one is added on the side */
+    fun shields(): Int = EM.me()["shields"].int + if (EM.progress != null) 0 else (EM.st.extra["shields:$stage"] as? Int) ?: 0
+    fun buyShield(price: Int) {
+        EM.buy(com.ahmadmol.enmath.l3.core.Progress.SHIELD, price)
+        if (EM.progress == null) EM.st.extra["shields:$stage"] = ((EM.st.extra["shields:$stage"] as? Int) ?: 0) + 1
     }
 
-    /** EM.st.energy (game energy, 0..5) */
-    fun energy(): Int = (EM.st.extra["energy"] as? Number)?.toInt() ?: 4
-
-    /** EM.st.look[stage]: the character's frame, room and badge */
+    /** EM.st.look[stage]: the character's frame, room and badge, kept on the device */
     class Look(val frame: String, val room: String, val badge: String?)
     fun look(): Look {
-        @Suppress("UNCHECKED_CAST")
-        val m = (EM.st.extra["look"] as? Map<String, Map<String, String?>>)?.get(stage)
-        if (m != null) return Look(m["frame"] ?: "fr-none", m["room"] ?: "rm-plain", m["badge"])
-        return Look("fr-none", "rm-plain", if (stage == "bac") null else "pin")
+        val l = EM.st.prefs["look:$stage"]?.split("|")?.takeIf { it.size == 3 }
+        return if (l != null) Look(l[0], l[1], l[2].ifEmpty { null }) else Look("fr-none", "rm-plain", if (stage == "bac") null else "pin")
     }
-    fun setLook(l: Look) {
-        @Suppress("UNCHECKED_CAST")
-        val all = (EM.st.extra["look"] as? Map<String, Map<String, String?>>) ?: emptyMap()
-        EM.st.extra["look"] = all + (stage to mapOf("frame" to l.frame, "room" to l.room, "badge" to l.badge))
-    }
+    fun setLook(l: Look) { EM.st.prefs["look:$stage"] = "${l.frame}|${l.room}|${l.badge.orEmpty()}" }
 
     /** EM.st.pathTheme[stage] */
-    fun pathTheme(): String = ((EM.st.extra["pathTheme"] as? Map<*, *>)?.get(stage) as? String) ?: "th-paper"
-    fun setPathTheme(id: String) {
-        val m = (EM.st.extra["pathTheme"] as? Map<*, *>)?.entries?.associate { it.key.toString() to it.value } ?: emptyMap()
-        EM.st.extra["pathTheme"] = m + (stage to id)
-    }
+    fun pathTheme(): String = EM.st.prefs["theme:$stage"] ?: "th-paper"
+    fun setPathTheme(id: String) { EM.st.prefs["theme:$stage"] = id }
 
     fun owned(): List<String> = EM.st.owned[stage] ?: emptyList()
     fun own(id: String) { if (id !in owned()) EM.st.owned[stage] = owned() + id }

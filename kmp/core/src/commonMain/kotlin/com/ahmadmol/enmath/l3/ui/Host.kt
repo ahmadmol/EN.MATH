@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -140,6 +141,14 @@ private fun SaveOnChange() {
             } catch (e: Exception) {
                 println("L3 save failed: ${e.message}")
             }
+        }
+    }
+    // finished activities, one by one; a write that started is completed even if the activity is recreated meanwhile
+    LaunchedEffect(store) {
+        for (s in EM.unsaved) try {
+            withContext(NonCancellable + Dispatchers.Default) { if (s == null) store.clear() else store.add(s) }
+        } catch (e: Exception) {
+            println("L3 progress save failed: ${e.message}")
         }
     }
 }

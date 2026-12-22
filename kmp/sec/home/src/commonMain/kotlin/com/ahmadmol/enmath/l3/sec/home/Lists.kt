@@ -157,7 +157,7 @@ internal fun TasksScreen(cx: Ctx) {
                     end = {
                         if (ok) Ic("check", size = 24.dp, color = c.ok)
                         else Btn(EM.t("ابدأ", "Go"), kind = "ton", size = "sm") {
-                            EM.go(when (q.icon) { "wrench" -> "mistakes"; "refresh" -> "smart-review"; "focus" -> "focus"; else -> "lesson" }, p("sid" to if (bac) "b5" else "g7"))
+                            EM.go(when (q.icon) { "wrench" -> "mistakes"; "refresh" -> "smart-review"; "focus" -> "focus"; else -> "lesson" }, p("sid" to if (EM.progress != null) null else if (bac) "b5" else "g7"))
                         }
                     },
                     chev = false,
@@ -165,15 +165,17 @@ internal fun TasksScreen(cx: Ctx) {
             }
         }
         Sec(EM.t("مهمة الأسبوع", "Weekly quest"))
+        // skills that became proficient this week
+        val firm = EM.me()["weekFirm"].takeUnless { it.isNull }?.int?.coerceAtMost(2) ?: 1
         Box(Modifier.padding(horizontal = 20.dp)) {
             Card(Modifier.fillMaxWidth(), pad = CardPad) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { Ill("trophy", 46.dp) }
                     Column(Modifier.weight(1f)) {
                         Tx(if (bac) EM.t("أنهِ امتحانًا تجريبيًا", "Finish a mock exam") else EM.t("أتقن مهارتين جديدتين", "Master two new skills"), style = L3.t.label)
-                        Bar(if (bac) 0f else .5f, Modifier.padding(top = 8.dp), cls = "gold")
+                        Bar(if (bac) 0f else firm / 2f, Modifier.padding(top = 8.dp), cls = "gold")
                     }
-                    Tx(ltr(if (bac) "0/1" else "1/2"), style = L3.t.num(13f, 500, 1.3f))
+                    Tx(ltr(if (bac) "0/1" else "$firm/2"), style = L3.t.num(13f, 500, 1.3f))
                 }
             }
         }

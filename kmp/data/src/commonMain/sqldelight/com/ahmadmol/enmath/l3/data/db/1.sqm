@@ -1,0 +1,23 @@
+-- 1 → 2: the progress log. The profile and settings tables are untouched. specs/progress-persistence.md
+CREATE TABLE session (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    stage TEXT NOT NULL,
+    day INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    sid TEXT,
+    minutes INTEGER NOT NULL,
+    xp INTEGER NOT NULL,
+    gems INTEGER NOT NULL
+);
+
+CREATE TABLE attempt (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    session_id INTEGER NOT NULL REFERENCES session(id),
+    item TEXT NOT NULL,
+    result TEXT NOT NULL,
+    first_try INTEGER NOT NULL,
+    hinted INTEGER NOT NULL,
+    twin INTEGER NOT NULL,
+    mine TEXT,
+    lesson TEXT
+);

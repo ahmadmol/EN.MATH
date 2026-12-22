@@ -2,10 +2,15 @@ package com.ahmadmol.enmath.l3.data
 
 import app.cash.sqldelight.db.SqlDriver
 import com.ahmadmol.enmath.l3.core.Saved
+import com.ahmadmol.enmath.l3.core.Session
 import com.ahmadmol.enmath.l3.core.Store
+import com.ahmadmol.enmath.l3.core.Try
 import com.ahmadmol.enmath.l3.data.db.L3Db
 
-/** [Store] on SQLDelight: the two single-row tables `profile` and `settings` (specs/profile-persistence.md). */
+/**
+ * [Store] on SQLDelight: the single-row tables `profile` and `settings` (specs/profile-persistence.md), and the
+ * progress log `session` + `attempt` with the small choices in `pref` (specs/progress-persistence.md).
+ */
 class SqlStore(driver: SqlDriver) : Store {
     private val db = L3Db(driver)
 
@@ -22,6 +27,7 @@ class SqlStore(driver: SqlDriver) : Store {
             remind = p.remind != 0L, remindAt = p.remind_at,
             theme = s.theme, lang = s.lang, textScale = s.text_scale.toFloat(), motion = s.motion,
             sound = s.sound != 0L, haptics = s.haptics != 0L,
+            prefs = db.prefQueries.all().executeAsList().associate { it.key to it.value_ },
         )
     }
 
@@ -39,7 +45,30 @@ class SqlStore(driver: SqlDriver) : Store {
             theme = s.theme, lang = s.lang, text_scale = s.textScale.toDouble(), motion = s.motion,
             sound = s.sound.l, haptics = s.haptics.l,
         )
+        db.prefQueries.clear()
+        s.prefs.forEach { (k, v) -> db.prefQueries.put(k, v) }
     }
+
+    override fun sessions(): List<Session> = db.transactionWithResult {
+        val tries = db.progressQueries.attempts().executeAsList().groupBy { it.session_id }
+        db.progressQueries.sessions().executeAsList().map { s ->
+            Session(
+                stage = s.stage, day = s.day, kind = s.kind, sid = s.sid, minutes = s.minutes.toInt(), xp = s.xp.toInt(), gems = s.gems.toInt(),
+                tries = tries[s.id].orEmpty().map { t ->
+                    Try(t.item, t.result, first = t.first_try != 0L, hinted = t.hinted != 0L, twin = t.twin != 0L, mine = t.mine, lesson = t.lesson)
+                },
+                item = s.item, score = s.score?.toInt(),
+            )
+        }
+    }
+
+    override fun add(s: Session) = db.transaction {
+        db.progressQueries.addSession(s.stage, s.day, s.kind, s.sid, s.minutes.toLong(), s.xp.toLong(), s.gems.toLong(), s.item, s.score?.toLong())
+        val id = db.progressQueries.lastSession().executeAsOne()
+        s.tries.forEach { t -> db.progressQueries.addAttempt(id, t.item, t.result, t.first.l, t.hinted.l, t.twin.l, t.mine, t.lesson) }
+    }
+
+    override fun clear() = db.transaction { db.progressQueries.clearAttempts(); db.progressQueries.clearSessions() }
 
     private val Boolean.l get() = if (this) 1L else 0L
     private fun String.toList() = if (isEmpty()) emptyList() else split(SEP)

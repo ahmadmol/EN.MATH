@@ -8,7 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.ahmadmol.enmath.l3.core.EM
 import com.ahmadmol.enmath.l3.core.J
+import com.ahmadmol.enmath.l3.core.Try
+import com.ahmadmol.enmath.l3.core.int
 import com.ahmadmol.enmath.l3.core.p
+import com.ahmadmol.enmath.l3.ex.Answers
 import com.ahmadmol.enmath.l3.ex.Items
 import com.ahmadmol.enmath.l3.ex.QRes
 import com.ahmadmol.enmath.l3.ex.QSt
@@ -36,7 +39,8 @@ internal class Step(
     fun asTwin() = Step(type, q, true, text, math, opts, fact, fig)
 }
 
-internal class PlyOpts(val noFix: Boolean = false, val onDone: ((Ply) -> Unit)? = null)
+/** [sid] = the path station being played (null: opened from elsewhere); [prior] = its answers from before it was closed: it goes on after them */
+internal class PlyOpts(val noFix: Boolean = false, val sid: String? = null, val prior: List<Try> = emptyList(), val onDone: ((Ply) -> Unit)? = null)
 
 /** the feedback sheet on screen */
 internal class Fb(val kind: String, val why: String, val first: Boolean, val final: Boolean, val key: Int, val auto: Boolean)
@@ -48,6 +52,10 @@ internal class Ply(steps0: List<Step>, val o: PlyOpts = PlyOpts()) {
     val segs = mutableStateListOf<String>().apply { repeat(steps0.size) { add("todo") } }
     var i by mutableIntStateOf(0)
     val res = mutableListOf<String>()
+    /** the answered questions, for the student's log */
+    val tries = mutableListOf<Try>()
+    /** the last wrong answer to the current question */
+    private var wrong: String? = null
     var combo by mutableIntStateOf(0)
     var att by mutableIntStateOf(0)
     var hints by mutableIntStateOf(0)
@@ -88,7 +96,24 @@ internal class Ply(steps0: List<Step>, val o: PlyOpts = PlyOpts()) {
     val item: J? get() = cur?.takeIf { it.type == null }?.let { itemOf(it) }
     val keypad: Boolean get() = item?.let { QT[it["type"].str]?.keypad } == true
 
-    init { begin() }
+    init { if (o.prior.isNotEmpty()) resume(); begin() }
+
+    /** puts the earlier answers back: their segments, the mistakes waiting for a twin, and the first question not answered yet */
+    private fun resume() {
+        val main = o.prior.filter { !it.twin }
+        main.forEach { t ->
+            val k = steps.indexOfFirst { it.type == null && it.q == t.item }
+            if (k < 0) return@forEach
+            for (j in i until k) segs[j] = "done"  // the lesson's own steps before it
+            segs[k] = if (t.result == "ok") "done" else "fix"
+            i = k + 1
+            if (t.result != "ok" && o.prior.none { it.twin && it.item == t.item }) queue += steps[k]
+        }
+        res += o.prior.map { it.result }; first = o.prior.count { it.first }
+        // everything was answered: only the fix round is left
+        if (i >= steps.size) { val tw = queue.map { it.asTwin() }; queue.clear(); steps.addAll(tw); repeat(tw.size) { segs.add("todo") } }
+        if (i >= steps.size) { i = 0; res.clear(); first = 0; segs.indices.forEach { segs[it] = "todo" } }  // nothing left: play it again
+    }
 
     /** draw the current step afresh (next() without the bookkeeping) */
     private fun begin() {
@@ -108,7 +133,7 @@ internal class Ply(steps0: List<Step>, val o: PlyOpts = PlyOpts()) {
     }
 
     fun next() {
-        att = 0; hints = 0; locked = false
+        att = 0; hints = 0; locked = false; wrong = null
         if (i >= steps.size) { finish(); return }
         begin()
     }
@@ -116,11 +141,34 @@ internal class Ply(steps0: List<Step>, val o: PlyOpts = PlyOpts()) {
     fun finish() {
         val done = o.onDone
         if (done != null) { done(this); return }
+        // what the earlier sittings earned is already in the log
+        val xp = 10 + (first - o.prior.count { it.first }).coerceAtLeast(0) * 5
+        val before = EM.me()["readiness"].int
+        val old = EM.progress
+        // null without a saved log: the summary then shows the site's sample gains
+        val s = EM.finish("station", tries, xp, gems = if (o.sid?.let { findStation(it)["kind"].str } == "PRACTICE") 5 else 10, sid = o.sid)
+        val lesson = s?.tries?.firstOrNull()?.lesson
         EM.go(
             "station-summary",
-            p("correct" to res.count { it == "ok" }, "total" to res.size, "first" to first, "xp" to 10 + first * 5, "fixed" to queue.size),
+            p("correct" to res.count { it == "ok" }, "total" to res.size, "first" to first, "xp" to xp, "fixed" to queue.size) + if (s == null) emptyMap() else p(
+                "sid" to s.sid, "gems" to s.gems, "l0" to (lesson?.let { old?.mastery(it) } ?: 0), "l1" to (lesson?.let { EM.progress?.mastery(it) } ?: 0),
+                "r0" to before, "r1" to EM.me()["readiness"].int,
+            ),
             replace = true, anim = "up",
         )
+    }
+
+    /** closed before the end: the answers given so far count, the station does not. After the last answer it is finished: true = the summary opened */
+    fun leave(xp: Int = tries.count { it.first } * 5): Boolean {
+        if (tries.isEmpty()) return false
+        if (o.sid != null && queue.isEmpty() && i == steps.lastIndex && segs[i] != "todo") { finish(); return true }
+        EM.finish("left", tries, xp, sid = o.sid)
+        return false
+    }
+
+    private fun log(result: String, first: Boolean = false) {
+        val st = steps[i]
+        tries += Try(st.q ?: return, result, first, hinted = hints > 0, twin = st.twin, mine = if (result == "ok") null else wrong)
     }
 
     /** leave a try / concept / example step */
@@ -141,7 +189,7 @@ internal class Ply(steps0: List<Step>, val o: PlyOpts = PlyOpts()) {
             "ok" -> {
                 val f = att == 0 && !helped
                 if (f) { first++; combo++ } else combo = 0
-                res += if (helped) "help" else "ok"; segs[i] = if (helped) "fix" else "done"
+                res += if (helped) "help" else "ok"; log(res.last(), f); segs[i] = if (helped) "fix" else "done"
                 s.final = false; s.res = r
                 if (helped) queue += steps[i]
                 feedback("ok", r, f, false)
@@ -149,9 +197,10 @@ internal class Ply(steps0: List<Step>, val o: PlyOpts = PlyOpts()) {
             "form" -> { s.final = false; s.res = r; feedback("form", r, false, false) }
             else -> {
                 att++; combo = 0
+                wrong = Answers.of(it, s) ?: wrong
                 val fin = att >= 2
                 s.final = fin; s.res = r
-                if (fin) { res += "bad"; segs[i] = "fix"; queue += steps[i] }
+                if (fin) { res += "bad"; log("bad"); segs[i] = "fix"; queue += steps[i] }
                 feedback("bad", r, false, fin)
             }
         }

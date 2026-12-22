@@ -455,7 +455,11 @@ private fun UnitScreen(pp: P) {
     val cur = isCurrent(bi, k)
     val L = lessons(u)
     val mins = L.size * (if (bac) 45 else 30)
-    val st = findStation(if (bac) "b5" else "g7")
+    // the student's own place on the path (EM.progress), or the site's sample one
+    val live = EM.progress != null
+    val secs = D["path"][EM.st.stage]["sections"].list
+    val hereSec = if (live) secs.indexOfFirst { s -> s["stations"].list.any { it["state"].str == "CURRENT" } } else 2
+    val st = if (live) secs.getOrNull(hereSec)?.get("stations")?.list?.firstOrNull { it["state"].str == "CURRENT" } else findStation(if (bac) "b5" else "g7")
     val next: Pair<String, P> = if (cur && st != null) stationTarget(st) else "lesson" to emptyMap()
     val nextName = if (cur && st != null) EM.T(st) else (L.firstOrNull { lv(it) < 3 } ?: L[0]).let { EM.t(it[0].str, it[1].str) }
     val title = "${EM.t("الوحدة", "Unit")} ${u["n"].int}"
@@ -520,8 +524,8 @@ private fun UnitScreen(pp: P) {
             L.forEachIndexed { i, l ->
                 LRow(onClick = { EM.go("lesson-ref", p("b" to bi, "u" to k, "l" to i)) }, lead = { Box(Modifier.width(44.dp), contentAlignment = Alignment.Center) { Mg(lv(l), 30.dp) } }) {
                     LiT(EM.t(l[0].str, l[1].str))
-                    LiS(EM.T(EM.MASTERY[lv(l)]) + if (cur && i == 2) " ·" else "")
-                    if (cur && i == 2) Tx(EM.t("أنت هنا", "You are here"), style = L3.t.bodyS.copy(fontWeight = FontWeight.W600, lineHeight = 1.4.em), color = c.pri)
+                    LiS(EM.T(EM.MASTERY[lv(l)]) + if (cur && i == hereSec) " ·" else "")
+                    if (cur && i == hereSec) Tx(EM.t("أنت هنا", "You are here"), style = L3.t.bodyS.copy(fontWeight = FontWeight.W600, lineHeight = 1.4.em), color = c.pri)
                 }
             }
         }

@@ -50,6 +50,7 @@ import com.ahmadmol.enmath.l3.core.IcPart
 import com.ahmadmol.enmath.l3.core.L3
 import com.ahmadmol.enmath.l3.core.P
 import com.ahmadmol.enmath.l3.core.ScreenDef
+import com.ahmadmol.enmath.l3.core.Try
 import com.ahmadmol.enmath.l3.core.int
 import com.ahmadmol.enmath.l3.core.mix
 import com.ahmadmol.enmath.l3.core.p
@@ -162,8 +163,16 @@ private fun runKind(kind: String, p: P): Cfg {
         val keys = setFor(kind)
         val ok = results.count { it.firstOrNull() == "ok" }
         LAST = QuizLast(kind, keys, results.map { it.firstOrNull() ?: "none" }, sid)
+        val tries = keys.mapIndexed { i, k -> val v = results[i].firstOrNull() ?: "none"; Try(k, if (v == "form") "bad" else v, first = v == "ok") }
+        val pass = kind == "quiz" || ok.toFloat() / keys.size >= (if (kind == "testout") .9f else .8f)
+        // a test that is not passed keeps its answers and leaves the station open
+        val s = when {
+            !pass -> EM.finish("left", tries, sid = sid)
+            kind == "quiz" -> EM.finish("quiz", tries, ok * 3, 10, sid)
+            else -> EM.finish(if (kind == "testout") "testout" else "unit", tries, 50, 15, sid)
+        }
         if (kind == "quiz") EM.go("quiz-result", p("sid" to sid), replace = true, anim = "up")
-        else EM.go("unit-result", p("kind" to kind, "score" to ok, "total" to keys.size, "sid" to sid), replace = true, anim = "up")
+        else EM.go("unit-result", p("kind" to kind, "score" to ok, "total" to keys.size, "sid" to sid, "gems" to (s?.gems ?: 15)), replace = true, anim = "up")
     }
 }
 
@@ -173,17 +182,20 @@ private fun ExamRun(p: P, c: Ctx) {
     Runner {
         val qs = if (part != null) EXAM.filter { it.n in part.qs } else EXAM
         val secs = when (c.state) {
-            "default" -> if (part != null) part.min * 60 - 754 else 2 * 3600 + 14 * 60 + 37
+            // a student gets the whole time; the demo clock is already running
+            "default" -> if (EM.progress != null) part?.let { it.min * 60 } ?: 10800 else if (part != null) part.min * 60 - 754 else 2 * 3600 + 14 * 60 + 37
             "warn" -> 599; "expired" -> 2; "restored" -> 3600 + 47 * 60 + 20
             else -> 10800
         }
         Cfg(
-            "exam", qs, title = if (part != null) tr(part.name) else tr("امتحان تجريبي 3", "Mock exam 3"), secs = secs, total = part?.let { it.min * 60 } ?: 10800,
+            "exam", qs, title = if (part != null) tr(part.name) else nextExam(), secs = secs, total = part?.let { it.min * 60 } ?: 10800,
             state = c.state, start = if (c.state == "restored") 2 else 0, pre = if (c.state == "restored" || c.state == "warn") kotlin.collections.setOf(0, 1) else emptySet(),
         ) { results ->
             var got = 0; var total = 0
             val per = qs.mapIndexed { i, q -> var g = 0; q.parts.forEachIndexed { j, pt -> total += pt.marks; if (results[i][j] == "ok") g += pt.marks }; got += g; g }
             LASTEXAM = ExamLast(qs, results, per, got, total, part?.k)
+            val tries = qs.flatMapIndexed { i, q -> q.parts.indices.map { j -> Try("exam:${q.n}:$j", results[i][j].let { if (it == "ok" || it == "none") it else "bad" }) } }
+            EM.finish("exam", tries, item = part?.k?.toString() ?: "full", score = got)
             EM.go("exam-report", emptyMap(), replace = true, anim = "up")
         }
     }
@@ -430,7 +442,7 @@ private fun UnitResult(p: P, ctx: Ctx) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Ill("gems", 48.dp)
                         Column(Modifier.weight(1f)) {
-                            Tx("${sgnT(15)} ${tr("جواهر", "gems")}", style = L3.t.label.copy(lineHeight = (24.8f / 15f).em))
+                            Tx("${sgnT(p.int("gems", 15))} ${tr("جواهر", "gems")}", style = L3.t.label.copy(lineHeight = (24.8f / 15f).em))
                             Tx(tr("للتجميل فقط، ضمن الحد اليومي 40", "Cosmetic only, within the daily cap of 40"), style = L3.t.micro, color = c.ink2)
                         }
                     }
@@ -561,9 +573,9 @@ private fun Exams(ctx: Ctx) {
     val c = L3.c
     if (ctx.state == "loading") { Page(tr("الامتحانات التجريبية", "Mock exams"), large = true) { Skel("cards") }; return }
     val h = history()
-    val last = h.last()
+    val last = h.lastOrNull()
     val prev = h.getOrNull(h.size - 2)
-    val days = D["students"]["bac"]["examDays"].int
+    val days = EM.me()["examDays"].int
     Page(tr("الامتحانات التجريبية", "Mock exams"), large = true, sub = tr("$days يومًا حتى امتحان البكالوريا", "$days days to the BAC exam")) {
         // .next.as-hcard: the full exam, art behind the text
         val sh = r(24.dp)
@@ -571,7 +583,7 @@ private fun Exams(ctx: Ctx) {
             Box(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 2.dp)) { ShadowIll("exam", 100.dp, dy = 12.dp, blur = 14.dp, alpha = .22f) }
             Column(Modifier.fillMaxWidth().padding(20.dp)) {
                 Ov(tr("امتحان كامل", "Full exam"), color = mix(c.onPri, .75f), inline = true)
-                Tx(tr("امتحان تجريبي 3", "Mock exam 3"), Modifier.padding(top = 4.dp).maxWMinus(96.dp), style = L3.t.h1.copy(lineHeight = 1.25.em), color = c.onPri)
+                Tx(nextExam(), Modifier.padding(top = 4.dp).maxWMinus(96.dp), style = L3.t.h1.copy(lineHeight = 1.25.em), color = c.onPri)
                 Tx(
                     tr("6 أسئلة بشكل امتحان البكالوريا، يُصحَّح بسلّم مشابه للرسمي.", "6 questions shaped like the BAC, marked with an official-style scheme."),
                     Modifier.padding(top = 4.dp).maxWMinus(96.dp), style = L3.t.bodyS, color = mix(c.onPri, .82f),
@@ -591,10 +603,10 @@ private fun Exams(ctx: Ctx) {
         LiList(Modifier.padding(top = 16.dp)) {
             Li(tr("جزء واحد", "One part"), sub = tr("50 إلى 70 دقيقة، حين لا يتسع وقتك لامتحان كامل", "50–70 minutes, when a full exam does not fit"), lead = { Lead("timer") }) { EM.go("exam-part") }
             Li(tr("محاكاة التصحيح", "Marking simulation"), sub = tr("صحّح حلك بنفسك بسلّم التصحيح", "Mark your own solution with the scheme"), lead = { Lead("pencil") }) { EM.go("marking-sim") }
-            Li(tr("تقرير آخر امتحان", "Last exam report"), sub = tr("أين خسرت العلامات", "Where the marks were lost"), lead = { Lead("chart") }) { EM.go("exam-report") }
+            if (EM.progress == null || lastExam() != null) Li(tr("تقرير آخر امتحان", "Last exam report"), sub = tr("أين خسرت العلامات", "Where the marks were lost"), lead = { Lead("chart") }) { EM.go("exam-report") }
         }
-        Sec(tr("علاماتك التقديرية", "Your estimated marks"), link = tr("الكل", "All")) { EM.go("exam-history") }
-        Card(Modifier.padding(horizontal = G).fillMaxWidth()) {
+        if (last != null) Sec(tr("علاماتك التقديرية", "Your estimated marks"), link = tr("الكل", "All")) { EM.go("exam-history") }
+        if (last != null) Card(Modifier.padding(horizontal = G).fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Ltr {
@@ -605,7 +617,7 @@ private fun Exams(ctx: Ctx) {
                     }
                     Tx(last.name, style = L3.t.labelS.copy(fontWeight = FontWeight.W400, lineHeight = 1.55.em), color = c.ink2)
                 }
-                if (prev != null) Tag(sgnT(last.v - prev.v), "ok", icon = "trendup")
+                if (prev != null) (last.v - prev.v).let { d -> if (d >= 0) Tag(sgnT(d), "ok", icon = "trendup") else Tag(sgnT(d), "bad") }
             }
             Box(Modifier.padding(top = 12.dp)) { Trend(h) }
         }
@@ -623,7 +635,7 @@ private fun ExamIntro(p: P) {
         HeroCol {
             Hart { HartArt(if (part != null) "hourglass" else "exam", 128.dp) }
             Ov(if (part != null) tr("جزء من امتحان", "One exam part") else tr("امتحان كامل", "Full exam"))
-            H1(if (part != null) tr(part.name) else tr("امتحان تجريبي 3", "Mock exam 3"))
+            H1(if (part != null) tr(part.name) else nextExam())
             MetaRow(
                 listOf(
                     "timer" to (if (part != null) tr("${part.min} دقيقة", "${part.min} min") else tr("3 ساعات", "3 hours")),
@@ -650,7 +662,7 @@ private class Lost(val q: RQ, val pt: RP, val m: Int, val none: Boolean = false)
 private class Rep(val qs: List<RQ>, val per: List<Int>, val got: Int, val total: Int, val lost: List<Lost>)
 
 private fun reportData(): Rep {
-    LASTEXAM?.let { L ->
+    lastExam()?.let { L ->
         val lost = mutableListOf<Lost>()
         L.qs.forEachIndexed { i, q -> q.parts.forEachIndexed { j, pt -> if (L.results[i][j] != "ok") lost.add(Lost(q, pt, pt.marks, L.results[i][j] == "none")) } }
         return Rep(L.qs, L.per, L.got, L.total, lost)
@@ -922,7 +934,7 @@ private fun SchemeRow(i: Int, s: Crit, on: Boolean, onClick: () -> Unit) {
 @Composable
 private fun ExamHistory(ctx: Ctx) {
     val c = L3.c
-    if (ctx.state == "empty") {
+    if (ctx.state == "empty" || EM.progress?.exams?.isEmpty() == true) {
         Page(tr("سجل الامتحانات", "Exam history")) {
             EmptyState(
                 tr("لا امتحانات بعد", "No exams yet"),

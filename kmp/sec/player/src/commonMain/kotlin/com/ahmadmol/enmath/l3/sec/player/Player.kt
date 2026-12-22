@@ -186,16 +186,16 @@ internal fun exitDialog(onLeave: () -> Unit) {
 /**
  * The station player as a composable for other screens (e.g. the smart review's "go" mode): plays the items [keys] of
  * the current stage (Items.get(stage, key)) with the full loop (check, hints, feedback sheet, twins at the end unless
- * [noFix]). [onExit] = the close button; [onDone] gets the count of right answers and of answered questions when the
- * last step is left. [twin] draws every question as a fix-round twin.
+ * [noFix]). [onExit] = the close button, with the answers given so far; [onDone] gets the count of right answers, of answered questions, and the
+ * answers themselves (for EM.finish) when the last step is left. [twin] draws every question as a fix-round twin.
  */
 @Composable
-fun PlayerHost(keys: List<String>, noFix: Boolean = false, onExit: () -> Unit, onDone: (ok: Int, total: Int) -> Unit, twin: Boolean = false) {
+fun PlayerHost(keys: List<String>, noFix: Boolean = false, onExit: (tries: List<com.ahmadmol.enmath.l3.core.Try>) -> Unit, onDone: (ok: Int, total: Int, tries: List<com.ahmadmol.enmath.l3.core.Try>) -> Unit, twin: Boolean = false) {
     val done = rememberUpdatedState(onDone)
     val ply = remember(keys, noFix, twin, EM.st.stage, EM.st.lang) {
-        Ply(keys.map { Step(q = it, twin = twin) }, PlyOpts(noFix = noFix, onDone = { s -> done.value(s.res.count { it == "ok" }, s.res.size) }))
+        Ply(keys.map { Step(q = it, twin = twin) }, PlyOpts(noFix = noFix, onDone = { s -> done.value(s.res.count { it == "ok" }, s.res.size, s.tries) }))
     }
-    PlayerView(ply, onExit)
+    PlayerView(ply) { onExit(ply.tries) }
 }
 
 /* ═══════════ registration ═══════════ */
@@ -204,7 +204,7 @@ fun registerPlayer() {
     EM.reg(ScreenDef(
         "lesson", "player", "مشغّل المحطة", "Station player", states = listOf("default", "loading", "error"),
         modal = true, cls = "player", ownLoading = true, ownError = true,
-    ) { _, c ->
+    ) { p, c ->
         when (c.state) {
             "loading" -> Column(Modifier.fillMaxSize()) { PlayerTopEmpty(); Skel("player") }
             "error" -> Page(close = true) {
@@ -214,8 +214,8 @@ fun registerPlayer() {
                 )
             }
             else -> {
-                val ply = remember(c.stage, EM.st.lang) { Ply(lesson(c.stage)) }
-                PlayerView(ply) { exitDialog { EM.back() } }
+                val ply = remember(c.stage, EM.st.lang) { playing(p["sid"]?.toString()).let { sid -> Ply(lesson(c.stage), PlyOpts(sid = sid, prior = sid?.let { EM.progress?.unfinished(it) }.orEmpty())) } }
+                PlayerView(ply) { exitDialog { if (!ply.leave()) EM.back() } }
             }
         }
     })
@@ -237,8 +237,12 @@ fun registerPlayer() {
     EM.reg(ScreenDef(
         "fix-round", "player", "جولة الإصلاح", "Fix round", states = listOf("default", "empty"), modal = true, cls = "player",
     ) { p, c ->
+        // the student's own open mistakes; null = the site's sample round. Read once: finishing the round changes the list under it
+        val mine = remember {
+            EM.progress?.open?.filter { m -> !com.ahmadmol.enmath.l3.ex.Items.get(c.stage, m.item).isNull && (p["id"] == null || p["id"] == m.item) }?.take(FIX_ROUND)
+        }
         when {
-            c.state == "empty" -> Page(EM.t("جولة الإصلاح", "Fix round"), close = true) {
+            c.state == "empty" || mine?.isEmpty() == true -> Page(EM.t("جولة الإصلاح", "Fix round"), close = true) {
                 EmptyState(
                     EM.t("لا أخطاء تنتظر الإصلاح", "No mistakes waiting"),
                     EM.t("كل أخطائك أُصلحت بصيغ جديدة. محطة الإصلاح تظهر وحدها عندما تتجمع 5 أخطاء.", "Every mistake was fixed on a new variant. A fix station appears on its own when 5 gather."),
@@ -247,13 +251,18 @@ fun registerPlayer() {
             }
             p.bool("go") || p.int("go") != 0 -> {
                 val ply = remember(c.stage, EM.st.lang) {
-                    val keys = if (c.bac) listOf("input", "tf", "table") else listOf("tf", "choice", "blanks")
+                    val keys = mine?.map { it.item } ?: if (c.bac) listOf("input", "tf", "table") else listOf("tf", "choice", "blanks")
                     Ply(keys.map { Step(q = it, twin = true) }, PlyOpts(noFix = true, onDone = { s ->
                         val ok = s.res.count { it == "ok" }
-                        EM.go("station-summary", p("fix" to 1, "correct" to ok, "total" to s.res.size, "first" to s.first, "xp" to 20 * ok), replace = true, anim = "up")
+                        val done = EM.finish("fix", s.tries, 20 * ok, sid = p["sid"]?.toString())
+                        EM.go(
+                            "station-summary",
+                            p("fix" to 1, "correct" to ok, "total" to s.res.size, "first" to s.first, "xp" to 20 * ok) + if (done == null) emptyMap() else p("gems" to 0, "sid" to done.sid),
+                            replace = true, anim = "up",
+                        )
                     }))
                 }
-                PlayerView(ply) { exitDialog { EM.back() } }
+                PlayerView(ply) { exitDialog { ply.leave(20 * ply.res.count { it == "ok" }); EM.back() } }
             }
             else -> FixIntro()
         }
@@ -263,9 +272,18 @@ fun registerPlayer() {
     EM.reg(ScreenDef("draft-practice", "player", "تدريب على المسودة", "Draft practice", modal = true, cls = "player") { p, _ ->
         val id = p["id"]?.toString() ?: com.ahmadmol.enmath.l3.ex.Drafts.root["lessons"][0]["id"].str
         val keys = remember(id) { com.ahmadmol.enmath.l3.ex.Drafts.playable(id) }
-        PlayerHost(keys, noFix = true, onExit = { EM.back() }, onDone = { ok, total ->
+        val les = remember(id) { com.ahmadmol.enmath.l3.ex.Drafts.curriculumId(id) }
+        PlayerHost(keys, noFix = true, onExit = { tries ->
+            if (tries.isNotEmpty()) EM.finish("left", tries.map { it.copy(lesson = les) }, 5 * tries.count { it.first })
             EM.back()
-            EM.toast(EM.t("$ok من $total صحيحة · مسودة، لا تُحتسب", "$ok of $total right · draft, not counted"), icon = "check")
+        }, onDone = { ok, total, tries ->
+            val s = EM.finish("draft", tries.map { it.copy(lesson = les) }, 10 + 5 * tries.count { it.first })
+            EM.back()
+            EM.toast(
+                if (s == null) EM.t("$ok من $total صحيحة · مسودة، لا تُحتسب", "$ok of $total right · draft, not counted")
+                else EM.t("$ok من $total صحيحة · مسودة، تُحتسب في نسخة التجربة فقط", "$ok of $total right · draft, counted in test builds only"),
+                icon = "check",
+            )
         })
     })
 
@@ -283,10 +301,14 @@ fun registerPlayer() {
 
 /* ═══════════ fix round: the intro ═══════════ */
 
+/** the most mistakes one round brings back */
+const val FIX_ROUND = 5
+
 @Composable
 private fun FixIntro() {
     val c = L3.c
-    val mis = D["mistakes"][EM.st.stage].list.filter { !it["fixed"].bool }
+    val live = EM.progress != null
+    val mis = D["mistakes"][EM.st.stage].list.filter { !it["fixed"].bool }.let { if (live) it.take(FIX_ROUND) else it }
     val show = EM.st.presence[EM.st.stage] != "hidden"
     Page(
         close = true,
@@ -304,7 +326,8 @@ private fun FixIntro() {
             }
             Tx(EM.t("جولة الإصلاح", "Fix round"), style = L3.t.h1, align = TextAlign.Center)
             Tx(
-                EM.t("${mis.size} أخطاء تعود بصيغ جديدة. الخطأ يُعدّ مُصلحًا عندما تحل صيغة جديدة منه، لا السؤال نفسه.", "${mis.size} mistakes return as new variants. A mistake counts as fixed when you solve a new variant, not the same question."),
+                if (live) EM.t("أسئلة أخطأت فيها تعود إليك الآن. الخطأ يُعدّ مُصلحًا عندما تحلّه وحدك.", "Questions you got wrong come back now. A mistake counts as fixed when you solve it on your own.")
+                else EM.t("${mis.size} أخطاء تعود بصيغ جديدة. الخطأ يُعدّ مُصلحًا عندما تحل صيغة جديدة منه، لا السؤال نفسه.", "${mis.size} mistakes return as new variants. A mistake counts as fixed when you solve a new variant, not the same question."),
                 Modifier.widthIn(max = ch30()), style = L3.t.bodyS, color = c.ink2, align = TextAlign.Center,
             )
         }
@@ -313,13 +336,24 @@ private fun FixIntro() {
             mis.forEach { m ->
                 Li(
                     EM.T(m["skill"]), icon = "wrench", tile = "acc", chev = false,
-                    sub = "${EM.t("إجابتك", "You wrote")} ${mm(m["mine"].str)} · ${if (m["sure"].bool) EM.t("كنت متأكدًا", "you were sure") else EM.t("كنت تخمّن", "you guessed")}",
+                    sub = if (live) fixSub(m) else "${EM.t("إجابتك", "You wrote")} ${mm(m["mine"].str)} · ${if (m["sure"].bool) EM.t("كنت متأكدًا", "you were sure") else EM.t("كنت تخمّن", "you guessed")}",
                 )
             }
         }
-        Tx(EM.t("الأخطاء التي كنت متأكدًا منها تأتي أولًا، لأنها الأهم.", "Mistakes you were sure about come first: they matter most."), Modifier.padding(start = Sp.gutter, end = Sp.gutter, top = 12.dp), style = L3.t.micro, color = c.ink3)
+        if (!live) Tx(EM.t("الأخطاء التي كنت متأكدًا منها تأتي أولًا، لأنها الأهم.", "Mistakes you were sure about come first: they matter most."), Modifier.padding(start = Sp.gutter, end = Sp.gutter, top = 12.dp), style = L3.t.micro, color = c.ink3)
     }
 }
+
+/** a real mistake's line: the answer the student gave, and when */
+private fun fixSub(m: J): String {
+    val a = com.ahmadmol.enmath.l3.ex.Answers.mine(com.ahmadmol.enmath.l3.ex.Items.get(EM.st.stage, m["item"].str), m["mine"].strOrNull)
+    val mine = a?.tex?.let(::mm) ?: a?.text?.let { EM.T(it) }
+    return (if (mine == null) "" else "${EM.t("إجابتك", "You wrote")} $mine · ") + EM.T(m["when"])
+}
+
+/** the station a lesson finishes: [sid], or the open one when it was opened without a station, or from a sample plan that names one still locked */
+private fun playing(sid: String?): String? =
+    sid?.takeUnless { EM.progress != null && findStation(it)["state"].str == "LOCKED" } ?: EM.openStation("station")
 
 /** max-width: 30ch of the body-s text */
 @Composable
@@ -340,12 +374,19 @@ private fun Summary(p: com.ahmadmol.enmath.l3.core.P) {
     val total = if (p.containsKey("total")) p.int("total") else 5
     val first = if (p.containsKey("first")) p.int("first") else 3
     val xp = if (p.containsKey("xp")) p.int("xp") else 25
-    val fix = p.containsKey("fix") && p.bool("fix")
+    val fix = p.bool("fix") || p.int("fix") != 0
     val great = total > 0 && correct.toFloat() / total >= .8f
-    val head = if (great) (if (fix) EM.t("أصلحت أخطاءك", "Mistakes fixed") else EM.t("أنهيت المحطة", "Station complete")) else EM.t("أنهيت المحطة، وبقي ما نراجعه", "Station done, with a little to review")
+    val head = if (great) (if (fix) EM.t("أصلحت أخطاءك", "Mistakes fixed") else EM.t("أنهيت المحطة", "Station complete")) else if (fix) EM.t("أنهيت الجولة، وبقي ما نراجعه", "Round done, with a little to review") else EM.t("أنهيت المحطة، وبقي ما نراجعه", "Station done, with a little to review")
     val mood = if (!great) "cheer" else if (fix) "achieve" else if (bac) "success" else "celebrate"
     val show = EM.st.presence[EM.st.stage] != "hidden"
-    val s = findStation(if (bac) "b5" else "g7")
+    // the student's own gains (EM.finish), or the site's sample ones
+    val live = p.containsKey("gems")
+    val gems = if (live) p.int("gems") else 10
+    val l0 = if (live) p.int("l0") else 2
+    val l1 = if (live) p.int("l1") else 3
+    val r0 = if (live) p.int("r0") else 38
+    val r1 = if (live) p.int("r1") else 40
+    val s = findStation(p["sid"]?.toString() ?: if (bac) "b5" else "g7")
     val arrow = if (EM.st.lang == "ar") "←" else "→"
     LaunchedEffect(Unit) { if (great) { delay(250); EM.confetti() } }
     // counters roll up once the reward cards have landed (260 ms + 120 ms each, 820 ms, ease-out cubic)
@@ -380,7 +421,9 @@ private fun Summary(p: com.ahmadmol.enmath.l3.core.P) {
                     } else Box(Modifier.align(Alignment.Center)) { Ill(if (fix) "medal" else if (great) "trophy" else "target", 132.dp) }
                 }
                 Tx(head, Modifier.padding(top = 12.dp), style = L3.t.h1, align = TextAlign.Center)
-                Tx(EM.T(s), style = L3.t.bodyS, color = c.ink2, align = TextAlign.Center)
+                // a fix round opened from the notebook belongs to no station
+                val sub = if (!live || p["sid"] != null) EM.T(s) else if (fix) EM.t("جولة الإصلاح", "Fix round") else ""
+                if (sub.isNotEmpty()) Tx(sub, style = L3.t.bodyS, color = c.ink2, align = TextAlign.Center)
             }
             val large = EM.st.fs >= 1.3f
             val toks: List<@Composable (Modifier) -> Unit> = listOf(
@@ -391,25 +434,26 @@ private fun Summary(p: com.ahmadmol.enmath.l3.core.P) {
             if (large) Column(Modifier.fillMaxWidth().padding(horizontal = Sp.gutter), verticalArrangement = Arrangement.spacedBy(8.dp)) { toks.forEach { it(Modifier.fillMaxWidth()) } }
             else Row(Modifier.fillMaxWidth().padding(horizontal = Sp.gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) { toks.forEach { it(Modifier.weight(1f)) } }
             Column(Modifier.fillMaxWidth().padding(start = Sp.gutter, end = Sp.gutter, top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Gain("gems", 46.dp, "{num|${ltr("+" + count(10, 3))}} ${EM.t("جواهر", "gems")}", EM.t("المجموع اليوم 30 من 40 (الحد اليومي)", "Today 30 of 40 (daily cap)"))
-                Card(Modifier.fillMaxWidth(), pad = PaddingValues(17.dp)) {
+                val today = if (live) EM.progress?.gemsToday ?: gems else 30
+                if (!live || !fix) Gain("gems", 46.dp, "{num|${ltr("+" + count(gems, 3))}} ${EM.t("جواهر", "gems")}", EM.t("المجموع اليوم $today من 40 (الحد اليومي)", "Today $today of 40 (daily cap)"))
+                if (l1 > l0) Card(Modifier.fillMaxWidth(), pad = PaddingValues(17.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Mg(2, 32.dp)
+                            Mg(l0, 32.dp)
                             Ic("arrow", Modifier.graphicsLayer { scaleX = if (EM.st.lang == "ar") 1f else -1f }, size = 18.dp, color = c.ink3, noflip = true)
-                            Mg(3, 32.dp)
+                            Mg(l1, 32.dp)
                         }
                         Column(Modifier.weight(1f)) {
                             Tx(EM.t("ارتفع مستوى المهارة", "Skill level up"), style = cardTitle())
-                            Tx("${EM.T(EM.MASTERY[2])} $arrow ${EM.T(EM.MASTERY[3])}", style = L3.t.micro, color = c.ink2)
+                            Tx("${EM.T(EM.MASTERY[l0])} $arrow ${EM.T(EM.MASTERY[l1])}", style = L3.t.micro, color = c.ink2)
                         }
                     }
                 }
-                if (correct < total) Gain(
+                if (!live && correct < total) Gain(
                     "hourglass", 44.dp, EM.t("مهارة للمراجعة", "A skill to review"),
                     (if (bac) EM.t("اختصار العوامل لا الحدود", "Cancel factors, not terms") else EM.t("الكسر غير المختزل", "Unreduced fractions")) + " · " + EM.t("بعد 3 أيام", "in 3 days"),
                 )
-                if (bac) Gain("chart", 44.dp, "${EM.t("الجاهزية", "Readiness")} {num|${ltr("38%")}} $arrow {num|${ltr("40%")}}", EM.t("تقديرية", "Estimated"))
+                if (bac && r1 > r0) Gain("chart", 44.dp, "${EM.t("الجاهزية", "Readiness")} {num|${ltr("$r0%")}} $arrow {num|${ltr("$r1%")}}", EM.t("تقديرية", "Estimated"))
             }
         }
         Foot {

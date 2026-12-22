@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.ahmadmol.enmath.l3.core.Ctx
 import com.ahmadmol.enmath.l3.core.DlgAction
+import com.ahmadmol.enmath.l3.core.D
 import com.ahmadmol.enmath.l3.core.EM
 import com.ahmadmol.enmath.l3.core.L3
 import com.ahmadmol.enmath.l3.core.L3Th
@@ -105,7 +106,16 @@ import kotlin.math.sin
 
 private class Topic(val icon: String, val title: Pair<String, String>, val sub: Pair<String, String>)
 
-private fun topics(): List<Topic> = if (EM.isBac) listOf(
+private fun topics(): List<Topic> = EM.progress?.let { pr ->
+    val cur = D["path"][EM.st.stage]["sections"].list.flatMap { it["stations"].list }.firstOrNull { it["state"].str == "CURRENT" }
+    listOfNotNull(
+        cur?.let { Topic("book", it.ae, "المحطة الحالية" to "Current station") },
+        pr.due.size.takeIf { it > 0 }?.let { Topic("refresh", com.ahmadmol.enmath.l3.core.reviewTitle(it), "مستحقة اليوم" to "Due today") },
+        pr.open.size.takeIf { it > 0 }?.let { Topic("wrench", com.ahmadmol.enmath.l3.core.fixTitle(it), "من دفتر الأخطاء" to "From the notebook") },
+        if (EM.isBac) Topic("timer", "تمرين امتحان" to "Exam exercise", "دون أدوات" to "No tools") else null,
+        Topic("notebook", "دراسة حرة" to "Free study", "من كتابك أو دفترك" to "From your book or notes"),
+    )
+} ?: if (EM.isBac) listOf(
     Topic("book", "إزالة عدم التعيين 0/0" to "Removing 0/0", "المحطة الحالية" to "Current station"),
     Topic("refresh", "مراجعة 12 بطاقة" to "Review 12 cards", "مستحقة اليوم" to "Due today"),
     Topic("timer", "تمرين امتحان" to "Exam exercise", "دون أدوات" to "No tools"),
@@ -265,7 +275,7 @@ internal fun FocusRun(p: P, cx: Ctx) {
         while (!paused) {
             delay(1000)
             left = max(0, left - 1)
-            if (left == 0) { EM.go("focus-break", mapOf("min" to total / 60), replace = true, anim = "tab"); break }
+            if (left == 0) { EM.finish("focus", minutes = total / 60); EM.go("focus-break", mapOf("min" to total / 60), replace = true, anim = "tab"); break }
         }
     }
     val clock = rememberClock(!paused && !Mo.still)
@@ -274,7 +284,7 @@ internal fun FocusRun(p: P, cx: Ctx) {
         val done = max(1, ((total - left) / 60.0).roundToInt())
         EM.dialog(
             EM.t("تنهي الجلسة الآن؟", "End the session now?"), EM.t("ستُحسب $done دقيقة درستها. لا شيء يضيع.", "The $done minutes you studied will count. Nothing is lost."), icon = "focus",
-            actions = listOf(DlgAction(EM.t("تابع الجلسة", "Keep going")), DlgAction(EM.t("أنهِ", "End"), "pri", act = { EM.go("focus-done", mapOf("done" to done), replace = true, anim = "tab") })),
+            actions = listOf(DlgAction(EM.t("تابع الجلسة", "Keep going")), DlgAction(EM.t("أنهِ", "End"), "pri", act = { EM.finish("focus", minutes = done); EM.go("focus-done", mapOf("done" to done), replace = true, anim = "tab") })),
         )
     }
     CompositionLocalProvider(LocalL3 provides L3Th(cc, base.t, base.f)) {
@@ -341,7 +351,9 @@ internal fun FocusRun(p: P, cx: Ctx) {
                             Tx(lbl, Modifier.padding(top = 6.dp), style = L3.t.micro, color = c.ink2)
                         }
                         CtlSide("leaf", EM.t("استراحة", "Break")) {
-                            EM.go("focus-break", mapOf("min" to total / 60, "done" to ((total - left) / 60.0).roundToInt()), replace = true, anim = "tab")
+                            val m = ((total - left) / 60.0).roundToInt()
+                            if (m > 0) EM.finish("focus", minutes = m)
+                            EM.go("focus-break", mapOf("min" to total / 60, "done" to m), replace = true, anim = "tab")
                         }
                     }
                 }

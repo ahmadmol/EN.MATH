@@ -282,7 +282,7 @@ internal fun Intro(p: P, state: String) {
             }
         }
         if (e == 0) Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp)) {
-            Banner("energy", EM.t("نفدت طاقة الألعاب، وتعود واحدة بعد 18 دقيقة. التعلم والمراجعة لا يحتاجان طاقة أبدًا.", "Game energy is out; one comes back in 18 minutes. Learning and review never need energy."), cls = "acc")
+            Banner("energy", EM.t("نفدت طاقة الألعاب، وتعود واحدة بعد ${com.ahmadmol.enmath.l3.core.Energy.next()} دقيقة. التعلم والمراجعة لا يحتاجان طاقة أبدًا.", "Game energy is out; one comes back in ${com.ahmadmol.enmath.l3.core.Energy.next()} minutes. Learning and review never need energy."), cls = "acc")
         }
     }
 }

@@ -49,6 +49,8 @@ class St {
     var examD by mutableIntStateOf(20)
     var examUnknown by mutableStateOf(false)
     var remind by mutableStateOf(true)
+    /** small choices kept on the device as text: the look, the path theme, the study days, the game energy ("days:g9" → "1111110") */
+    val prefs = mutableStateMapOf<String, String>()
     /** screen-local values that the prototype keeps on EM.st (e.g. picks made in entry); any screen may use it */
     val extra = mutableStateMapOf<String, Any?>()
 }
@@ -85,7 +87,10 @@ class ScreenDef(
     val render: @Composable (p: P, c: Ctx) -> Unit,
 )
 
-class Entry(val id: String, val p: P, val key: Int)
+class Entry(val id: String, val p: P, val key: Int) {
+    /** when the screen was opened: the length of an activity */
+    val at = kotlin.time.TimeSource.Monotonic.markNow()
+}
 
 /** A dialog action (EM.dialog actions). */
 class DlgAction(val label: String, val kind: String = "txt", val go: String? = null, val p: P = emptyMap(), val act: (() -> Unit)? = null)
@@ -114,6 +119,93 @@ object EM {
     /** test builds only: show the Grade 9 draft question bank (not reviewed, never for students). The app sets it from the debuggable flag. */
     var drafts = false
 
+    /* ── progress (specs/progress-persistence.md) ── */
+    /** today as days since 1970-01-01; the app injects the device's time zone */
+    var today: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds().floorDiv(86_400_000L) }
+    /** the student's log; null = none started (desktop renders): every number on screen is the demo student's */
+    private var log: List<Session>? = null
+    /** the numbers per stage, and the parts of the data tree built from them; replaced as a whole when the log or the day changes */
+    private var numbers by mutableStateOf<Map<String, Progress>>(emptyMap())
+    internal var live by mutableStateOf<Map<String, J>>(emptyMap())
+        private set
+    /** the student's numbers for the current stage; null = demo data */
+    val progress: Progress? get() = numbers[st.stage]
+    /** finished activities waiting to be written, null = delete the whole log; the host drains it off the main thread */
+    val unsaved = kotlinx.coroutines.channels.Channel<Session?>(kotlinx.coroutines.channels.Channel.UNLIMITED)
+
+    /** the student's own progress replaces the demo numbers from here on (null: back to the demo numbers, for tests) */
+    fun startProgress(sessions: List<Session>?) { log = sessions; if (sessions != null) count() else { live = emptyMap(); numbers = emptyMap() } }
+
+    /** counts the log again when the day changed (the app came back the next morning) */
+    fun syncDay() { if (log != null && numbers.values.any { it.today != today() }) count() }
+
+    private fun count() {
+        // answers to the draft bank count in test builds only
+        val all = if (drafts) log.orEmpty() else log.orEmpty().filter { it.kind != "draft" }.map { s -> s.copy(tries = s.tries.filter { !it.item.startsWith("draft:") }) }
+        val day = today()
+        val by = listOf("g9", "bac").associateWith { s -> Progress(all.filter { it.stage == s }, day) }
+        live = liveData(D.root, by); numbers = by
+        won = by.mapValues { (s, pr) -> liveAchievements(D.root, s, pr) }
+    }
+    private var won by mutableStateOf<Map<String, List<J>>>(emptyMap())
+    /** the stage's achievements: the student's, else the demo list (with the BAC ones) */
+    fun achievements(): List<J> = if (progress == null) D["achievements"].list.filter { !it["bac"].bool || isBac } else won[st.stage].orEmpty()
+
+    /** the study days of the week, Saturday first (chosen in the goal screen) */
+    var studyDays: List<Boolean>
+        get() = (st.prefs["days:${st.stage}"]?.takeIf { it.length == 7 } ?: if (isBac) "1111010" else "1111110").map { it == '1' }
+        set(v) { st.prefs["days:${st.stage}"] = v.joinToString("") { if (it) "1" else "0" } }
+    /** the student's week, null = the demo plan */
+    fun week(): List<PlanDay>? = progress?.let { planWeek(it, D["path"][st.stage], studyDays, st.goal[st.stage] ?: 15) }
+
+    /** pays for a shop item and logs it: the wallet lists it, a shield starts to protect */
+    fun buy(item: String, price: Int) {
+        st.gems[st.stage] = (st.gems[st.stage] ?: 0) - price
+        if (progress != null) record(Session(st.stage, today(), "buy", gems = -price, item = item))
+    }
+    private fun record(s: Session) { log = log.orEmpty() + s; count(); unsaved.trySend(s) }
+
+    /** a new student on this device: no log, nothing chosen, no gems yet. Also "Delete all data" */
+    fun wipe() {
+        if (log != null) { log = emptyList(); unsaved.trySend(null) }
+        val new = St()
+        with(st) {
+            onboarded = false; name = null; stage = new.stage; prefs.clear(); extra.clear()
+            avatar.putAll(new.avatar); owned.putAll(new.owned); goal.putAll(new.goal); gems.keys.toList().forEach { gems[it] = 0 }
+            examM = new.examM; examD = new.examD; examUnknown = new.examUnknown; remind = new.remind; reminder = new.reminder
+        }
+        if (log != null) count()
+    }
+
+    /**
+     * Records a finished activity ([kind]: see [Session]) and returns it, with the gems the daily cap left. Null when progress is not
+     * recorded: the caller then shows the site's sample numbers. Call it before leaving the activity's screen: the minutes are counted
+     * from when that screen opened. Without [sid], the open station of that kind is the one finished.
+     */
+    fun finish(kind: String, tries: List<Try> = emptyList(), xp: Int = 0, gems: Int = 0, sid: String? = null, minutes: Int? = null, game: String? = null, item: String? = game, score: Int? = null): Session? {
+        val pr = progress ?: return null
+        val at = sid ?: openStation(kind, game)
+        val lesson = if (kind == "unit" || kind == "testout") null else lessonOf(D.root, st.stage, at)  // a unit test covers many lessons
+        val min = minutes ?: (stack.lastOrNull()?.at?.elapsedNow()?.inWholeSeconds ?: 0L).let { ((it + 30) / 60).toInt().coerceIn(1, 60) }
+        val s = Session(st.stage, today(), kind, at, min, xp, pr.allowGems(gems), tries.map { t ->
+            // a mistake that comes back keeps the lesson it belongs to
+            if (t.lesson != null) t else t.copy(lesson = (if (t.twin) pr.mistakes.firstOrNull { it.item == t.item }?.lesson else null) ?: lesson)
+        }, item, score)
+        record(s)
+        if (s.gems > 0) st.gems[s.stage] = (st.gems[s.stage] ?: 0) + s.gems
+        return s
+    }
+
+    /** the station an activity opened from elsewhere (the review tab, the games hub) finishes: open now, and of its kind */
+    fun openStation(kind: String, game: String? = null): String? {
+        val kinds = when (kind) {
+            "station" -> listOf("LEARN", "PRACTICE", "CHALLENGE"); "review" -> listOf("REVIEW"); "fix" -> listOf("FIX")
+            "game" -> listOf("GAME"); "quiz" -> listOf("QUIZ"); "unit" -> listOf("UNIT_TEST"); else -> return null
+        }
+        return D["path"][st.stage]["sections"].list.flatMap { it["stations"].list }
+            .firstOrNull { it["kind"].str in kinds && it["state"].str in listOf("CURRENT", "AVAILABLE") && (game == null || it["game"].str == game) }?.get("id")?.str
+    }
+
     /** the student's name: the one they typed, else the demo student's */
     fun name(): String = st.name?.takeIf { it.isNotBlank() } ?: T(me()["name"])
 
@@ -122,7 +214,7 @@ object EM {
         Saved(
             onboarded = onboarded, name = name, stage = stage, avatar = avatar.toMap(), gems = gems.toMap(), owned = owned.toMap(),
             goal = goal.toMap(), examMonth = examM, examDay = examD, examUnknown = examUnknown, remind = remind, remindAt = reminder,
-            theme = theme, lang = lang, textScale = fs, motion = motion, sound = sound, haptics = haptics,
+            theme = theme, lang = lang, textScale = fs, motion = motion, sound = sound, haptics = haptics, prefs = prefs.toMap(),
         )
     }
 
@@ -131,7 +223,7 @@ object EM {
         onboarded = s.onboarded; name = s.name; stage = s.stage
         avatar.putAll(s.avatar); gems.putAll(s.gems); owned.putAll(s.owned); goal.putAll(s.goal)
         examM = s.examMonth; examD = s.examDay; examUnknown = s.examUnknown; remind = s.remind; reminder = s.remindAt
-        theme = s.theme; lang = s.lang; fs = s.textScale; motion = s.motion; sound = s.sound; haptics = s.haptics
+        theme = s.theme; lang = s.lang; fs = s.textScale; motion = s.motion; sound = s.sound; haptics = s.haptics; prefs.putAll(s.prefs)
     }
     val screens = LinkedHashMap<String, ScreenDef>()
     val order = mutableListOf<String>()
@@ -152,7 +244,10 @@ object EM {
     val isBac get() = st.stage == "bac"
     fun <T> by(g9: T, bac: T): T = if (st.stage == "bac") bac else g9
     /** the reference student of the current stage (EM.me()) */
-    fun me(): J = D["students"][st.stage]
+    fun me(): J = D["students"][st.stage].let { s ->
+        // the exam date the student chose
+        if (!isBac || progress == null) s else J.of(s.entries.associate { it.first to it.second.raw } + examFields(today(), st.examM, st.examD, st.examUnknown))
+    }
     /** sign with a true minus: +3, −2 */
     fun sgn(v: Number, unit: String = ""): String {
         val d = v.toDouble()

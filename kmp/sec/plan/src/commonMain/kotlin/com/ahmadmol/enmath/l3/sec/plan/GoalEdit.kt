@@ -69,7 +69,8 @@ internal fun GoalEdit() {
     val d = remember(stage) {
         draft?.takeIf { it.stage == stage } ?: goal().let { g -> Draft(stage, EM.st.reminder.ifEmpty { "17:30" }, g.min, g.days, g.remind) }.also { draft = it }
     }
-    val opts = if (EM.isBac) listOf(30, 45, 60, 90) else listOf(10, 15, 20, 30)
+    // the goal chosen in onboarding may be another number: it is offered too
+    val opts = (if (EM.isBac) listOf(30, 45, 60, 90) else listOf(10, 15, 20, 30)).let { l -> if (EM.progress == null || goal().min in l) l else (l + goal().min).sorted() }
     val days = d.days.count { it != 0 }
     Page(EM.t("هدف الدراسة", "Study goal"), foot = { Btn(EM.t("احفظ", "Save"), block = true, size = "lg") { save(d) } }) {
         val sh = r(24.dp)
@@ -168,6 +169,7 @@ private fun shift(time: String, d: Int): String {
 
 private fun save(d: Draft) {
     planGoal[EM.st.stage] = GoalV(d.min, d.days.toList(), d.remind)
+    if (EM.progress != null) { EM.st.goal[EM.st.stage] = d.min; EM.studyDays = d.days.map { it != 0 }; EM.st.remind = d.remind }
     EM.st.reminder = d.time
     draft = null
     EM.back()

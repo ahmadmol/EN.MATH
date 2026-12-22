@@ -204,6 +204,19 @@ internal class ExamLast(val qs: List<RQ>, val results: List<List<String>>, val p
 internal var LAST: QuizLast? = null
 internal var LASTEXAM: ExamLast? = null
 
+/** the last exam in the student's log; without a log this session's, null = the demo attempt */
+internal fun lastExam(): ExamLast? = if (EM.progress == null) LASTEXAM else EM.progress?.sessions?.lastOrNull { it.kind == "exam" }?.let { s ->
+    val part = s.item?.toIntOrNull()
+    val qs = partOf(part ?: 0)?.let { x -> EXAM.filter { it.n in x.qs } } ?: EXAM
+    val by = s.tries.associate { it.item to it.result }
+    val results = qs.map { q -> q.parts.indices.map { by["exam:${q.n}:$it"] ?: "none" } }
+    val per = qs.mapIndexed { i, q -> q.parts.indices.sumOf { j -> if (results[i][j] == "ok") q.parts[j].marks else 0 } }
+    ExamLast(qs, results, per, per.sum(), qs.sumOf { it.parts.sumOf { p -> p.marks } }, part)
+}
+
+/** «Mock exam n»: the one the student takes next */
+internal fun nextExam(): String = (EM.progress?.exams?.size?.plus(1) ?: 3).let { tr("امتحان تجريبي $it", "Mock exam $it") }
+
 /** EM.st.asTicks: the self-marking ticks */
 internal var asTicks: List<Boolean>
     get() = (EM.st.extra["asTicks"] as? List<*>)?.map { it == true } ?: listOf(true, true, false, true, true)
@@ -213,6 +226,7 @@ internal var asTicks: List<Boolean>
 internal class HPt(val v: Int, val l: String, val name: String)
 
 internal fun history(): List<HPt> {
+    EM.progress?.let { pr -> return pr.exams.mapIndexed { i, s -> HPt(s.score ?: 0, com.ahmadmol.enmath.l3.core.dateName(s.day).let { tr(it.first, it.second) }, tr("امتحان تجريبي ${i + 1}", "Mock exam ${i + 1}")) } }
     val h = D["exams"].list.map { HPt(it["score"].int, EM.T(it["date"]), EM.T(it)) }.toMutableList()
     LASTEXAM?.let { h.add(HPt(it.got, tr("اليوم", "Today"), tr("امتحان تجريبي 3", "Mock exam 3"))) }
     return h

@@ -44,12 +44,11 @@ internal val GAMES: Map<String, Gm> = linkedMapOf(
 internal fun stageGames(): List<String> = GAMES.keys.filter { GAMES.getValue(it).stage == EM.st.stage }
 
 /** EM.st.gameBest[g] ?? GAMES[g].best */
-internal fun best(g: String): Int = (EM.st.extra["gameBest:$g"] as? Int) ?: GAMES.getValue(g).best
+internal fun best(g: String): Int = EM.progress?.best(g) ?: (EM.st.extra["gameBest:$g"] as? Int) ?: GAMES.getValue(g).best
 internal fun setBest(g: String, v: Int) { EM.st.extra["gameBest:$g"] = v }
 
-/** EM.st.energy: progress.js sets it to 4 at start; games spend one when a round is finished */
-internal fun energy(): Int = (EM.st.extra["energy"] as? Number)?.toInt() ?: 4
-internal fun setEnergy(v: Int) { EM.st.extra["energy"] = v }
+/** games spend one energy when a round is finished */
+internal fun energy(): Int = com.ahmadmol.enmath.l3.core.Energy.now()
 
 internal val ROUNDS_N = mapOf("g1" to 6, "g2" to 6, "g3" to 6, "g5" to 5, "g6" to 8, "g10" to 6, "g4" to 5, "g7" to 6, "g9" to 5)
 internal fun maxP(g: String) = (ROUNDS_N[g] ?: 1) * (if (g == "g6") 15 else 10)

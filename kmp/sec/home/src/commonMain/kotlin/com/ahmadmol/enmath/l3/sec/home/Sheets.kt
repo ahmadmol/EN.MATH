@@ -139,9 +139,9 @@ internal fun StationSheet(p: P, c: Ctx) {
             }
             "COMPLETED" -> Stat3(
                 listOf(
-                    Stat(s.score ?: "7/8", EM.t("صحيحة", "correct"), "check", "cok"),
-                    Stat("5", EM.t("من أول مرة", "first try"), "bolt", "cacc"),
-                    Stat("1", EM.t("للمراجعة", "to review"), "refresh", "cp"),
+                    Stat(s.score ?: s.j["right"].strOrNull ?: "7/8", EM.t("صحيحة", "correct"), "check", "cok"),
+                    Stat(s.j["first"].strOrNull ?: "5", EM.t("من أول مرة", "first try"), "bolt", "cacc"),
+                    Stat(s.j["wrong"].strOrNull ?: "1", EM.t("للمراجعة", "to review"), "refresh", "cp"),
                 ),
                 Modifier.padding(top = 16.dp),
             )
@@ -348,14 +348,14 @@ internal fun SkillSheet(p: P) {
             SkTile(l, Modifier.size(52.dp))
             Column(Modifier.weight(1f)) {
                 Ovl(EM.T(u["u"]), line = STRUT)
-                Tx(names.getOrElse(k) { names[0] }, style = L3.t.h2)
+                Tx(u["names"][k].takeUnless { it.isNull }?.let { EM.T(it) } ?: names.getOrElse(k) { names[0] }, style = L3.t.h2)
             }
         }
         Stat3(
             listOf(
                 Stat(EM.T(EM.MASTERY[l.coerceIn(0, 4)]), EM.t("المستوى", "Level"), null),
-                Stat(pct(listOf(0, 40, 72, 88, 100)[l.coerceIn(0, 4)]), EM.t("آخر 6 محاولات", "Last 6 tries"), null),
-                Stat(if (l > 0) EM.t("بعد 3 أيام", "In 3 days") else "—", EM.t("المراجعة", "Review"), null),
+                Stat(pct(u["recent"][k].takeUnless { it.isNull }?.int ?: listOf(0, 40, 72, 88, 100)[l.coerceIn(0, 4)]), EM.t("آخر 6 محاولات", "Last 6 tries"), null),
+                Stat(if (l > 0 && EM.progress == null) EM.t("بعد 3 أيام", "In 3 days") else "—", EM.t("المراجعة", "Review"), null),
             ),
             Modifier.padding(top = 16.dp),
         )

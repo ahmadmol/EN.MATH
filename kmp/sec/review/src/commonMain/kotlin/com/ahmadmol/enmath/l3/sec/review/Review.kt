@@ -73,6 +73,7 @@ import com.ahmadmol.enmath.l3.core.DlgAction
 import com.ahmadmol.enmath.l3.core.EM
 import com.ahmadmol.enmath.l3.core.J
 import com.ahmadmol.enmath.l3.core.L3
+import com.ahmadmol.enmath.l3.core.Progress
 import com.ahmadmol.enmath.l3.core.Mo
 import com.ahmadmol.enmath.l3.core.P
 import com.ahmadmol.enmath.l3.core.ScreenDef
@@ -81,6 +82,8 @@ import com.ahmadmol.enmath.l3.core.int
 import com.ahmadmol.enmath.l3.core.mix
 import com.ahmadmol.enmath.l3.core.p
 import com.ahmadmol.enmath.l3.core.str
+import com.ahmadmol.enmath.l3.ex.Answers
+import com.ahmadmol.enmath.l3.ex.Items
 import com.ahmadmol.enmath.l3.ui.Banner
 import com.ahmadmol.enmath.l3.ui.Btn
 import com.ahmadmol.enmath.l3.ui.ChipItem
@@ -179,7 +182,24 @@ private val DUE = mapOf(
         Due(A("الإثبات بالتدريج", "Proof by induction"), 3, A("أمس", "yesterday")),
     ),
 )
-private fun dueCount() = if (EM.isBac) 12 else 4
+private fun dueCount() = EM.progress?.due?.size ?: if (EM.isBac) 12 else 4
+private fun dueText(n: Int) = EM.t("${com.ahmadmol.enmath.l3.core.count(n, "مهارة", "مهارتان", "مهارات", "مهارة")}", if (n == 1) "1 skill" else "$n skills")
+
+/** a skill of the student's own review: its lesson and the question that brings it back */
+private class Rev(val d: com.ahmadmol.enmath.l3.core.Due, val item: String)
+
+/** the most skills one review brings back */
+private const val REVIEW_ROUND = 3
+
+/** the lessons to review now: the due ones, or, for a review station of the path, the ones that come back next */
+private fun reviews(pr: Progress): List<Rev> = pr.due.ifEmpty { if (EM.openStation("review") != null) pr.schedule else emptyList() }.mapNotNull { d ->
+    d.items.firstOrNull { !com.ahmadmol.enmath.l3.ex.Items.get(EM.st.stage, it).isNull }?.let { Rev(d, it) }
+}
+
+private fun inDays(n: Long): String = when {
+    n <= 0L -> EM.t("اليوم", "today"); n == 1L -> EM.t("غدًا", "tomorrow"); n == 2L -> EM.t("بعد يومين", "in 2 days")
+    n <= 10 -> EM.t("بعد $n أيام", "in $n days"); else -> EM.t("بعد $n يومًا", "in $n days")
+}
 
 private class Hunt(val lines: List<String>, val wrong: Int, val why: AE)
 private val HUNT = mapOf(
@@ -210,11 +230,30 @@ private val UNIT = mapOf(
 /** EM.st.rvFixed: the mistakes fixed this session */
 private val fixedSet = mutableStateMapOf<String, Boolean>()
 
-private class Mk(val id: String, val skill: J, val q: String, val mine: String, val right: String, val why: J, val wh: J, val sure: Boolean, val fixed: Boolean) {
-    val unitArt: String get() = UNIT[id]?.first ?: "symbols"
-    val unitName: String get() = UNIT[id]?.second?.let { EM.T(it) } ?: EM.T(skill)
+/** [text], [mineT], [rightT]: a real mistake's question and answers in words (the maths ones are [q], [mine], [right]) */
+private class Mk(
+    val id: String, val skill: J, val q: String, val mine: String?, val right: String?, val why: J, val wh: J, val sure: Boolean, val fixed: Boolean,
+    val live: Boolean = false, val text: J = J.NULL, val mineT: J? = null, val rightT: J? = null, val lesson: String? = null,
+) {
+    /** the unit of a real mistake: book id and unit */
+    private val unit: Pair<String, J>? get() {
+        val (b, n) = lesson?.split("-")?.takeIf { it.size == 3 } ?: return null
+        return D["curriculum"][EM.st.stage].list.firstOrNull { it["id"].str == b }?.get("units")?.list?.firstOrNull { it["n"].str == n }?.let { b to it }
+    }
+    val unitArt: String get() = UNIT[id]?.first ?: unit?.let { (b, u) -> if (b == "alg" || b == "geo") "u-g9-$b-${u["n"].int}" else "u-bac-${u["n"].int}" } ?: "symbols"
+    val unitName: String get() = UNIT[id]?.second?.let { EM.T(it) } ?: unit?.let { EM.T(it.second) } ?: EM.T(skill)
 }
-private fun allMistakes(): List<Mk> = D["mistakes"][EM.st.stage].list.map { x ->
+private fun plain(s: String) = s.replace("<b>", "").replace("</b>", "")
+/** a mistake from the student's log, or null when its question is no longer in the app */
+private fun liveMistake(x: J): Mk? {
+    val key = x["item"].str
+    val q = Items.get(EM.st.stage, key)
+    if (q.isNull) return null
+    val saved = x["mine"].strOrNull
+    val a = Answers.mine(q, saved); val r = Answers.right(q)
+    return Mk(key, x["skill"], q["math"].str, a?.tex, r?.tex, Answers.why(q, saved), x["when"], false, x["fixed"].bool, true, q["text"], a?.text, r?.text, x["lesson"].strOrNull)
+}
+private fun allMistakes(): List<Mk> = if (EM.progress != null) D["mistakes"][EM.st.stage].list.mapNotNull(::liveMistake) else D["mistakes"][EM.st.stage].list.map { x ->
     val id = x["id"].str
     Mk(id, x["skill"], x["q"].str, x["mine"].str, x["right"].str, x["why"], x["when"], x["sure"].bool, x["fixed"].bool || fixedSet[id] == true)
 }
@@ -223,8 +262,10 @@ private fun allMistakes(): List<Mk> = D["mistakes"][EM.st.stage].list.map { x ->
 
 /** .rv-ans: your answer (struck) → the right one, on bad / ok tints, equal heights */
 @Composable
-private fun RvAns(mine: String, right: String) {
+private fun RvAns(x: Mk) {
     val c = L3.c
+    // a type whose answer has no short form shows its explanation only
+    if (x.mine == null && x.mineT == null || x.right == null && x.rightT == null) return
     StretchRow(listOf(null, 20.dp, null), gap = 8.dp) { i ->
         when (i) {
             1 -> Box(contentAlignment = Alignment.Center) { Ic("chevF", size = 20.dp, color = c.ink3) }
@@ -237,7 +278,12 @@ private fun RvAns(mine: String, right: String) {
                     verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Tx(if (mineSide) EM.t("إجابتك", "You wrote") else EM.t("الصواب", "Right"), style = L3.t.micro.copy(fontWeight = FontWeight.W600, lineHeight = 1.55.em), color = fg, align = TextAlign.Center)
-                    if (mineSide) StruckM(mine, fg, mix(c.bad, .6f)) else M(right, size = L3.t.sz(20f), color = fg)
+                    val tex = if (mineSide) x.mine else x.right
+                    if (tex == null) Tx(
+                        plain(EM.T(if (mineSide) x.mineT else x.rightT)), align = TextAlign.Center, color = fg,
+                        style = L3.t.label.copy(textDecoration = if (mineSide) androidx.compose.ui.text.style.TextDecoration.LineThrough else null),
+                    )
+                    else if (mineSide) StruckM(tex, fg, mix(c.bad, .6f)) else M(tex, size = L3.t.sz(20f), color = fg)
                 }
             }
         }
@@ -270,14 +316,17 @@ private fun MkCard(x: Mk) {
                 Spacer(Modifier.weight(1f))
                 Tx(EM.T(x.wh), style = L3.t.micro, color = c.ink3)
             }
-            Box(Modifier.fillMaxWidth().clip(r(12.dp)).background(c.surface2).padding(horizontal = 12.dp, vertical = 8.dp)) { MB(x.q, size = L3.t.sz(20f)) }
-            RvAns(x.mine, x.right)
-            Tx(EM.T(x.why), style = L3.t.bodyS.copy(lineHeight = 1.65.em), color = c.ink2)
+            if (x.live) Tx(plain(EM.T(x.text)), style = L3.t.label)
+            if (x.q.isNotEmpty()) Box(Modifier.fillMaxWidth().clip(r(12.dp)).background(c.surface2).padding(horizontal = 12.dp, vertical = 8.dp)) { MB(x.q, size = L3.t.sz(20f)) }
+            RvAns(x)
+            Tx(plain(EM.T(x.why)), style = L3.t.bodyS.copy(lineHeight = 1.65.em), color = c.ink2)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 if (x.fixed) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Ic("shieldcheck", size = 18.dp, color = c.ok)
-                    Tx(EM.t("أُصلح بصيغة جديدة", "Fixed on a new variant"), style = L3.t.labelS, color = c.ok)
-                } else Btn(EM.t("أصلحه بصيغة جديدة", "Fix it on a new variant"), kind = "ton", size = "sm", icon = "wrench") { EM.go("mistake", p("id" to x.id)) }
+                    Tx(if (x.live) EM.t("أُصلح", "Fixed") else EM.t("أُصلح بصيغة جديدة", "Fixed on a new variant"), style = L3.t.labelS, color = c.ok)
+                } else Btn(if (x.live) EM.t("أصلحه الآن", "Fix it now") else EM.t("أصلحه بصيغة جديدة", "Fix it on a new variant"), kind = "ton", size = "sm", icon = "wrench") {
+                    if (x.live) EM.go("fix-round", p("go" to 1, "id" to x.id)) else EM.go("mistake", p("id" to x.id))
+                }
                 Grow()
                 IBtn("chevF", label = EM.t("التفاصيل", "Details")) { EM.go("mistake", p("id" to x.id)) }
             }
@@ -363,7 +412,7 @@ private fun MistakesScreen(state: String) {
     if (state == "loading") { Page(title, large = true) { Skel("cards") }; return }
     val all = allMistakes()
     val open = all.filter { !it.fixed }
-    if (state == "empty") {
+    if (state == "empty" || all.isEmpty()) {
         Page(title) {
             EmptyState(
                 EM.t("دفترك نظيف", "Your notebook is clear"),
@@ -378,7 +427,7 @@ private fun MistakesScreen(state: String) {
     val list = all.filter { x -> when (f) { "open" -> !x.fixed; "fixed" -> x.fixed; "sure" -> x.sure && !x.fixed; else -> true } }
         .sortedWith(compareBy<Mk> { it.fixed }.thenByDescending { it.sure })
     val sure = open.count { it.sure }
-    val fixedN = all.size - open.size + 34
+    val fixedN = all.size - open.size + if (EM.progress != null) 0 else 34
     val totalN = fixedN + open.size
     val groups = LinkedHashMap<String, Pair<String, MutableList<Mk>>>()
     list.forEach { x -> groups.getOrPut(x.unitName) { x.unitArt to mutableListOf() }.second.add(x) }
@@ -386,7 +435,8 @@ private fun MistakesScreen(state: String) {
         title, large = true, sub = EM.t("أخطاؤك مجانية: كل واحد منها درس صغير.", "Your mistakes are free: each one is a small lesson."),
         acts = { IBtn("help", label = EM.t("كيف تعمل المراجعة", "How review works")) { EM.go("review-method") } },
         foot = if (open.isEmpty()) null else ({
-            Btn(EM.t("أصلحها كلها (${open.size})", "Fix them all (${open.size})"), block = true, size = "lg", icon = "wrench") { EM.go("fix-round") }
+            val round = com.ahmadmol.enmath.l3.sec.player.FIX_ROUND
+            Btn(if (EM.progress != null && open.size > round) EM.t("أصلح $round منها", "Fix $round of them") else EM.t("أصلحها كلها (${open.size})", "Fix them all (${open.size})"), block = true, size = "lg", icon = "wrench") { EM.go("fix-round") }
         }),
     ) {
         /* .rv-hero: progress to «fixed» */
@@ -422,7 +472,7 @@ private fun MistakesScreen(state: String) {
         }
         /* .rv-entry */
         val ents = listOf(
-            listOf("calendar", EM.t("المراجعة الذكية", "Smart review"), EM.t("${dueCount()} مهارات مستحقة", "${dueCount()} skills due"), "smart-review"),
+            listOf("calendar", EM.t("المراجعة الذكية", "Smart review"), if (EM.progress == null) EM.t("${dueCount()} مهارات مستحقة", "${dueCount()} skills due") else if (dueCount() == 0) EM.t("لا شيء اليوم", "Nothing today") else "${dueText(dueCount())} · ${EM.t("اليوم", "today")}", "smart-review"),
             listOf("magnifier", EM.t("صيّاد الأخطاء", "Error hunter"), EM.t("أين السطر الخاطئ؟", "Which line is wrong?"), "error-hunter"),
         )
         StretchRow(listOf(null, null), Modifier.padding(horizontal = Sp.gutter).padding(top = 12.dp), gap = 12.dp) { i ->
@@ -483,7 +533,9 @@ private fun MistakeScreen(pp: P, state: String) {
     val c = L3.c
     val all = allMistakes()
     val id = pp["id"]?.toString()
-    val x = all.firstOrNull { it.id == id } ?: all.firstOrNull { !it.fixed } ?: all[0]
+    val x = all.firstOrNull { it.id == id } ?: all.firstOrNull { !it.fixed } ?: all.firstOrNull()
+    if (x == null) { MistakesScreen("empty"); return }
+    if (x.live) { LiveMistake(x); return }
     val tw = TWINS.getValue(x.id)
     val done = state == "success" || fixedSet[x.id] == true
     var won by remember(x.id) { mutableStateOf(false) }
@@ -494,7 +546,7 @@ private fun MistakeScreen(pp: P, state: String) {
         Column(Modifier.padding(horizontal = Sp.gutter).fillMaxWidth()) {
             OverlineLn(EM.T(x.wh) + " · " + if (x.sure) EM.t("كنت متأكدًا", "you were sure") else EM.t("كنت تخمّن", "you guessed"))
             QMathBox(x.q)
-            RvAns(x.mine, x.right)
+            RvAns(x)
         }
         Column(Modifier.padding(horizontal = Sp.gutter).padding(top = 20.dp).fillMaxWidth()) {
             RvH3("magnifier", EM.t("ما تعنيه إجابتك", "What your answer means"))
@@ -546,22 +598,52 @@ private fun MistakeScreen(pp: P, state: String) {
     }
 }
 
+/** one real mistake: the question, both answers, what it means, and the way to fix it (no written variants yet: the question itself returns) */
+@Composable
+private fun LiveMistake(x: Mk) {
+    val c = L3.c
+    Page(
+        EM.T(x.skill),
+        foot = if (x.fixed) null else ({ Btn(EM.t("أصلحه الآن", "Fix it now"), block = true, size = "lg", icon = "wrench") { EM.go("fix-round", p("go" to 1, "id" to x.id)) } }),
+    ) {
+        Column(Modifier.padding(horizontal = Sp.gutter).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OverlineLn(EM.T(x.wh))
+            Tx(plain(EM.T(x.text)), style = L3.t.h3)
+            if (x.q.isNotEmpty()) QMathBox(x.q)
+            RvAns(x)
+        }
+        Column(Modifier.padding(horizontal = Sp.gutter).padding(top = 20.dp).fillMaxWidth()) {
+            RvH3("magnifier", EM.t("ما تعنيه إجابتك", "What your answer means"))
+            Tx(plain(EM.T(x.why)), style = L3.t.bodyS.copy(lineHeight = 1.65.em), color = c.ink2)
+            if (x.fixed) Banner("shieldcheck", EM.t("أُصلح هذا الخطأ.", "This mistake is fixed."), Modifier.padding(top = 20.dp), "ok")
+        }
+    }
+}
+
 /* ═══════════ SCR-REV-03 · smart review ═══════════ */
 
-private fun stopReview() = EM.dialog(
+private fun stopReview(tries: List<com.ahmadmol.enmath.l3.core.Try>) = EM.dialog(
     EM.t("توقف المراجعة؟", "Stop reviewing?"), EM.t("ما راجعته محفوظ، والباقي يبقى مستحقًا.", "What you reviewed is saved; the rest stays due."), icon = "bookmark",
-    actions = listOf(DlgAction(EM.t("توقف", "Stop"), act = { EM.back() }), DlgAction(EM.t("تابع", "Keep going"), "pri")),
+    actions = listOf(DlgAction(EM.t("توقف", "Stop"), act = {
+        if (tries.isNotEmpty()) EM.finish("left", tries, 5 * tries.count { it.result == "ok" })
+        EM.back()
+    }), DlgAction(EM.t("تابع", "Keep going"), "pri")),
 )
 
 @Composable
 private fun SmartReviewScreen(pp: P, state: String) {
     val c = L3.c
     val title = EM.t("المراجعة الذكية", "Smart review")
-    if (state == "empty") {
+    val pr = EM.progress
+    // read once: finishing the review changes the schedule under it
+    val mine = remember { pr?.let(::reviews) }
+    if (pr != null && mine != null && pp["done"] == null && mine.isNotEmpty()) { LiveReview(pp, pr, mine); return }
+    if (pr != null && pp["done"] != null) { LiveReviewDone(pp, pr); return }
+    if (state == "empty" || pr != null) {
         Page(title, close = true) {
             EmptyState(
                 EM.t("لا مراجعة مستحقة اليوم", "Nothing due today"),
-                EM.t("المهارات تعود في وقتها: بعد يوم، ثم 3، ثم 7، ثم 21 يومًا. أقرب مراجعة غدًا.", "Skills return on time: after 1, 3, 7, then 21 days. The next one is tomorrow."),
+                EM.t("المهارات تعود في وقتها: بعد يوم، ثم 3، ثم 7، ثم 21 يومًا.", "Skills return on time: after 1, 3, 7, then 21 days.") + (if (pr == null) EM.t(" أقرب مراجعة غدًا.", " The next one is tomorrow.") else pr.schedule.firstOrNull()?.let { " " + EM.t("أقرب مراجعة", "The next one is") + " ${inDays(it.due - pr.today)}." }.orEmpty()),
                 mood = "sleep", btn = EM.t("كيف تعمل المراجعة", "How review works"), btnKind = "ton", onBtn = { EM.go("review-method") },
             )
         }
@@ -571,7 +653,7 @@ private fun SmartReviewScreen(pp: P, state: String) {
     val isDone = pp["done"] != null || state == "success"
     if (pp["go"] != null && !isDone) {
         val keys = if (EM.isBac) listOf("tf", "input", "categorize") else listOf("tf", "choice", "numline")
-        com.ahmadmol.enmath.l3.sec.player.PlayerHost(keys, noFix = true, onExit = { stopReview() }, onDone = { ok, total -> EM.go("smart-review", p("done" to 1, "ok" to ok, "total" to total), replace = true, anim = "up") })
+        com.ahmadmol.enmath.l3.sec.player.PlayerHost(keys, noFix = true, onExit = { stopReview(it) }, onDone = { ok, total, tries -> EM.finish("review", tries, ok * 5); EM.go("smart-review", p("done" to 1, "ok" to ok, "total" to total), replace = true, anim = "up") })
         return
     }
     if (isDone) {
@@ -630,15 +712,98 @@ private fun SmartReviewScreen(pp: P, state: String) {
             EM.t("و${dueCount() - due.size} مهارات أخرى في الجلسات التالية.", "And ${dueCount() - due.size} more in the next sessions."),
             Modifier.padding(horizontal = Sp.gutter).padding(top = 8.dp), style = L3.t.micro, color = c.ink3,
         )
-        Row(
-            Modifier.padding(start = Sp.gutter, end = Sp.gutter, top = 16.dp).fillMaxWidth().press(scale = .985f) { EM.go("review-method") }
-                .clip(r(16.dp)).background(c.surface2).padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Ic("help", size = 20.dp, color = c.pri)
-            Tx(EM.t("لماذا هذه المهارات الآن؟", "Why these skills now?"), Modifier.weight(1f), style = L3.t.labelS)
-            Ic("chevF", size = 18.dp, color = c.ink3)
+        WhyNow()
+    }
+}
+
+/** the student's own review: what is due, then one question per skill */
+@Composable
+private fun LiveReview(pp: P, pr: Progress, mine: List<Rev>) {
+    val c = L3.c
+    val round = mine.take(REVIEW_ROUND)
+    val onTime = remember { round.any { it.d.due <= pr.today } }
+    if (pp["go"] != null) {
+        fun own(ts: List<com.ahmadmol.enmath.l3.core.Try>) = ts.mapIndexed { i, t -> t.copy(lesson = round.getOrNull(i)?.d?.lesson) }
+        com.ahmadmol.enmath.l3.sec.player.PlayerHost(remember { round.map { it.item } }, noFix = true, onExit = { stopReview(own(it)) }, onDone = { ok, total, tries ->
+            EM.finish("review", own(tries), ok * 5); if (onTime) com.ahmadmol.enmath.l3.core.Energy.fill()
+            EM.go("smart-review", p("done" to 1, "ok" to ok, "total" to total, "ls" to round.joinToString(",") { it.d.lesson }), replace = true, anim = "up")
+        })
+        return
+    }
+    val early = pr.due.isEmpty()
+    Page(close = true, foot = { Btn(EM.t("ابدأ المراجعة", "Start reviewing"), block = true, size = "lg", icon = "play") { EM.go("smart-review", p("go" to 1)) } }) {
+        Celebrate(bottom = 8.dp) {
+            Box {
+                ArtHero { Ill("calendar", 124.dp, Modifier.popIn(0, 600, from = .5f, rise = 0.dp)) }
+                CountBadge(mine.size, Modifier.align(Alignment.TopEnd).padding(top = 4.dp).offset(x = 6.dp))
+            }
+            OverlineB(EM.t("المراجعة الذكية", "Smart review"))
+            Tx(
+                if (early) EM.t("مراجعة محطتك", "Your station's review")
+                else EM.t("حان وقت مراجعة ${com.ahmadmol.enmath.l3.core.count(mine.size, "مهارة واحدة", "مهارتين", "مهارات", "مهارة")}", if (mine.size == 1) "One skill is due" else "${mine.size} skills are due"),
+                style = L3.t.h1, align = TextAlign.Center,
+            )
+            CelP(EM.t("المراجعة قبل أن تنسى تثبّت المهارة أكثر من إعادة الدرس كله.", "Reviewing just before you forget fixes a skill better than redoing the lesson."), 264.dp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { MetaTag("refresh", EM.t("سؤال لكل مهارة", "one question per skill")) }
         }
+        Sec(if (early) EM.t("نراجع الآن", "Reviewing now") else EM.t("المستحقة", "Due"))
+        BList {
+            round.forEach { r ->
+                val l = pr.mastery(r.d.lesson)
+                Li(EM.T(com.ahmadmol.enmath.l3.core.lessonName(EM.st.stage, r.d.lesson)), lead = { Mg(l, 30.dp) }, sub = EM.T(EM.MASTERY[l]), chev = false, end = {
+                    Tx(if (early) inDays(r.d.due - pr.today) else EM.T(com.ahmadmol.enmath.l3.core.J.of(com.ahmadmol.enmath.l3.core.ago(pr.today - r.d.due))), style = L3.t.micro, color = c.ink3)
+                })
+            }
+        }
+        if (mine.size > round.size && !early) Tx(
+            EM.t("والباقي في الجلسات التالية (${mine.size - round.size}).", "The rest in the next sessions (${mine.size - round.size})."),
+            Modifier.padding(horizontal = Sp.gutter).padding(top = 8.dp), style = L3.t.micro, color = c.ink3,
+        )
+        WhyNow()
+    }
+}
+
+/** the end of the student's own review: when each skill comes back */
+@Composable
+private fun LiveReviewDone(pp: P, pr: Progress) {
+    val c = L3.c
+    val ok = pp.int("ok"); val total = pp.int("total")
+    val ls = pp["ls"]?.toString().orEmpty().split(",").filter { it.isNotEmpty() }
+    val left = pr.due.size
+    EndScreen(foot = {
+        Btn(EM.t("تم", "Done"), block = true, size = "lg") { EM.reset("home", emptyMap(), "down") }
+        if (left > 0) Btn(EM.t("راجع ${com.ahmadmol.enmath.l3.core.count(left, "مهارة أخرى", "مهارتين أخريين", "مهارات أخرى", "مهارة أخرى")}", "Review $left more"), kind = "txt", block = true) { EM.go("smart-review", p("go" to 1), replace = true) }
+    }) {
+        Celebrate {
+            RewardVis("star", 84.dp)
+            Tx(EM.t("ثبّتّ ما تعلّمته", "You locked it in"), style = L3.t.h1, align = TextAlign.Center)
+            CelP(EM.t("ما أجبت عنه صحيحًا يعود بفاصل أطول، وما أخطأت فيه يعود غدًا.", "What you got right returns after a longer gap; what you missed returns tomorrow."))
+            RvStats(listOf(
+                RvStat("", ok, "/$total", EM.t("صحيحة", "correct"), "check", c.ok), RvStat("", ls.size, "", EM.t("مهارات", "skills"), "refresh", c.pri), RvStat("+", ok * 5, "", "XP", "star", c.gold),
+            ))
+        }
+        if (ls.isNotEmpty()) Sec(EM.t("المراجعة القادمة", "Next review"))
+        if (ls.isNotEmpty()) BList {
+            ls.forEach { id ->
+                val l = pr.mastery(id)
+                Li(EM.T(com.ahmadmol.enmath.l3.core.lessonName(EM.st.stage, id)), lead = { Mg(l, 30.dp) }, sub = EM.T(EM.MASTERY[l]), chev = false, end = { pr.schedule.firstOrNull { it.lesson == id }?.let { PriTag(inDays(it.due - pr.today)) } })
+            }
+        }
+    }
+}
+
+/** the link to «how review works» under the due list */
+@Composable
+private fun WhyNow() {
+    val c = L3.c
+    Row(
+        Modifier.padding(start = Sp.gutter, end = Sp.gutter, top = 16.dp).fillMaxWidth().press(scale = .985f) { EM.go("review-method") }
+            .clip(r(16.dp)).background(c.surface2).padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Ic("help", size = 20.dp, color = c.pri)
+        Tx(EM.t("لماذا هذه المهارات الآن؟", "Why these skills now?"), Modifier.weight(1f), style = L3.t.labelS)
+        Ic("chevF", size = 18.dp, color = c.ink3)
     }
 }
 
@@ -755,7 +920,7 @@ private fun ReviewMethodScreen() {
     val c = L3.c
     Page(
         EM.t("كيف تعمل المراجعة", "How review works"), large = true, sub = EM.t("ننسى بسرعة، والمراجعة في وقتها تبطئ النسيان.", "We forget fast; well-timed review slows it down."),
-        foot = { Btn(EM.t("راجع ${dueCount()} مهارات الآن", "Review ${dueCount()} skills now"), block = true, size = "lg", icon = "refresh") { EM.go("smart-review") } },
+        foot = { if (EM.progress == null || dueCount() > 0) Btn(if (EM.progress == null) EM.t("راجع ${dueCount()} مهارات الآن", "Review ${dueCount()} skills now") else EM.t("راجع الآن: ${dueText(dueCount())}", "Review now: ${dueText(dueCount())}"), block = true, size = "lg", icon = "refresh") { EM.go("smart-review") } },
     ) {
         Column(Modifier.padding(horizontal = Sp.gutter).fillMaxWidth().clay(16.dp).padding(16.dp)) {
             CurveView()
@@ -900,7 +1065,7 @@ private fun ErrorHunterScreen(pp: P, state: String) {
             ) {
                 Ill("gem", 48.dp)
                 Column(Modifier.weight(1f)) {
-                    Tx("${EM.sgn(5)} ${EM.t("جواهر", "gems")}", style = L3.t.label)
+                    Tx("${EM.sgn(if (pp["gems"] != null) pp.int("gems") else 5)} ${EM.t("جواهر", "gems")}", style = L3.t.label)
                     Tx(EM.t("للتجميل فقط", "Cosmetic only"), style = L3.t.micro, color = c.ink2)
                 }
             }
@@ -929,7 +1094,10 @@ private fun ErrorHunterScreen(pp: P, state: String) {
     LaunchedEffect(badSeq) { if (badSeq > 0) { delay(700); badIdx = null } }
     val next = {
         if (solved) {
-            if (k + 1 >= R.size) EM.go("error-hunter", p("done" to 1, "found" to found, "quick" to quick), replace = true, anim = "up")
+            if (k + 1 >= R.size) {
+                val s = EM.finish("hunt", xp = found * 4 + quick * 2, gems = 5)
+                EM.go("error-hunter", p("done" to 1, "found" to found, "quick" to quick, "gems" to (s?.gems ?: 5)), replace = true, anim = "up")
+            }
             else { k++; tries = 0; solved = false; left = ROUND_S; badIdx = null }
         }
     }

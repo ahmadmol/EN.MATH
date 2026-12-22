@@ -75,7 +75,7 @@ private fun A(ar: String, en: String) = ar to en
 internal fun StatsScreen(@Suppress("UNUSED_PARAMETER") p: P, c: Ctx) {
     val title = EM.t("إحصاءاتك", "Your statistics")
     if (c.state == "loading") { Page(title) { Skel("cards") }; return }
-    if (c.state == "empty") {
+    if (c.state == "empty" || EM.progress?.sessions?.isEmpty() == true) {
         Page(title) {
             EmptyState(
                 EM.t("لا أرقام بعد", "No numbers yet"),
@@ -92,7 +92,8 @@ internal fun StatsScreen(@Suppress("UNUSED_PARAMETER") p: P, c: Ctx) {
     val tot = mins.sum()
     val range = PS.statsRange
     val month = range == "month"
-    val vals = if (month) (if (bac) listOf(210, 245, 260, tot) else listOf(62, 80, 74, tot)) else mins
+    val live = EM.progress
+    val vals = if (month) live?.weeks(4) ?: (if (bac) listOf(210, 245, 260, tot) else listOf(62, 80, 74, tot)) else mins
     val days = wk["days"].list
     val labels = if (month) listOf(EM.t("أ1", "W1"), EM.t("أ2", "W2"), EM.t("أ3", "W3"), EM.t("الآن", "Now")) else days.map { T(it) }
     val cal = if (bac) listOf(Triple(A("متأكد", "Sure"), 58, 89), Triple(A("ربما", "Maybe"), 30, 63), Triple(A("أخمّن", "Guess"), 12, 35))
@@ -106,7 +107,7 @@ internal fun StatsScreen(@Suppress("UNUSED_PARAMETER") p: P, c: Ctx) {
     val ins = if (month) listOf(
         "trendup" to EM.t("أقوى أسبوع: ${labels[mi]} · ${vals[mi]} دقيقة", "Strongest week: ${labels[mi]} · ${vals[mi]} min"),
         "up" to EM.t("أكثر من الشهر الماضي بـ 12%", "12% more than last month"),
-    ) else listOf(
+    ).take(if (live != null) 1 else 2) else listOf(
         "star" to EM.t("أفضل يوم: ${T(days[bi])} · ${past[bi]} دقيقة", "Best day: ${T(days[bi])} · ${past[bi]} min"),
         "target" to EM.t("بلغت الهدف في $met من ${past.size} أيام", "Goal met on $met of ${past.size} days"),
     )
@@ -118,9 +119,9 @@ internal fun StatsScreen(@Suppress("UNUSED_PARAMETER") p: P, c: Ctx) {
         // KPIs
         Row(Modifier.padding(top = 16.dp).padding(horizontal = 20.dp).fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val m = Modifier.weight(1f).fillMaxHeight()
-            Kpi(m.fadeUp(stag, 0), "clock", cc.priSoft, cc.pri, if (month) vals.sum() else tot, false, EM.t("دقيقة دراسة", "study minutes"), true, if (month) "12%" else "18%", range)
-            Kpi(m.fadeUp(stag, 40), "target", cc.accCont, cc.acc, if (bac) 78 else 82, true, EM.t("دقة الإجابات", "accuracy"), true, "4%", range)
-            Kpi(m.fadeUp(stag, 80), "bolt", cc.hintCont, cc.hint, if (bac) 59 else 64, true, EM.t("من أول محاولة", "first try"), false, "2%", range)
+            Kpi(m.fadeUp(stag, 0), "clock", cc.priSoft, cc.pri, if (month) vals.sum() else tot, false, EM.t("دقيقة دراسة", "study minutes"), true, if (live != null) null else if (month) "12%" else "18%", range)
+            Kpi(m.fadeUp(stag, 40), "target", cc.accCont, cc.acc, live?.accuracy ?: if (bac) 78 else 82, true, EM.t("دقة الإجابات", "accuracy"), true, if (live != null) null else "4%", range)
+            Kpi(m.fadeUp(stag, 80), "bolt", cc.hintCont, cc.hint, live?.firstTry ?: if (bac) 59 else 64, true, EM.t("من أول محاولة", "first try"), false, if (live != null) null else "2%", range)
         }
         Sec(if (month) EM.t("الدقائق أسبوعًا بأسبوع", "Minutes week by week") else EM.t("الدقائق يومًا بيوم", "Minutes day by day"))
         PCard(Modifier.padding(horizontal = 20.dp).fillMaxWidth()) {
@@ -135,42 +136,45 @@ internal fun StatsScreen(@Suppress("UNUSED_PARAMETER") p: P, c: Ctx) {
             }
             BarChart(vals, labels, if (month) null else today, if (month) null else goalMin, EM.t("الهدف", "goal"), key = range)
         }
-        Sec(EM.t("هل ثقتك في محلها؟", "Is your confidence right?"))
-        PCard(Modifier.padding(horizontal = 20.dp).fillMaxWidth()) {
-            val clk = rememberClock(1200, range)
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                cal.forEachIndexed { i, (nm, share, ok) ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        // .nm: label-s 600 and its small (micro), both on the inherited line-height 1.55
-                        Column(Modifier.width(92.dp)) {
-                            Tx(EM.T(nm), style = L3.t.labelS.copy(fontWeight = FontWeight.W600, lineHeight = 1.55.em), color = cc.ink)
-                            Tx("$share% ${EM.t("من إجاباتك", "of answers")}", style = L3.t.micro.copy(lineHeight = 1.55.em, letterSpacing = 0.em), color = cc.ink3)
+        // the app does not ask how sure the student is yet, and the weekly accuracy needs weeks of answers: sample data only
+        if (live == null) {
+            Sec(EM.t("هل ثقتك في محلها؟", "Is your confidence right?"))
+            PCard(Modifier.padding(horizontal = 20.dp).fillMaxWidth()) {
+                val clk = rememberClock(1200, range)
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    cal.forEachIndexed { i, (nm, share, ok) ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            // .nm: label-s 600 and its small (micro), both on the inherited line-height 1.55
+                            Column(Modifier.width(92.dp)) {
+                                Tx(EM.T(nm), style = L3.t.labelS.copy(fontWeight = FontWeight.W600, lineHeight = 1.55.em), color = cc.ink)
+                                Tx("$share% ${EM.t("من إجاباتك", "of answers")}", style = L3.t.micro.copy(lineHeight = 1.55.em, letterSpacing = 0.em), color = cc.ink3)
+                            }
+                            CalBar(Modifier.weight(1f), ok / 100f, listOf(cc.pri, cc.acc, cc.hint)[i], listOf(85, 60, 33)[i] / 100f, clk, i * 120)
+                            // .v: font shorthand → Inter's normal line-height
+                            Tx("$ok%", Modifier.width(40.dp), style = L3.t.num(13f, 600, 1.21f), color = cc.ink, align = TextAlign.End)
                         }
-                        CalBar(Modifier.weight(1f), ok / 100f, listOf(cc.pri, cc.acc, cc.hint)[i], listOf(85, 60, 33)[i] / 100f, clk, i * 120)
-                        // .v: font shorthand → Inter's normal line-height
-                        Tx("$ok%", Modifier.width(40.dp), style = L3.t.num(13f, 600, 1.21f), color = cc.ink, align = TextAlign.End)
                     }
                 }
+                Legend(listOf(Triple(cc.pri, 12.dp, EM.t("نسبة الصواب", "correct")), Triple(cc.ink, 3.dp, EM.t("المتوقع لهذه الثقة", "expected for this confidence"))), Modifier.padding(top = 12.dp))
+                Row(
+                    Modifier.padding(top = 12.dp).fillMaxWidth().clip(r(16.dp)).background(cc.hintCont).padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top,
+                ) {
+                    Ill("lightbulb", 40.dp)
+                    Tx(
+                        if (bac) EM.t("ثقتك متوازنة تقريبًا. لكن 2 من أخطاء هذا الأسبوع كانت وأنت «متأكد»، في إشارة المشتق. جولة الإصلاح تبدأ بهما.", "Your confidence is nearly calibrated. Yet 2 of this week's mistakes came when you were \"sure\", on the sign of the derivative. The fix round starts with them.")
+                        else EM.t("عندما تقول «متأكد» تصيب 91%. خطآن فقط كانا وأنت متأكد، وهما أول ما تصلحه جولة الإصلاح.", "When you say \"sure\" you are right 91% of the time. Only two mistakes came while sure, and the fix round starts with them."),
+                        Modifier.weight(1f), style = L3.t.bodyS.copy(lineHeight = 1.55.em), color = cc.onHintCont,
+                    )
+                }
             }
-            Legend(listOf(Triple(cc.pri, 12.dp, EM.t("نسبة الصواب", "correct")), Triple(cc.ink, 3.dp, EM.t("المتوقع لهذه الثقة", "expected for this confidence"))), Modifier.padding(top = 12.dp))
-            Row(
-                Modifier.padding(top = 12.dp).fillMaxWidth().clip(r(16.dp)).background(cc.hintCont).padding(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top,
-            ) {
-                Ill("lightbulb", 40.dp)
-                Tx(
-                    if (bac) EM.t("ثقتك متوازنة تقريبًا. لكن 2 من أخطاء هذا الأسبوع كانت وأنت «متأكد»، في إشارة المشتق. جولة الإصلاح تبدأ بهما.", "Your confidence is nearly calibrated. Yet 2 of this week's mistakes came when you were \"sure\", on the sign of the derivative. The fix round starts with them.")
-                    else EM.t("عندما تقول «متأكد» تصيب 91%. خطآن فقط كانا وأنت متأكد، وهما أول ما تصلحه جولة الإصلاح.", "When you say \"sure\" you are right 91% of the time. Only two mistakes came while sure, and the fix round starts with them."),
-                    Modifier.weight(1f), style = L3.t.bodyS.copy(lineHeight = 1.55.em), color = cc.onHintCont,
+            Sec(EM.t("الدقة عبر الأسابيع", "Accuracy over the weeks"))
+            PCard(Modifier.padding(horizontal = 20.dp).fillMaxWidth()) {
+                LineChart(
+                    if (bac) listOf(61, 66, 70, 69, 74, 78) else listOf(70, 72, 76, 74, 79, 82),
+                    listOf(EM.t("أ1", "W1"), EM.t("أ2", "W2"), EM.t("أ3", "W3"), EM.t("أ4", "W4"), EM.t("أ5", "W5"), EM.t("الآن", "Now")), 40f, 100f, range,
                 )
             }
-        }
-        Sec(EM.t("الدقة عبر الأسابيع", "Accuracy over the weeks"))
-        PCard(Modifier.padding(horizontal = 20.dp).fillMaxWidth()) {
-            LineChart(
-                if (bac) listOf(61, 66, 70, 69, 74, 78) else listOf(70, 72, 76, 74, 79, 82),
-                listOf(EM.t("أ1", "W1"), EM.t("أ2", "W2"), EM.t("أ3", "W3"), EM.t("أ4", "W4"), EM.t("أ5", "W5"), EM.t("الآن", "Now")), 40f, 100f, range,
-            )
         }
         PList(Modifier.padding(top = 24.dp)) {
             Li(EM.t("تغطية المنهج", "Syllabus coverage"), sub = if (bac) EM.t("حسب وزن كل وحدة", "By unit weight") else EM.t("حسب الكتاب والوحدة", "By book and unit"), icon = "chart") { EM.go("mastery") }
@@ -182,7 +186,7 @@ internal fun StatsScreen(@Suppress("UNUSED_PARAMETER") p: P, c: Ctx) {
 
 /** one .pr-kpis tile: icon chip, the number (counting up), its label, the delta */
 @Composable
-private fun Kpi(m: Modifier, icon: String, icBg: Color, icFg: Color, v: Int, pct: Boolean, label: String, up: Boolean, delta: String, key: Any?) {
+private fun Kpi(m: Modifier, icon: String, icBg: Color, icFg: Color, v: Int, pct: Boolean, label: String, up: Boolean, delta: String?, key: Any?) {
     val c = L3.c
     val sh = r(16.dp)
     // border 1 + padding 12 (border-box)
@@ -196,6 +200,7 @@ private fun Kpi(m: Modifier, icon: String, icBg: Color, icFg: Color, v: Int, pct
             if (pct) withStyle(SpanStyle(fontSize = big.fontSize * .55f)) { append("%") }
         }, Modifier.lineBox(L3.t.sz(24f) * 1.1f), style = big)
         Tx(label, Modifier.padding(top = 2.dp), style = L3.t.micro.copy(lineHeight = 1.3.em, letterSpacing = 0.em), color = c.ink2)
+        if (delta == null) return@Column
         // span.delta is inline-flex (16 high, margin-top 4, baseline at its bottom) on a line of the tile's strut (16 px / 1.55)
         val (sH, sB) = strutDp()
         val above = maxOf(sB, 20.dp)

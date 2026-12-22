@@ -55,6 +55,9 @@ import androidx.compose.ui.unit.dp
 import com.ahmadmol.enmath.l3.core.D
 import com.ahmadmol.enmath.l3.core.EM
 import com.ahmadmol.enmath.l3.core.L3
+import com.ahmadmol.enmath.l3.core.Progress
+import com.ahmadmol.enmath.l3.core.dateName
+import com.ahmadmol.enmath.l3.core.rangeName
 import com.ahmadmol.enmath.l3.core.Mo
 import com.ahmadmol.enmath.l3.core.ScreenDef
 import com.ahmadmol.enmath.l3.core.mix
@@ -98,8 +101,8 @@ fun registerPlan() {
 
 /* ═══════════ plan fixtures ═══════════ */
 
-internal class Task(val icon: String, val title: Pair<String, String>, val min: Int, val ok: Boolean)
-internal class Day(val done: Boolean = false, val today: Boolean = false, val rest: Boolean = false, val items: List<Task> = emptyList())
+internal class Task(val icon: String, val title: Pair<String, String>, val min: Int, val ok: Boolean, val open: (() -> Unit)? = null)
+internal class Day(val done: Boolean = false, val today: Boolean = false, val rest: Boolean = false, val items: List<Task> = emptyList(), val missed: Boolean = false)
 
 private fun tk(icon: String, ar: String, en: String, min: Int, ok: Int) = Task(icon, ar to en, min, ok == 1)
 
@@ -149,9 +152,16 @@ internal val planGoal: SnapshotStateMap<String, GoalV> get() = EM.st.extra["plan
 private val planDay: SnapshotStateMap<String, Int> get() = EM.st.extra["planDay"] as SnapshotStateMap<String, Int>
 internal val focusCfg: FocusCfg get() = EM.st.extra["focus"] as FocusCfg
 
-internal fun goal(): GoalV = planGoal.getValue(EM.st.stage)
+internal fun goal(): GoalV =
+    if (EM.progress != null) GoalV(EM.st.goal[EM.st.stage] ?: 15, EM.studyDays.map { if (it) 1 else 0 }, EM.st.remind) else planGoal.getValue(EM.st.stage)
 internal fun weekMin(): Int = D["week"]["minutes"][EM.st.stage].list.sumOf { it.int }
-private fun week(): List<Day> = if (EM.isBac) WEEK_BAC else WEEK_G9
+private fun week(): List<Day> = EM.week()?.map { d ->
+    Day(d.done, d.today, d.rest, d.items.map { x -> Task(x.icon, x.title, x.min, x.ok, if (x.go.isEmpty()) null else ({ EM.go(x.go, x.p) })) }, d.missed)
+} ?: if (EM.isBac) WEEK_BAC else WEEK_G9
+/** the date of a day of the shown week, and the week's range */
+private fun dateOf(i: Int): Int = EM.progress?.let { Progress.civil(it.weekStart + i).third } ?: DATES[i]
+private fun dateText(i: Int): String = EM.progress?.let { EM.T(dateName(it.weekStart + i)) } ?: "${DATES[i]} ${dec()}"
+private fun weekText(): String = EM.progress?.let { EM.T(rangeName(it.weekStart, it.weekStart + 6)) } ?: "5 – 11 ${dec()}"
 private fun selDay(): Int = planDay[EM.st.stage] ?: D["week"]["today"].int
 private fun dec() = EM.t("كانون الأول", "Dec")
 
@@ -221,7 +231,7 @@ private fun Hero() {
                 }
                 Tx(nums(EM.t("$wk من $target دقيقة هذا الأسبوع", "$wk of $target minutes this week")), Modifier.padding(top = 4.dp), style = L3.t.label)
                 Tx(EM.t("${g.min} دقيقة يوميًا · $nd أيام دراسة", "${g.min} min a day · $nd study days"), Modifier.padding(top = 4.dp), style = L3.t.micro, color = c.ink2)
-                HeroBar(min(1f, wk.toFloat() / target))
+                HeroBar(if (target == 0) 1f else min(1f, wk.toFloat() / target))
                 Tx(
                     if (left > 0) EM.t("بقيت $left دقيقة لتبلغ هدف الأسبوع", "$left minutes to reach this week's goal") else EM.t("بلغت هدف الأسبوع", "You reached this week's goal"),
                     Modifier.padding(top = 8.dp), style = L3.t.micro.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.W600), color = c.pri,
@@ -263,7 +273,7 @@ private fun WeekBlock(head: String, link: (@Composable () -> Unit)? = null) {
     ) {
         Tx(head, Modifier.alignByBaseline().weight(1f), style = ts(17f, 600, 1.3f, L3.f.display))
         if (link != null) Box(Modifier.alignByBaseline()) { link() }
-        else Tx(nums("5 – 11 ${dec()}"), Modifier.alignByBaseline(), style = ts(12f, 600, 1.3f, dir = TextDirection.Ltr), color = c.ink3, maxLines = 1, softWrap = false)
+        else Tx(nums(weekText()), Modifier.alignByBaseline(), style = ts(12f, 600, 1.3f, dir = TextDirection.Ltr), color = c.ink3, maxLines = 1, softWrap = false)
     }
     Strip(week(), sel) { i -> planDay[EM.st.stage] = i; sel = i; swapped = true }
     key(sel) {
@@ -319,7 +329,7 @@ private fun Strip(W: List<Day>, sel: Int, onPick: (Int) -> Unit) {
                     when {
                         d.rest -> Ic("leaf", size = 16.dp, color = ink)
                         d.done -> Ic("check", size = 16.dp, color = ink)
-                        else -> Tx("${DATES[i]}", style = ts(13f, 700, 1f, L3.f.latin, tnum = true), color = ink)
+                        else -> Tx("${dateOf(i)}", style = ts(13f, 700, 1f, L3.f.latin, tnum = true), color = ink)
                     }
                 }
                 Tx(if (d.rest) "·" else "$done′", Modifier.lineBox(12f), style = ts(12f, 600, 1f, L3.f.latin), color = c.ink3, maxLines = 1)
@@ -335,8 +345,8 @@ private fun DayCard(i: Int) {
     val d = week()[i]; val days = D["week"]["days"].list
     val plan = d.items.sumOf { it.min }; val doneMin = D["week"]["minutes"][EM.st.stage][i].int
     val nDone = d.items.count { it.ok }
-    val whenS = "${EM.T(days[i])} ${DATES[i]} ${dec()}"
-    if (d.rest) {
+    val whenS = "${EM.T(days[i])} ${dateText(i)}"
+    if (d.rest || d.missed) {
         Row(
             Modifier.fillMaxWidth().dashed(1.dp, c.line, 16.dp).padding(17.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically,
@@ -345,8 +355,8 @@ private fun DayCard(i: Int) {
             else Fbt("leaf", 64.dp)
             Column(Modifier.weight(1f)) {
                 OverlineIn(whenS)
-                Tx(EM.t("يوم راحة", "Rest day"), Modifier.padding(top = 2.dp), style = L3.t.h3)
-                Tx(EM.t("لا مهام اليوم. الراحة جزء من الخطة.", "Nothing planned. Rest is part of the plan."), Modifier.padding(top = 4.dp), style = L3.t.micro, color = c.ink2)
+                Tx(if (d.missed) EM.t("لا نشاط", "No activity") else EM.t("يوم راحة", "Rest day"), Modifier.padding(top = 2.dp), style = L3.t.h3)
+                Tx(if (d.missed) EM.t("لا شيء مسجّل في هذا اليوم. المسار يبقى حيث توقفت.", "Nothing recorded on this day. The path stays where you left it.") else EM.t("لا مهام اليوم. الراحة جزء من الخطة.", "Nothing planned. Rest is part of the plan."), Modifier.padding(top = 4.dp), style = L3.t.micro, color = c.ink2)
             }
         }
         return
@@ -370,7 +380,7 @@ private fun DayCard(i: Int) {
             }
         }
         if (d.today) Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { Bar(min(1f, doneMin.toFloat() / plan)) }
+            Box(Modifier.weight(1f)) { Bar(if (plan == 0) 0f else min(1f, doneMin.toFloat() / plan)) }
             // .pg-dc-p: `font: 600 12px f-latin` → line-height normal; the Arabic fallback face makes the line 18
             Tx(nums(EM.t("$nDone من ${d.items.size} مهام", "$nDone of ${d.items.size} tasks")), style = ts(12f, 600, 1.5f), color = c.ink2)
         }
@@ -393,8 +403,9 @@ private fun DayCard(i: Int) {
                 }
             }
         }
-        if (d.today) Box(Modifier.padding(top = 12.dp)) {
-            Btn(EM.t("تابع خطة اليوم", "Continue today's plan"), block = true, icon = "play") { EM.go("lesson", mapOf("sid" to if (EM.isBac) "b5" else "g7")) }
+        val next = d.items.firstOrNull { !it.ok }?.open
+        if (d.today && (EM.progress == null || next != null)) Box(Modifier.padding(top = 12.dp)) {
+            Btn(EM.t("تابع خطة اليوم", "Continue today's plan"), block = true, icon = "play") { if (next != null) next() else EM.go("lesson", mapOf("sid" to if (EM.isBac) "b5" else "g7")) }
         }
     }
 }
@@ -425,6 +436,16 @@ private fun PlanBac(title: String) {
 }
 
 private val PHASES = listOf(Triple("إكمال المنهج" to "Cover the syllabus", 82, "حتى 28 شباط" to "to 28 Feb"), Triple("التثبيت والمراجعة" to "Consolidate", 56, "آذار ونيسان" to "Mar – Apr"), Triple("امتحانات تجريبية" to "Mock exams", 25, "حتى الامتحان" to "to the exam"))
+
+/** the three phases counted back from the exam: mock exams in the last 25 days, consolidation in the 56 before, the syllabus until then */
+private fun phases(): List<Triple<Pair<String, String>, Int, Pair<String, String>>> {
+    val pr = EM.progress ?: return PHASES
+    val left = EM.me()["examDays"].int
+    val exam = pr.today + left
+    fun until(d: Long) = dateName(d).let { "حتى ${it.first}" to "to ${it.second}" }
+    return listOf(Triple(PHASES[0].first, left - 81, until(exam - 81)), Triple(PHASES[1].first, minOf(56, left - 25), until(exam - 25)), Triple(PHASES[2].first, minOf(25, left), PHASES[2].third))
+        .filter { it.second > 0 }.ifEmpty { listOf(Triple(PHASES[2].first, 1, PHASES[2].third)) }
+}
 
 /** .pg-cd: the exam countdown, readiness and the three phases */
 @Composable
@@ -482,7 +503,7 @@ private fun Countdown() {
             }
             PhaseBars()
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                PHASES.forEachIndexed { i, x ->
+                phases().forEachIndexed { i, x ->
                     Column(Modifier.weight(1f).graphicsLayer { alpha = if (i == 0) 1f else .72f }) {
                         Tx(EM.T(x.first), style = ts(12f, 600, 1.35f), color = White)
                         Tx(EM.T(x.third), style = ts(12f, 500, 1.35f), color = White)
@@ -498,7 +519,7 @@ private fun PhaseBars() {
     val a = remember { Animatable(if (Mo.still) 1f else 0f) }
     LaunchedEffect(Unit) { if (!Mo.still) { kotlinx.coroutines.delay(200); a.animateTo(1f, tween(1100, easing = Mo.dec)) } }
     Row(Modifier.padding(top = 16.dp).fillMaxWidth().height(8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        PHASES.forEachIndexed { i, x ->
+        phases().forEachIndexed { i, x ->
             Box(Modifier.weight(x.second.toFloat()).fillMaxHeight().clip(r(5.dp)).background(White.copy(alpha = .22f))) {
                 if (i == 0) Box(Modifier.fillMaxHeight().fillMaxWidth(a.value).clip(r(5.dp)).background(White))
             }
@@ -514,6 +535,13 @@ private val PRI = listOf(
     Pri("الأعداد العقدية" to "Complex numbers", 10, 20, "مستقل · مناسب لأيام التعب" to "Independent · good for tired days"),
 )
 
+/** the units with the most weight still open, from the student's own mastery; null = the demo list */
+private fun livePri(): List<Pri>? = if (EM.progress == null) null else D["curriculum"]["bac"].list.flatMap { it["units"].list }
+    .sortedByDescending { it["w"].dbl * (1 - it["p"].dbl) }.take(4).map { u ->
+        val p = (u["p"].dbl * 100).toInt()
+        Pri(u.ae, u["w"].int, p, "بقي ${100 - p}% من مهاراتها" to "${100 - p}% of its skills left")
+    }
+
 /** priorities by exam weight (BAC) */
 @Composable
 private fun Priorities() {
@@ -521,7 +549,7 @@ private fun Priorities() {
     Column(Modifier.padding(horizontal = 20.dp)) {
         // .card padding 0 inside its 1 px border; .pg-pri + .pg-pri { border-top: 1px } adds a pixel to each next row
         Card(pad = androidx.compose.foundation.layout.PaddingValues(1.dp)) {
-            PRI.forEachIndexed { i, x ->
+            (livePri() ?: PRI).forEachIndexed { i, x ->
                 Row(
                     Modifier.fillMaxWidth().drawBehind { if (i > 0) drawLine(c.line, Offset(0f, .5.dp.toPx()), Offset(size.width, .5.dp.toPx()), 1.dp.toPx()) }
                         .padding(start = 16.dp, end = 16.dp, top = if (i > 0) 13.dp else 12.dp, bottom = 12.dp),

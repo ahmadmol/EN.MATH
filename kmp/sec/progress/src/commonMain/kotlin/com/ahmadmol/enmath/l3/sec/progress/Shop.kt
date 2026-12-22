@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.em
 import com.ahmadmol.enmath.l3.core.D
 import com.ahmadmol.enmath.l3.core.DlgAction
 import com.ahmadmol.enmath.l3.core.EM
+import com.ahmadmol.enmath.l3.core.J
 import com.ahmadmol.enmath.l3.core.L3
 import com.ahmadmol.enmath.l3.core.L3Colors
 import com.ahmadmol.enmath.l3.core.Mo
@@ -116,8 +117,12 @@ internal fun GemsScreen() {
                 Box(Modifier.layoutMargin(-10f, -14f, -8f)) { Ill("gems", 112.dp) }
             }
             Row(Modifier.padding(top = 16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Cap(Modifier.weight(1f), EM.t("اليوم", "Today"), "30/40", .75f, EM.t("يمكن كسب 10 أخرى اليوم", "10 more can be earned today"), clk)
-                Cap(Modifier.weight(1f), EM.t("هذا الأسبوع", "This week"), "85/120", 85f / 120f, EM.t("و35 أخرى هذا الأسبوع", "35 more this week"), clk)
+                val day = EM.progress?.gemsToday ?: 30
+                val week = EM.progress?.gemsWeek ?: 85
+                val dayLeft = minOf(40 - day, 120 - week)
+                val weekLeft = 120 - week
+                Cap(Modifier.weight(1f), EM.t("اليوم", "Today"), "$day/40", day / 40f, EM.t("يمكن كسب $dayLeft أخرى اليوم", "$dayLeft more can be earned today"), clk)
+                Cap(Modifier.weight(1f), EM.t("هذا الأسبوع", "This week"), "$week/120", week / 120f, EM.t("و$weekLeft أخرى هذا الأسبوع", "$weekLeft more this week"), clk)
             }
             val dash = mix(c.gem, .30f, c.line)
             Row(
@@ -132,9 +137,10 @@ internal fun GemsScreen() {
         }
         Banner("info", EM.t("الجواهر للتزيين فقط: إطارات الصورة وخلفيات الغرفة ومظاهر المسار والشارات. لا تشتري تلميحات ولا محتوى، ولا تُشترى بالمال.", "Gems are cosmetic only: picture frames, room backgrounds, path looks and badges. They never buy hints or content, and are never sold for money."), Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp), cls = "hint")
         Btn(EM.t("افتح المتجر", "Open the shop"), Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp), block = true, icon = "bag") { EM.go("shop") }
-        Sec(EM.t("آخر الحركات", "Recent activity"))
-        PList {
-            D["ledger"].list.forEach { x ->
+        val moves = EM.progress?.let(::earned) ?: D["ledger"].list
+        if (moves.isNotEmpty()) Sec(EM.t("آخر الحركات", "Recent activity"))
+        if (moves.isNotEmpty()) PList {
+            moves.forEach { x ->
                 val v = x["v"].int
                 Li(T(x), sub = T(x["when"]), icon = if (v > 0) "plus" else "bag", tile = if (v > 0) "gem" else "mute", sm = true, chev = false, end = {
                     Tx(sg(v), style = L3.t.num(15f, 700), color = if (v > 0) c.gem else c.ink2)
@@ -146,6 +152,17 @@ internal fun GemsScreen() {
             earn.forEach { (i, s, v) -> Li(s, icon = i, sm = true, chev = false, end = { Tx(sg(v), style = L3.t.num(13f, 400), color = c.gem) }) }
         }
     }
+}
+
+/** the last gems the student earned and spent, newest first */
+private fun earned(pr: com.ahmadmol.enmath.l3.core.Progress): List<J> = pr.sessions.filter { it.gems != 0 }.takeLast(6).reversed().map { s ->
+    val st = D["path"][EM.st.stage]["sections"].list.flatMap { it["stations"].list }.firstOrNull { it["id"].str == s.sid }
+    val name = if (s.kind == "buy") byId(s.item).let { (it?.ar ?: "المتجر") to (it?.en ?: "Shop") } else if (st != null) st["ar"].str to st["en"].str else when (s.kind) {
+        "quiz" -> "اختبار قصير" to "Quiz"; "unit" -> "اختبار الوحدة" to "Unit test"; "testout" -> "اختبار التخطي" to "Test out"
+        "game" -> "لعبة" to "Game"; "hunt" -> "صيّاد الأخطاء" to "Error hunter"; else -> "محطة" to "Station"
+    }
+    val ago = com.ahmadmol.enmath.l3.core.ago(pr.today - s.day)
+    J.of(mapOf("ar" to name.first, "en" to name.second, "v" to s.gems, "when" to ago))
 }
 
 /** one cap of the wallet: label and count, the gem bar (grows in), a note */
@@ -319,7 +336,6 @@ private fun StateTx(s: String, icon: String?, col: Color, num: String? = null) {
 
 /** the shop's tap: equip what is owned; buy (dialog) what is not; shields stack to 3 */
 private fun act(it: Item) {
-    val st = EM.st.stage
     fun equip() {
         val l = PS.look()
         when (it.cat) {
@@ -340,7 +356,7 @@ private fun act(it: Item) {
         EM.dialog(
             EM.t("اشترِ درع السلسلة؟", "Buy a streak shield?"), EM.t("${it.price} جوهرة. يحمي يومًا تفوته تلقائيًا.", "${it.price} gems. It protects one missed day automatically."), icon = "shield",
             actions = listOf(DlgAction(EM.t("ليس الآن", "Not now")), DlgAction(EM.t("اشترِ", "Buy"), "pri", act = {
-                EM.st.gems[st] = (EM.st.gems[st] ?: 0) - it.price; PS.setShields(PS.shields() + 1); EM.toast(EM.t("أُضيف درع", "Shield added"), "check")
+                PS.buyShield(it.price); EM.toast(EM.t("أُضيف درع", "Shield added"), "check")
             })),
         )
         return
@@ -354,7 +370,7 @@ private fun act(it: Item) {
     EM.dialog(
         EM.t("اشترِ «${it.name}»؟", "Buy \"${it.name}\"?"), icon = "gem", tone = "gem",
         actions = listOf(DlgAction(EM.t("ليس الآن", "Not now")), DlgAction(EM.t("اشترِ واستخدم", "Buy & use"), "pri", act = {
-            EM.st.gems[st] = (EM.st.gems[st] ?: 0) - it.price; PS.own(it.id); equip(); EM.toast(EM.t("أصبح لك", "It is yours"), "check")
+            EM.buy(it.id, it.price); PS.own(it.id); equip(); EM.toast(EM.t("أصبح لك", "It is yours"), "check")
         })),
         extra = {
             Column(Modifier.fillMaxWidth()) {

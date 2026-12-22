@@ -1,0 +1,8 @@
+-- 2 → 3: what a session was about (a game, an exam, a shop item) with its score, and the small choices. specs/progress-persistence.md
+ALTER TABLE session ADD COLUMN item TEXT;
+ALTER TABLE session ADD COLUMN score INTEGER;
+
+CREATE TABLE pref (
+    key TEXT NOT NULL PRIMARY KEY,
+    value TEXT NOT NULL
+);

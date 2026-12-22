@@ -234,7 +234,7 @@ private fun MeHub(cx: Ctx) {
 private fun MeHead() {
     val c = L3.c
     val s = EM.me(); val bac = EM.isBac
-    val xpTo = if (bac) 4500 else 1500
+    val xpTo = s["xpTo"].takeUnless { it.isNull }?.int ?: if (bac) 4500 else 1500
     val sh = r(24.dp)
     Row(
         Modifier.padding(horizontal = 20.dp).fillMaxWidth().elev(1, sh, c).hl(sh, c).clip(sh)
@@ -268,10 +268,11 @@ private fun MeHead() {
 private fun SegProgress(bac: Boolean) {
     val c = L3.c
     val s = EM.me()
-    val lv = if (bac) listOf(4, 3, 3, 1, 1, 2, 2, 0, 0, 0, 0, 3, 2, 2, 1, 0, 0, 0, 0, 0, 0, 0) else listOf(4, 3, 3, 2, 1, 1) + List(16) { 0 }
+    val live = EM.progress
+    val lv = if (live != null) D["skills"][EM.st.stage].list.flatMap { u -> u["s"].list.map { it.int } } else if (bac) listOf(4, 3, 3, 1, 1, 2, 2, 0, 0, 0, 0, 3, 2, 2, 1, 0, 0, 0, 0, 0, 0, 0) else listOf(4, 3, 3, 2, 1, 1) + List(16) { 0 }
     val mins = D["week"]["minutes"][EM.st.stage].list.sumOf { it.int }
     Row(Modifier.padding(horizontal = 20.dp).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("$mins" to EM.t("دقيقة هذا الأسبوع", "min this week"), "${if (bac) 71 else 82}%" to EM.t("دقة الإجابات", "accuracy"), "${if (bac) 58 else 64}%" to EM.t("من أول مرة", "first try"))
+        listOf("$mins" to EM.t("دقيقة هذا الأسبوع", "min this week"), "${live?.accuracy ?: if (bac) 71 else 82}%" to EM.t("دقة الإجابات", "accuracy"), "${live?.firstTry ?: if (bac) 58 else 64}%" to EM.t("من أول مرة", "first try"))
             .forEach { (v, l) ->
                 // padding 12 + the 1px border; b: `font: 600 1.25rem Inter` resets line-height to normal (24.5);
                 // small sits inline in the card, so its line is the card's strut (24.8), not 12 × 1.55
@@ -291,15 +292,17 @@ private fun SegProgress(bac: Boolean) {
         Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             lv.chunked(11).forEach { rowL ->
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    rowL.forEach { l ->
-                        val bg = when (l) { 1 -> mix(c.pri, .22f, c.surface3); 2 -> mix(c.pri, .45f, c.surface3); 3 -> c.pri; 4 -> c.gold; else -> c.surface3 }
+                    // a short last row keeps the tile size
+                    (rowL + List(if (live != null) 11 - rowL.size else 0) { -1 }).forEach { l ->
+                        val bg = when (l) { -1 -> Color.Transparent; 1 -> mix(c.pri, .22f, c.surface3); 2 -> mix(c.pri, .45f, c.surface3); 3 -> c.pri; 4 -> c.gold; else -> c.surface3 }
                         Box(Modifier.weight(1f).aspectRatio(1f).clip(r(4.dp)).background(bg))
                     }
                 }
             }
         }
         Tx(
-            if (bac) EM.t("المشتقات تحتاج دعمًا: وزنها في الامتحان كبير.", "Derivatives need support: they weigh a lot in the exam.")
+            if (live != null) lv.count { it >= 3 }.let { n -> EM.t("الثابتة والمتقنة: $n من ${lv.size}.", "Proficient or mastered: $n of ${lv.size}.") }
+            else if (bac) EM.t("المشتقات تحتاج دعمًا: وزنها في الامتحان كبير.", "Derivatives need support: they weigh a lot in the exam.")
             else EM.t("مهارة متقنة واحدة و2 ثابتتان. التالية: الكسور المختزلة.", "1 mastered and 2 proficient. Next: reduced fractions."),
             Modifier.padding(top = 8.dp), style = L3.t.micro, color = c.ink2,
         )
@@ -315,7 +318,7 @@ private fun SegProgress(bac: Boolean) {
             else EM.t("${s["streak"].int} أيام · ${s["shields"].int} درع", "${s["streak"].int} days · ${s["shields"].int} shields"),
             icon = if (bac) "calendar" else "flame", tile = if (bac) "" else "acc",
         ) { EM.go("streak") }
-        if (bac) Li(EM.t("سجل الامتحانات التجريبية", "Mock exam history"), sub = EM.t("آخر نتيجة 141/200 (تقديرية)", "Last 141/200 (estimate)"), icon = "history") { EM.go("exam-history") }
+        if (bac) Li(EM.t("سجل الامتحانات التجريبية", "Mock exam history"), sub = (EM.progress?.let { pr -> pr.exams.lastOrNull()?.score?.let { EM.t("آخر نتيجة $it/200 (تقديرية)", "Last $it/200 (estimate)") } ?: EM.t("لا امتحانات بعد", "No exams yet") } ?: EM.t("آخر نتيجة 141/200 (تقديرية)", "Last 141/200 (estimate)")), icon = "history") { EM.go("exam-history") }
         Li(EM.t("تقرير لولي الأمر", "Guardian report"), sub = EM.t("ملخص هادئ للأسبوع، يُشارك من جهازك", "A calm weekly summary, shared from your device"), icon = "file") { EM.go("report") }
     }
 }
@@ -328,17 +331,22 @@ private fun SegPlan(bac: Boolean) {
         // span.overline is inline in the button: its line is the strut (24.8)
         val ov = EM.t("خطة اليوم", "Today's plan")
         Tx(if (EM.st.lang == "en") ov.uppercase() else ov, style = L3.t.overline.copy(lineHeight = (STRUT / 12f).em), color = c.ink3)
+        val live = EM.progress
+        val goal = EM.st.goal[EM.st.stage] ?: 15
+        val next = EM.week()?.firstOrNull { it.today }?.items?.firstOrNull { !it.ok }
+        val did = live?.let { it.week[com.ahmadmol.enmath.l3.core.Progress.weekday(it.today)] } ?: 0
         Tx(
-            if (bac) EM.t("45 دقيقة: النهايات ثم مراجعة المشتقات", "45 min: limits, then derivatives review") else EM.t("3 محطات: الكسور المختزلة", "3 stations: reduced fractions"),
+            if (live != null) next?.let { EM.T(it.title) } ?: EM.t("أنهيت مهام اليوم", "Today is done")
+            else if (bac) EM.t("45 دقيقة: النهايات ثم مراجعة المشتقات", "45 min: limits, then derivatives review") else EM.t("3 محطات: الكسور المختزلة", "3 stations: reduced fractions"),
             Modifier.padding(top = 4.dp), style = L3.t.h2,
         )
-        Bar(if (bac) .4f else 2f / 3f, Modifier.padding(top = 12.dp))
-        Tx(if (bac) EM.t("18 من 45 دقيقة", "18 of 45 min") else EM.t("2 من 3 محطات", "2 of 3 stations"), Modifier.padding(top = 8.dp), style = L3.t.micro, color = c.ink2)
+        Bar(if (live != null) (did.toFloat() / goal).coerceAtMost(1f) else if (bac) .4f else 2f / 3f, Modifier.padding(top = 12.dp))
+        Tx(if (live != null) EM.t("$did من $goal دقيقة", "$did of $goal min") else if (bac) EM.t("18 من 45 دقيقة", "18 of 45 min") else EM.t("2 من 3 محطات", "2 of 3 stations"), Modifier.padding(top = 8.dp), style = L3.t.micro, color = c.ink2)
     }
     Sec(EM.t("أدوات الخطة", "Plan tools"))
     MeList {
         Li(EM.t("جلسة تركيز", "Focus session"), sub = EM.t("25 دقيقة بلا مقاطعة", "25 minutes, no interruptions"), icon = "focus", tile = "hint") { EM.go("focus") }
-        Li(EM.t("الهدف اليومي", "Daily goal"), sub = if (bac) EM.t("45 دقيقة · 5 أيام في الأسبوع", "45 min · 5 days a week") else EM.t("15 دقيقة يوميًا", "15 minutes a day"), icon = "target") { EM.go("goal-edit") }
+        Li(EM.t("الهدف اليومي", "Daily goal"), sub = if (EM.progress != null) EM.studyDays.count { it }.let { n -> EM.t("${EM.st.goal[EM.st.stage] ?: 15} دقيقة · أيام الدراسة $n", "${EM.st.goal[EM.st.stage] ?: 15} min · $n study days") } else if (bac) EM.t("45 دقيقة · 5 أيام في الأسبوع", "45 min · 5 days a week") else EM.t("15 دقيقة يوميًا", "15 minutes a day"), icon = "target") { EM.go("goal-edit") }
         if (bac) Li(EM.t("موعد الامتحان", "Exam date"), sub = "${EM.T(s["examDate"])} · `${s["examDays"].int}` ${EM.t("يومًا", "days")}", icon = "calendar", tile = "acc") { EM.open("edit-exam-date") }
         Li(EM.t("التذكير اليومي", "Daily reminder"), sub = "${EM.t("الساعة", "At")} `${EM.st.reminder}`", icon = "bell") { EM.go("settings") }
     }
@@ -347,7 +355,7 @@ private fun SegPlan(bac: Boolean) {
 @Composable
 private fun SegAch(bac: Boolean) {
     val c = L3.c
-    val ach = D["achievements"].list.filter { !it["bac"].bool || bac }.take(6)
+    val ach = EM.achievements().take(6)
     Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ach.chunked(3).forEach { row ->
             Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -715,7 +723,9 @@ private fun exportSheet() = EM.sheet {
     }
 }
 
-private fun deleteAll() = EM.dialog(
+private fun deleteAll() {
+    var typed = ""
+    EM.dialog(
     EM.t("حذف كل البيانات؟", "Delete all data?"),
     EM.t("سيُحذف تقدّمك وأخطاؤك وجواهرك من هذا الجهاز نهائيًا. لا يمكن استعادتها إلا من نسخة احتياطية.", "Your progress, mistakes and gems will be removed from this device for good. Only a backup can bring them back."),
     icon = "trash", tone = "bad",
@@ -726,16 +736,23 @@ private fun deleteAll() = EM.dialog(
                 EM.t("تأكيد أخير", "Final confirmation"), EM.t("اكتب «حذف» للتأكيد.", "Type \"delete\" to confirm."), icon = "alert", tone = "bad", modal = true,
                 extra = {
                     var v by remember { mutableStateOf("") }
-                    Field(v, { v = it }, Modifier.padding(top = 12.dp).fillMaxWidth())
+                    Field(v, { v = it; typed = it.trim() }, Modifier.padding(top = 12.dp).fillMaxWidth())
                 },
                 actions = listOf(
                     DlgAction(EM.t("إلغاء", "Cancel")),
-                    DlgAction(EM.t("احذف نهائيًا", "Delete for good"), "danger", act = { EM.toast(EM.t("في النموذج: لم يُحذف شيء.", "Prototype: nothing was deleted."), icon = "info") }),
+                    DlgAction(EM.t("احذف نهائيًا", "Delete for good"), "danger", act = {
+                        when {
+                            EM.progress == null -> EM.toast(EM.t("في النموذج: لم يُحذف شيء.", "Prototype: nothing was deleted."), icon = "info")
+                            typed == "حذف" || typed.lowercase() == "delete" -> { EM.wipe(); EM.reset("onboarding"); EM.toast(EM.t("حُذفت كل البيانات", "All data deleted"), icon = "check") }
+                            else -> EM.toast(EM.t("لم يُحذف شيء: اكتب «حذف» أولًا.", "Nothing was deleted: type \"delete\" first."), icon = "info")
+                        }
+                    }),
                 ),
             )
         }),
     ),
 )
+}
 
 /* ═══════════ profiles on this device (SCR-ME-04) ═══════════ */
 
@@ -745,7 +762,7 @@ private fun SwitchProfile() {
     SheetH2(EM.t("من يدرس الآن؟", "Who is studying now?"))
     Tx(EM.t("ملفات محفوظة على هذا الجهاز فقط.", "Profiles saved on this device only."), Modifier.padding(top = 4.dp), style = L3.t.bodyS, color = c.ink2)
     Column(Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("g9" to EM.t("التاسع · المستوى 7", "Grade 9 · level 7"), "bac" to EM.t("البكالوريا · المستوى 14", "Baccalaureate · level 14")).forEach { (st, sub) ->
+        listOf("g9" to D["students"]["g9"]["level"].int.let { EM.t("التاسع · المستوى $it", "Grade 9 · level $it") }, "bac" to D["students"]["bac"]["level"].int.let { EM.t("البكالوريا · المستوى $it", "Baccalaureate · level $it") }).forEach { (st, sub) ->
             val on = EM.st.stage == st
             Opt(on, onClick = {
                 EM.closeTop(); EM.set { stage = st }; EM.reset("home")
@@ -887,17 +904,22 @@ private fun civil(y0: Int, m: Int, d: Int): Long {
 private fun ExamDate(p: P) {
     val c = L3.c
     @Suppress("UNCHECKED_CAST") val pd = p["d"] as? Map<String, Any?> ?: emptyMap()
-    var day by remember { mutableIntStateOf(pd.int("day", 20)) }
-    var m by remember { mutableIntStateOf(pd.int("m", 4)) }
-    var y by remember { mutableIntStateOf(pd.int("y", 2027)) }
+    // the student's own date: day and month are kept, the year is the next one it falls in
+    val pr = EM.progress
+    var day by remember { mutableIntStateOf(if (pr != null) EM.st.examD else pd.int("day", 20)) }
+    var m by remember { mutableIntStateOf(if (pr != null) EM.st.examM else pd.int("m", 4)) }
+    var y by remember { mutableIntStateOf(if (pr != null) com.ahmadmol.enmath.l3.core.Progress.civil(com.ahmadmol.enmath.l3.core.nextDate(pr.today, m + 1, day)).first else pd.int("y", 2027)) }
     // new Date(y, m, day) − new Date(2026, 11, 8): JS rolls an overflowing day into the next month
-    val days = civil(y, m + 1, 1) + day - 1 - civil(2026, 12, 8)
+    val days = if (pr != null) com.ahmadmol.enmath.l3.core.nextDate(pr.today, m + 1, day) - pr.today else civil(y, m + 1, 1) + day - 1 - civil(2026, 12, 8)
+    fun keep(mm: Int, d: Int, unknown: Boolean) { if (pr != null) { EM.st.examM = mm; EM.st.examD = d; EM.st.examUnknown = unknown } }
+    val len = if (pr == null) 31 else listOf(31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)[m]
+    LaunchedEffect(len) { if (day > len) day = len }
     SheetH2(EM.t("موعد امتحان البكالوريا", "Baccalaureate exam date"))
     Tx(EM.t("تُبنى خطتك العكسية من هذا الموعد.", "Your backward plan is built from this date."), Modifier.padding(top = 4.dp), style = L3.t.bodyS, color = c.ink2)
     Row(Modifier.padding(top = 16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         DateCol(1f, "$day", true, EM.t("اليوم", "Day"), { day = ((day - 1 + 1 + 31) % 31) + 1 }, { day = ((day - 1 - 1 + 31) % 31) + 1 })
         DateCol(1.4f, EM.T(MONTHS[m]), false, EM.t("الشهر", "Month"), { m = (m + 1 + 12) % 12 }, { m = (m - 1 + 12) % 12 })
-        DateCol(1f, "$y", true, EM.t("السنة", "Year"), { y = max(2026, min(2028, y + 1)) }, { y = max(2026, min(2028, y - 1)) })
+        if (pr == null) DateCol(1f, "$y", true, EM.t("السنة", "Year"), { y = max(2026, min(2028, y + 1)) }, { y = max(2026, min(2028, y - 1)) })
     }
     Column(
         Modifier.padding(top = 16.dp).fillMaxWidth().clip(r(16.dp)).background(c.priSoft).padding(16.dp),
@@ -907,8 +929,8 @@ private fun ExamDate(p: P) {
         Tx(EM.t("يومًا حتى الامتحان", "days until the exam"), style = ts(13f, 500, 24.8f / 13f), color = c.ink2)
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Btn(EM.t("احفظ الموعد", "Save date"), block = true, size = "lg") { EM.closeTop(); EM.toast(EM.t("حُدّث الموعد وأُعيد بناء الخطة.", "Date updated and the plan rebuilt."), icon = "check") }
-        Btn(EM.t("لا أعرف بعد", "I don't know yet"), kind = "txt", block = true) { EM.closeTop(); EM.toast(EM.t("سنفترض منتصف أيار حتى تحدده.", "We will assume mid-May until you set it."), icon = "info") }
+        Btn(EM.t("احفظ الموعد", "Save date"), block = true, size = "lg") { keep(m, minOf(day, len), false); EM.closeTop(); EM.toast(EM.t("حُدّث الموعد وأُعيد بناء الخطة.", "Date updated and the plan rebuilt."), icon = "check") }
+        Btn(EM.t("لا أعرف بعد", "I don't know yet"), kind = "txt", block = true) { keep(4, 17, true); EM.closeTop(); EM.toast(EM.t("سنفترض منتصف أيار حتى تحدده.", "We will assume mid-May until you set it."), icon = "info") }
     }
 }
 

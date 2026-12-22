@@ -25,6 +25,21 @@ object Drafts {
     fun questions(lessonId: String): List<J> = root["questions"].list.filter { it["lesson"].str == lessonId }
     fun question(id: String): J = byId[id] ?: J.of(null)
 
+    /**
+     * The two geometry units whose lessons the bank and the app's curriculum outline split differently: bank lesson → outline lesson,
+     * 0 = the outline does not list it. The bank follows the book; the outline is the site's.
+     */
+    private val RENUMBERED = mapOf("geo-1" to listOf(0, 1, 2, 0), "geo-4" to listOf(0, 1, 2))
+
+    /** the curriculum's id of a draft lesson ("alg-1-3"), null when the app's outline does not list that lesson */
+    fun curriculumId(lessonId: String): String? {
+        val l = lesson(lessonId)
+        val u = root["units"].list.firstOrNull { it["id"].str == l["unit"].str } ?: return null
+        val unit = "${u["book"].str}-${u["n"].int}"
+        val n = RENUMBERED[unit]?.getOrNull(l["n"].int - 1) ?: l["n"].int
+        return if (n == 0) null else "$unit-$n"
+    }
+
     /** the player keys of the questions the app grades on its own */
     fun playable(lessonId: String): List<String> = questions(lessonId).filter { it.has("item") }.map { KEY + it["id"].str }
 
