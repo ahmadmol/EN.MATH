@@ -49,3 +49,18 @@ dependencies {
     implementation(project(":data"))  // the composition root injects the device store (specs/profile-persistence.md)
     implementation(libs.android.activity)
 }
+
+// CONT-5 (specs/content-bank.md): a release build stops while the app holds a question no teacher has approved
+val checkContentApproved by tasks.registering {
+    val list = rootProject.layout.projectDirectory.file("ex/src/commonMain/kotlin/com/ahmadmol/enmath/l3/ex/ContentReview.kt").asFile
+    inputs.file(list)
+    doLast {
+        val lines = list.readText().substringAfter("\"\"\"").substringBefore("\"\"\"").trim().lines().map { it.trim().split('|') }
+        val open = lines.filter { it.size != 4 || it[1] != "approved" || it[2].isBlank() || it[3].isBlank() }
+        if (open.isNotEmpty()) throw GradleException(
+            "${open.size} of ${lines.size} content entries are not approved, so this release build stops: " + open.take(8).joinToString { it[0] } +
+                (if (open.size > 8) " …" else "") + ". Approve them in ${list.name}: id|approved|reviewer|date",
+        )
+    }
+}
+tasks.configureEach { if (name == "preReleaseBuild") dependsOn(checkContentApproved) }

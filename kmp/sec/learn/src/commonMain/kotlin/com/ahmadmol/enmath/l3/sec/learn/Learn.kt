@@ -262,6 +262,10 @@ private fun Quick(items: List<Triple<String, String, String>>) {
     }
 }
 
+/** the games' own door (EX-7, specs/games.md); the demo keeps the site's two shortcuts */
+@Composable
+private fun GamesLink() { if (EM.progress != null) Quick(listOf(Triple("gamepad", EM.t("الألعاب: تدرّب بيديك", "Games: practise with your hands"), "games"))) }
+
 /** the unit art box of a unit card (72, current 88) with its done / hourglass badge */
 @Composable
 private fun UnitArt(b: J, u: J, cur: Boolean, soon: Boolean) {
@@ -407,6 +411,7 @@ private fun ColumnScope.CurG9() {
         }
     }
     Quick(listOf(Triple("skillmap", EM.t("خريطة المهارات", "Skill map"), "skillmap"), Triple("book", EM.t("آخر درس فتحته", "Last lesson opened"), "lesson-ref")))
+    GamesLink()
     Sec(EM.t("الوحدات", "Units"))
     UnitList(us.mapIndexed { k, u -> Triple(u, bi, k) })
 }
@@ -431,6 +436,7 @@ private fun ColumnScope.CurBac() {
         }
     }
     Quick(listOf(Triple("exam", EM.t("أسئلة الدورات", "Past papers"), "exams"), Triple("function", EM.t("دراسة تابع", "Function study"), "fn-study")))
+    GamesLink()
     Chips(
         listOf(
             ChipItem("all", EM.t("الكل", "All")), ChipItem("p1", EM.t("الجزء الأول", "Part 1")), ChipItem("p2", EM.t("الجزء الثاني", "Part 2")),

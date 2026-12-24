@@ -118,6 +118,7 @@ object QT {
 object Items {
     fun get(stage: String, key: String): J =
         if (key.startsWith(Drafts.KEY)) Drafts.item(key)
+        else if (key.startsWith(Bank.KEY)) Bank.item(key)
         else ItemBank.root[stage][key].takeUnless { it.isNull } ?: ItemBank.root["g9"][key]
     /** the item keys of a stage, in the order of EM.items */
     fun keys(stage: String): List<String> = ItemBank.root[stage].keys

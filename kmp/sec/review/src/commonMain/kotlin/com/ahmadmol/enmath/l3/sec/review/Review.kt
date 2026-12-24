@@ -724,7 +724,7 @@ private fun LiveReview(pp: P, pr: Progress, mine: List<Rev>) {
     val onTime = remember { round.any { it.d.due <= pr.today } }
     if (pp["go"] != null) {
         fun own(ts: List<com.ahmadmol.enmath.l3.core.Try>) = ts.mapIndexed { i, t -> t.copy(lesson = round.getOrNull(i)?.d?.lesson) }
-        com.ahmadmol.enmath.l3.sec.player.PlayerHost(remember { round.map { it.item } }, noFix = true, onExit = { stopReview(own(it)) }, onDone = { ok, total, tries ->
+        com.ahmadmol.enmath.l3.sec.player.PlayerHost(remember { round.map { com.ahmadmol.enmath.l3.ex.Bank.twin(it.item) } }, noFix = true, onExit = { stopReview(own(it)) }, onDone = { ok, total, tries ->
             EM.finish("review", own(tries), ok * 5, gems = if (onTime) 5 else 0); if (onTime) com.ahmadmol.enmath.l3.core.Energy.fill()
             EM.go("smart-review", p("done" to 1, "ok" to ok, "total" to total, "early" to if (onTime) null else 1, "ls" to round.joinToString(",") { it.d.lesson }), replace = true, anim = "up")
         })

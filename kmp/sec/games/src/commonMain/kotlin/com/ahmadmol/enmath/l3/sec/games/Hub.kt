@@ -244,7 +244,7 @@ internal fun Intro(p: P, state: String) {
                 Tx(EM.t("طريقة اللعب", "How to play"), style = L3.t.h3.copy(fontFamily = L3.f.display, lineHeight = 1.4.em))
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                G.rules.forEachIndexed { k, r ->
+                (HAND_RULES[g]?.takeIf { EM.progress != null } ?: G.rules).forEachIndexed { k, r ->
                     val sh = RoundedCornerShape(16.dp)
                     Row(
                         Modifier.fillMaxWidth().elev(1, sh, c).hl(sh, c).clip(sh).background(c.surface).border(1.dp, c.line, sh)

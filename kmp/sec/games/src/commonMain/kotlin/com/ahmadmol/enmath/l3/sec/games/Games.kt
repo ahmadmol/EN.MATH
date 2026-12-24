@@ -101,7 +101,7 @@ fun registerGames() {
     EM.reg(ScreenDef("game-intro", "games", "تعريف اللعبة", "Game intro", tab = "home", modal = true, cls = "gm-play", states = listOf("default", "locked")) { p, c -> Intro(p, c.state) })
     for (g in listOf("g1", "g2", "g3", "g5", "g6", "g10", "g7", "g9")) {
         val G = GAMES.getValue(g)
-        EM.reg(ScreenDef("game-$g", "games", "${g.uppercase()} · ${G.ar}", "${g.uppercase()} · ${G.en}", stages = listOf(G.stage), modal = true, cls = "gm-play", alt = "games") { _, _ -> Play(g) })
+        EM.reg(ScreenDef("game-$g", "games", "${g.uppercase()} · ${G.ar}", "${g.uppercase()} · ${G.en}", stages = listOf(G.stage), modal = true, cls = "gm-play", alt = "games") { _, _ -> if (EM.progress != null) PlayHands(g) else Play(g) })
     }
     EM.reg(ScreenDef("game-g4", "games", "G4 · ${GAMES.getValue("g4").ar}", "G4 · ${GAMES.getValue("g4").en}", stages = listOf("bac"), modal = true, cls = "gm-play", alt = "games") { _, _ -> PlayG4() })
     EM.reg(ScreenDef("game-result", "games", "نتيجة اللعبة", "Game result", modal = true, cls = "gm-play") { p, _ -> Result(p) })

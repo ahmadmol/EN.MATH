@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.ahmadmol.enmath.l3.core.itemBase
+import com.ahmadmol.enmath.l3.ex.Bank
 import com.ahmadmol.enmath.l3.core.EM
 import com.ahmadmol.enmath.l3.core.J
 import com.ahmadmol.enmath.l3.core.Try
@@ -25,7 +27,7 @@ internal typealias AE = Pair<String, String>
 
 internal class TryOpt(val m: String? = null, val t: AE? = null, val ok: Boolean = false)
 
-/** a station step: try | concept | example, or a question ([q] = item key) */
+/** a station step: try | concept | example, or a question ([q] = item key, "" = chosen when its turn comes, [PlyOpts.pick]) */
 internal class Step(
     val type: String? = null,
     val q: String? = null,
@@ -35,12 +37,16 @@ internal class Step(
     val opts: List<TryOpt> = emptyList(),
     val fact: AE? = null,
     val fig: String? = null,
+    /** the lesson's own idea and worked example; null = the site's */
+    val idea: Idea? = null,
+    val ex: Ex? = null,
 ) {
-    fun asTwin() = Step(type, q, true, text, math, opts, fact, fig)
+    /** the question again, with other numbers when it has a template */
+    fun asTwin() = Step(type, q?.let { Bank.twin(it) }, true, text, math, opts, fact, fig, idea, ex)
 }
 
 /** [sid] = the path station being played (null: opened from elsewhere); [prior] = its answers from before it was closed: it goes on after them */
-internal class PlyOpts(val noFix: Boolean = false, val sid: String? = null, val prior: List<Try> = emptyList(), val onDone: ((Ply) -> Unit)? = null)
+internal class PlyOpts(val noFix: Boolean = false, val sid: String? = null, val prior: List<Try> = emptyList(), val pick: ((List<Try>) -> String?)? = null, val onDone: ((Ply) -> Unit)? = null)
 
 /** the feedback sheet on screen */
 internal class Fb(val kind: String, val why: String, val first: Boolean, val final: Boolean, val key: Int, val auto: Boolean)
@@ -101,13 +107,15 @@ internal class Ply(steps0: List<Step>, val o: PlyOpts = PlyOpts()) {
     /** puts the earlier answers back: their segments, the mistakes waiting for a twin, and the first question not answered yet */
     private fun resume() {
         val main = o.prior.filter { !it.twin }
+        // the questions already asked take the places left open for them
+        steps.indices.filter { steps[it].q == "" }.zip(main).forEach { (k, t) -> steps[k] = Step(q = t.item) }
         main.forEach { t ->
             val k = steps.indexOfFirst { it.type == null && it.q == t.item }
             if (k < 0) return@forEach
             for (j in i until k) segs[j] = "done"  // the lesson's own steps before it
             segs[k] = if (t.result == "ok") "done" else "fix"
             i = k + 1
-            if (t.result != "ok" && o.prior.none { it.twin && it.item == t.item }) queue += steps[k]
+            if (t.result != "ok" && o.prior.none { it.twin && itemBase(it.item) == itemBase(t.item) }) queue += steps[k]
         }
         res += o.prior.map { it.result }; first = o.prior.count { it.first }
         // everything was answered: only the fix round is left
@@ -117,6 +125,7 @@ internal class Ply(steps0: List<Step>, val o: PlyOpts = PlyOpts()) {
 
     /** draw the current step afresh (next() without the bookkeeping) */
     private fun begin() {
+        if (steps[i].q == "") o.pick?.invoke(o.prior + tries)?.let { steps[i] = Step(q = it) }
         vi = i
         fb = null; inl = null
         tryPick = null; num = 12; den = 18; bx = 3f; shown = 1; exMarks.clear(); exDone = false

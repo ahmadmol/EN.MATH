@@ -116,6 +116,9 @@ object EM {
     /** local storage, injected by the app's composition root; null on desktop renders: nothing is read or written */
     var store: Store? = null
 
+    /** the content database (specs/content-bank.md), injected once it is filled; null = the same content from memory */
+    var content: Content? = null
+
     /** the phone's notifications and file pickers, injected beside [store]; null on desktop renders */
     var device: Device? = null
     /** the daily reminder is on, and the phone lets it through */
@@ -218,7 +221,7 @@ object EM {
         val min = minutes ?: (stack.lastOrNull()?.at?.elapsedNow()?.inWholeSeconds ?: 0L).let { ((it + 30) / 60).toInt().coerceIn(1, 60) }
         val s = Session(st.stage, today(), kind, at, min, xp, pr.allowGems(gems), tries.map { t ->
             // a mistake that comes back keeps the lesson it belongs to
-            if (t.lesson != null) t else t.copy(lesson = (if (t.twin) pr.mistakes.firstOrNull { it.item == t.item }?.lesson else null) ?: lesson)
+            if (t.lesson != null) t else t.copy(lesson = (if (t.twin) pr.mistakes.firstOrNull { itemBase(it.item) == itemBase(t.item) }?.lesson else null) ?: lesson)
         }, item, score)
         record(s)
         if (s.gems > 0) st.gems[s.stage] = (st.gems[s.stage] ?: 0) + s.gems

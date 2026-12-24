@@ -37,3 +37,4 @@ actual fun SystemBarIcons(lightIcons: Boolean) {
 }
 
 internal actual val fixedLines: Boolean get() = true
+internal actual val reversesInline: Boolean get() = false

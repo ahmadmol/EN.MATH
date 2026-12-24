@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -193,6 +194,8 @@ internal fun regSolver() = EM.reg(
 
 @Composable
 private fun Solver(p: P, state: String) {
+    val op = p["op"] as? String
+    if (op != null && op in CALC_OPS.map { it.first } && op != "eq") { CalcSolver(op); return }
     val c = L3.c
     val scr = rememberScrollState()
     Column(Modifier.fillMaxSize()) {
@@ -224,6 +227,8 @@ private fun Solver(p: P, state: String) {
         if (forced != null && lin != forcedLin.value) forced = null
         val r = forced ?: analyse(lin)
         ScrBody(Modifier.weight(1f), scr = scr) {
+            // the Baccalaureate's other operations: only for a real student, the site has the equation solver alone
+            if (EM.isBac && (EM.progress != null || op == "eq")) OpChips("eq", Modifier.padding(bottom = 12.dp))
             Column(Modifier.padding(horizontal = 20.dp).fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     OverlineT(t("المعادلة", "Equation"))
@@ -292,7 +297,7 @@ private val pendingSolve = mutableStateOf<P?>(null)
 
 /** .tl-ex .chip: min-height 40, the maths at .98rem */
 @Composable
-private fun ExChip(tex: String, onClick: () -> Unit) {
+internal fun ExChip(tex: String, onClick: () -> Unit) {
     val c = L3.c
     Box(
         Modifier.press(onClick = onClick).heightIn(min = 40.dp).clip(com.ahmadmol.enmath.l3.ui.Pill).border(1.dp, c.line2, com.ahmadmol.enmath.l3.ui.Pill).padding(horizontal = 14.dp),
@@ -432,7 +437,8 @@ private fun Solution(p: P) {
     val bac = EM.isBac
     val d = DEFAULT_ABC.getValue(EM.st.stage)
     val a = num(p, "a", d.first); val b = num(p, "b", d.second); val cc = num(p, "c", d.third)
-    val src = p["src"] as? String
+    val calc = p["calc"] as? CalcAsk
+    val src = if (calc != null) problemTex(calc) else p["src"] as? String
     val sol = remember(p) {
         (p["sol"] as? Sol) ?: engineSolution((p["lin"] as? String) ?: linOf(a, b, cc), bac, abs(a) < 1e-12) ?: buildSolution(a, b, cc, src)
     }
@@ -440,13 +446,19 @@ private fun Solution(p: P) {
     var before by remember(p) { mutableIntStateOf(0) }
     var fresh by remember(p) { mutableIntStateOf(0) }
     val open = remember(p) { mutableStateListOf<Int>() }
+    var drawing by remember(p) { mutableStateOf(false) }
+    if (drawing && calc != null) LaunchedEffect(calc) {
+        val next = withContext(Dispatchers.Default) { similarCalc(calc) }
+        drawing = false
+        if (next != null) EM.go("solution", p("calc" to next.first, "sol" to next.second), replace = true, anim = "fwd") else EM.toast(t("لم أجد مسألة مشابهة الآن", "No similar one right now"), icon = "refresh")
+    }
     val all = shown >= sol.steps.size
     val scr = rememberScrollState()
     val lastReq = remember { BringIntoViewRequester() }
     Column(Modifier.fillMaxSize()) {
         TopBar(t("الحل", "Solution"), scrolled = scr.value > 4, acts = { IBtn("bookmark", label = t("احفظ في دفتري", "Save to my notebook")) { saveSol() } })
         ScrBody(Modifier.weight(1f), scr = scr) {
-            ProbCard(t("المسألة", "Problem"), src ?: polyTex(a, b, cc), tag = { Tag(T(KIND_TXT[if (abs(a) < 1e-12) "lin" else "quad"]), "pri") })
+            ProbCard(t("المسألة", "Problem"), src ?: polyTex(a, b, cc), tag = { Tag(T(if (calc != null) CALC_OPS.first { it.first == calc.op }.second else KIND_TXT[if (abs(a) < 1e-12) "lin" else "quad"]), "pri") })
             Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp)) {
                 Timeline {
                     sol.steps.take(shown).forEachIndexed { i, s ->
@@ -460,12 +472,13 @@ private fun Solution(p: P) {
                     if (!all) LockedStep(shown)
                 }
             }
-            if (all) Final(sol, a, b, cc, Modifier.bringIntoViewRequester(lastReq))
+            if (all && calc != null) Box(Modifier.bringIntoViewRequester(lastReq)) { CalcFinal(sol, calc) { AnswerCard(it, fit = true) } }
+            else if (all) Final(sol, a, b, cc, Modifier.bringIntoViewRequester(lastReq))
         }
         Foot(sep = true) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (all) {
-                    Box(Modifier.weight(1f)) { Btn(t("مسألة مشابهة", "A similar one"), kind = "ton", icon = "refresh", block = true) { EM.go("solution", similar(), replace = true, anim = "fwd") } }
+                    Box(Modifier.weight(1f)) { Btn(t("مسألة مشابهة", "A similar one"), kind = "ton", icon = "refresh", block = true, disabled = drawing) { if (calc != null) drawing = true else EM.go("solution", similar(), replace = true, anim = "fwd") } }
                     Btn(t("احفظ", "Save"), kind = "out", icon = "bookmark") { saveSol() }
                 } else {
                     Box(Modifier.weight(1f)) { Btn(t("الخطوة التالية", "Next step"), size = "lg", icon = "chevD", block = true) { before = shown; shown = min(sol.steps.size, shown + 1); fresh++ } }
@@ -508,28 +521,45 @@ private fun LockedStep(i: Int) {
     }
 }
 
+/** draws a formula at its own width, smaller only when the card is narrower than it */
+private fun Modifier.fitWidth() = layout { m, cs ->
+    val p = m.measure(androidx.compose.ui.unit.Constraints())
+    val k = min(1f, cs.maxWidth.toFloat() / p.width.coerceAtLeast(1))
+    val w = (p.width * k).toInt(); val h = (p.height * k).toInt()
+    layout(w, h) { p.placeWithLayer(0, 0) { scaleX = k; scaleY = k; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f) } }
+}
+
+/** the green answer card; [fit]: the engine's answers, one per line, may be longer than the site's */
+@Composable
+private fun AnswerCard(tex: String, fit: Boolean = false) {
+    val c = L3.c
+    val sh = r(24.dp)
+    Row(
+        Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp).fillMaxWidth().enter("pop", Mo.lg, easing = Mo.spring)
+            .dropShadow(sh, Shadow(radius = 30.dp, spread = (-20).dp, offset = DpOffset(0.dp, 16.dp), color = mix(c.ok, .8f)))
+            .clip(sh).grad(135f, 0f to c.okCont, 1f to mix(c.okCont, .55f, c.surface)).border(1.dp, mix(c.ok, .28f), sh).padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.enter("tl-pop", 550, 150, Mo.spring2).dropShadow(CircleShape, Shadow(radius = 0.dp, spread = 6.dp, color = mix(c.ok, .18f))).size(44.dp).clip(CircleShape).background(c.ok),
+            contentAlignment = Alignment.Center,
+        ) { Ic("check", size = 24.dp, color = c.surface) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Txt(t("الحل", "Answer"), cssT(12f), color = c.onOkCont.copy(alpha = .85f))
+            if (fit) tex.split("\n").let { ls -> ls.forEach { M(it, Modifier.fitWidth(), size = L3.t.sz(if (ls.size > 1) 20f else 24.8f), color = c.onOkCont) } }
+            else M(tex, size = L3.t.sz(24.8f), color = c.onOkCont)
+        }
+        Art("target", 56, Modifier.vMargin((-8).dp, (-8).dp))
+    }
+}
+
 /** the answer card and the graph that shows it */
 @Composable
 private fun Final(sol: Sol, a: Double, b: Double, c0: Double, modifier: Modifier) {
     val c = L3.c
     val sh = r(24.dp)
     Column(modifier.fillMaxWidth()) {
-        Row(
-            Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp).fillMaxWidth().enter("pop", Mo.lg, easing = Mo.spring)
-                .dropShadow(sh, Shadow(radius = 30.dp, spread = (-20).dp, offset = DpOffset(0.dp, 16.dp), color = mix(c.ok, .8f)))
-                .clip(sh).grad(135f, 0f to c.okCont, 1f to mix(c.okCont, .55f, c.surface)).border(1.dp, mix(c.ok, .28f), sh).padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                Modifier.enter("tl-pop", 550, 150, Mo.spring2).dropShadow(CircleShape, Shadow(radius = 0.dp, spread = 6.dp, color = mix(c.ok, .18f))).size(44.dp).clip(CircleShape).background(c.ok),
-                contentAlignment = Alignment.Center,
-            ) { Ic("check", size = 24.dp, color = c.surface) }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Txt(t("الحل", "Answer"), cssT(12f), color = c.onOkCont.copy(alpha = .85f))
-                M(sol.answer ?: setTex(sol.roots), size = L3.t.sz(24.8f), color = c.onOkCont)
-            }
-            Art("target", 56, Modifier.vMargin((-8).dp, (-8).dp))
-        }
+        AnswerCard(sol.answer ?: setTex(sol.roots))
         val f = { x: Double -> a * x * x + b * x + c0 }
         val o: Map<String, Any?> = if (sol.kind == "quad") {
             val xv = -b / (2 * a); val yv = f(xv)

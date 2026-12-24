@@ -136,8 +136,8 @@ internal fun PlayerView(ply: Ply, onExit: () -> Unit) {
                             Ink(c.ink, L3.t.base) {
                                 when (step.type) {
                                     "try" -> TryView(ply, step)
-                                    "concept" -> ConceptView(ply)
-                                    "example" -> ExampleView(ply, scr)
+                                    "concept" -> step.idea?.let { IdeaView(it) } ?: ConceptView(ply)
+                                    "example" -> ExampleView(ply, scr, step.ex)
                                     else -> if (item != null) QView(ply, step, item, kpType)
                                 }
                             }
@@ -366,7 +366,25 @@ private fun Fact(st: Step, modifier: Modifier) {
             Box(Modifier.size(44.dp).offset(y = (-4).dp), contentAlignment = Alignment.Center) { Ill("lightbulb", 44.dp) }
             Tx(html(EM.T(st.fact)), Modifier.weight(1f), style = L3.t.bodyS.lh(1.75f))
         }
-        if (st.fig == "bars") TwoBars(Modifier.padding(top = 12.dp)) else Vals(Modifier.padding(top = 12.dp))
+        if (st.fig == "bars") TwoBars(Modifier.padding(top = 12.dp)) else if (st.fig == "vals") Vals(Modifier.padding(top = 12.dp))
+    }
+}
+
+/** a lesson's idea: what to notice line by line, then the rule */
+@Composable
+private fun IdeaView(x: Idea) {
+    val c = L3.c
+    Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp).fadeUp(0, Mo.lg)) {
+        ConceptHead(EM.T(x.title))
+        val sh = r(22.dp)
+        Column(
+            Modifier.padding(top = 16.dp).fillMaxWidth().e1hl(sh, c).clip(sh).background(c.surface).border(1.dp, c.line, sh).padding(17.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            x.lines.forEach { MBox(it, L3.t.math) }
+            Tx(EM.T(x.note), Modifier.fillMaxWidth().padding(top = 4.dp), style = L3.t.bodyS, color = c.ink2, align = TextAlign.Center)
+        }
+        PlKey(EM.T(x.rule), x.formula, Modifier.padding(top = 16.dp))
     }
 }
 
@@ -484,10 +502,10 @@ private fun unHl(tex: String): String {
 }
 
 @Composable
-private fun ExampleView(ply: Ply, scr: ScrollState) {
+private fun ExampleView(ply: Ply, scr: ScrollState, own: Ex?) {
     val c = L3.c
     val bac = EM.isBac
-    val e = remember(ply.stage, EM.st.lang) { example(ply.stage) }
+    val e = own ?: remember(ply.stage, EM.st.lang) { example(ply.stage) }
     val shown = ply.shown
     val last = shown >= e.steps.size
     val req = remember { BringIntoViewRequester() }
@@ -520,7 +538,7 @@ private fun ExampleView(ply: Ply, scr: ScrollState) {
                     POpt(ply.exMarks[k] ?: "", Modifier.weight(1f), grid = true, enabled = !ply.exDone, onClick = {
                         if (ply.exDone) Unit
                         else if (x.ok) { ply.exMarks[k] = "ok"; ply.exDone = true }
-                        else { ply.exMarks[k] = "bad"; EM.toast(EM.t("راجع السطر الأخير: ما ناتج القسمة؟", "Check the last line: what does it give?"), icon = "bulb") }
+                        else { ply.exMarks[k] = "bad"; EM.toast(if (own == null) EM.t("راجع السطر الأخير: ما ناتج القسمة؟", "Check the last line: what does it give?") else EM.t("راجع السطر الأخير وجرّب مرة أخرى.", "Check the last line and try again."), icon = "bulb") }
                     }) { M(x.m!!, size = L3.t.sz(16f * 1.3f)) }
                 }
             }

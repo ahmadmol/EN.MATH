@@ -14,7 +14,7 @@ internal class Gm(
     val rules: List<Pair<String, String>>, val go: String? = null,
 ) {
     val title: String get() = EM.t(ar, en)
-    val skillT: String get() = EM.t(skill.first, skill.second)
+    val skillT: String get() = if (id == "g3" && EM.progress != null) EM.t("الكسور المتكافئة", "Equivalent fractions") else EM.t(skill.first, skill.second)
 }
 
 private fun A(ar: String, en: String) = ar to en

@@ -162,11 +162,11 @@ private fun quizQs(keys: List<String>) = keys.mapIndexed { i, k -> RQ(i + 1, key
 
 private fun runKind(kind: String, p: P): Cfg {
     val sid = sidOf(p)
-    return Cfg("quiz", quizQs(setFor(kind)), keep = Open.key(kind, sid)) { results ->
-        val keys = setFor(kind)
+    val keys = setFor(kind, sid)
+    return Cfg("quiz", quizQs(keys), keep = Open.key(kind, sid)) { results ->
         val ok = results.count { it.firstOrNull() == "ok" }
         LAST = QuizLast(kind, keys, results.map { it.firstOrNull() ?: "none" }, sid)
-        val tries = keys.mapIndexed { i, k -> val v = results[i].firstOrNull() ?: "none"; Try(k, if (v == "form") "bad" else v, first = v == "ok") }
+        val tries = keys.mapIndexed { i, k -> val v = results[i].firstOrNull() ?: "none"; Try(k, if (v == "form") "bad" else v, first = v == "ok", lesson = com.ahmadmol.enmath.l3.ex.Bank.lessonOf(k)) }
         val pass = Progress.share(ok, keys.size) >= passOf(kind)
         // a test that is not passed keeps its answers and leaves the next station closed; the reward waits for the pass
         val s = when {
@@ -252,7 +252,7 @@ private fun IntroHero(kind: String, title: String, metas: List<Pair<String, Stri
 
 @Composable
 private fun QuizStart(p: P) {
-    val keys = setFor("quiz")
+    val keys = setFor("quiz", sidOf(p))
     Page(close = true, foot = { StartBtn(Open.key("quiz", sidOf(p)), tr("ابدأ الاختبار", "Start the quiz"), "play") { EM.go("quiz", p("sid" to sidOf(p))) } }) {
         IntroHero(
             "QUIZ", titleOf(sidOf(p), EM.by(A("اختبار: الكسور", "Quiz: fractions"), A("اختبار: النهايات", "Quiz: limits"))),
@@ -417,7 +417,7 @@ private fun QuizResult(p: P) {
 
 @Composable
 private fun UnitIntro(p: P) {
-    val keys = setFor("unit")
+    val keys = setFor("unit", sidOf(p))
     Page(close = true, foot = { StartBtn(Open.key("unit", sidOf(p)), tr("ابدأ اختبار الوحدة", "Start the unit test"), "play") { EM.go("unit-test", p("go" to 1, "sid" to sidOf(p))) } }) {
         IntroHero(
             "UNIT_TEST", EM.by(tr("اختبار الوحدة الأولى: الأعداد والكسور", "Unit 1 test: numbers & fractions"), tr("اختبار الوحدة: النهايات والاستمرار", "Unit test: limits & continuity")),
@@ -500,7 +500,9 @@ private fun UnitResult(p: P, ctx: Ctx) {
         }
         return
     }
-    val weak = (if (EM.isBac) listOf("table", "finderr", "strategy") else listOf("finderr", "numline", "table")).map { skillOf(it) }
+    // the student's own wrong answers name the skills to review; the demo has the site's
+    val missed = LAST?.takeIf { EM.progress != null && it.kind == kind }?.let { l -> l.keys.filterIndexed { i, _ -> l.results.getOrNull(i) != "ok" } }?.map { skillOf(it) }?.distinct()?.take(3)?.takeIf { it.isNotEmpty() }
+    val weak = missed ?: (if (EM.isBac) listOf("table", "finderr", "strategy") else listOf("finderr", "numline", "table")).map { skillOf(it) }
     ResultPage(foot = {
         Btn(tr("راجع هذه المهارات", "Review these skills"), block = true, size = "lg", icon = "refresh") { EM.go("smart-review") }
         Btn(tr("عودة إلى المسار", "Back to the path"), kind = "txt", block = true) { EM.reset("home", emptyMap(), "down") }
@@ -548,7 +550,7 @@ private fun whatOf(p: P): String = findStation(sidOf(p))?.let { EM.T(it) }
 
 @Composable
 private fun TestoutIntro(p: P) {
-    val keys = setFor("testout")
+    val keys = setFor("testout", sidOf(p))
     val what = whatOf(p)
     Page(close = true, foot = { StartBtn(Open.key("testout", sidOf(p)), tr("ابدأ التجاوز", "Start the test-out"), "bolt") { EM.go("testout", p("go" to 1, "sid" to sidOf(p))) } }) {
         IntroHero(

@@ -3,9 +3,13 @@ package com.ahmadmol.enmath.l3.sec.tools
 import com.ahmadmol.enmath.core.math.MathEngine
 import com.ahmadmol.enmath.core.math.ast.RelOp
 import com.ahmadmol.enmath.core.math.expr.Evaluator
+import com.ahmadmol.enmath.core.math.expr.Expr
 import com.ahmadmol.enmath.core.math.i18n.Lang
 import com.ahmadmol.enmath.core.math.render.Latex
+import com.ahmadmol.enmath.core.math.sets.Bound
+import com.ahmadmol.enmath.core.math.sets.Interval
 import com.ahmadmol.enmath.core.math.sets.RealSet
+import com.ahmadmol.enmath.core.math.steps.SetRole
 import com.ahmadmol.enmath.core.math.steps.Outcome
 import com.ahmadmol.enmath.core.math.steps.Statement
 import com.ahmadmol.enmath.core.math.steps.Statements
@@ -61,26 +65,47 @@ private fun relTex(op: RelOp) = when (op) {
     RelOp.IN -> "\\in"
 }
 
-private fun relation(r: Statement.Relation) = "${Latex.of(r.lhs)} ${relTex(r.op)} ${Latex.of(r.rhs)}"
+private fun relation(r: Statement.Relation) =
+    if (r.asWritten) "${written(r.lhs)} ${relTex(r.op)} ${written(r.rhs)}" else "${Latex.of(r.lhs)} ${relTex(r.op)} ${Latex.of(r.rhs)}"
+
+/** a sum with its terms in the order the step wrote them: `π/6 + 2kπ`, `1 − 2i` */
+private fun written(e: Expr): String = (e as? Expr.Add)?.terms?.map { Latex.of(it) }?.reduce { a, b -> if (b.startsWith("-")) "$a - ${b.drop(1).trim()}" else "$a + $b" } ?: Latex.of(e)
+
+private fun bound(b: Bound): String = when (b) {
+    is Bound.Finite -> Latex.of(b.value)
+    Bound.NegInf -> "-\\infty"
+    Bound.PosInf -> "+\\infty"
+}
+
+private fun interval(i: Interval): String =
+    "\\left${if ((i.low as? Bound.Finite)?.closed == true) "[" else "]"}${bound(i.low)},${bound(i.high)}\\right${if ((i.high as? Bound.Finite)?.closed == true) "]" else "["}"
+
+/** `S`, or what the set stands for inside a solution: the domain, or a branch with no root */
+private fun solutionsTex(s: Statement.Solutions): String? {
+    val name = when (s.role) { SetRole.SOLUTIONS -> "S"; SetRole.DOMAIN -> "D"; else -> null }
+    val set = when (val x = s.set) {
+        is RealSet.Finite -> if (x.values.isEmpty()) "\\emptyset" else "\\left\\{" + x.values.joinToString(",\\ ") { Latex.of(it) } + "\\right\\}"
+        RealSet.Empty -> if (name == null) return "\\text{${t("لا حل حقيقيًا", "no real root")}}" else "\\emptyset"
+        RealSet.All -> "\\mathbb{R}"
+        is RealSet.Union -> if (x.points.isNotEmpty()) return null else x.intervals.joinToString("\\cup ", transform = ::interval)
+    }
+    return if (name == null) "${s.variable}\\in $set" else "$name=$set"
+}
 
 /** One step's result in the TeX the app typesets; null for statements the step card does not show (tables, points). */
-private fun stTex(s: Statement): String? = when (s) {
+internal fun stTex(s: Statement): String? = when (s) {
     is Statement.Expression -> Latex.of(s.expr)
     is Statement.Relation -> relation(s)
     is Statement.AnyOf -> s.relations.joinToString(" \\quad\\text{${t("أو", "or")}}\\quad ") { relation(it) }
     is Statement.AllOf -> s.relations.joinToString(",\\quad ") { relation(it) }
-    is Statement.Solutions -> when (val set = s.set) {
-        is RealSet.Finite -> if (set.values.isEmpty()) "S=\\emptyset" else "S=\\left\\{" + set.values.joinToString(",\\ ") { Latex.of(it) } + "\\right\\}"
-        RealSet.Empty -> "S=\\emptyset"
-        else -> null
-    }
+    is Statement.Solutions -> solutionsTex(s)
     else -> null
 }
 
 /** The rule tag on each step card. The engine names rules by id; the tag says it in a few words. */
 private fun ruleTitle(id: String, i: Int): Ar = RULES[id] ?: RULES[id.substringAfter('.')] ?: A("الخطوة ${i + 1}", "Step ${i + 1}")
 
-private val RULES = mapOf(
+internal val RULES = mapOf(
     "linear.expand" to A("نشر الأقواس", "Expand"),
     "linear.collect" to A("نقل الحدود", "Move the terms"),
     "linear.reduce" to A("الاختصار", "Simplify"),

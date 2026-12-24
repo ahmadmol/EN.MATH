@@ -17,6 +17,7 @@ import com.ahmadmol.enmath.core.math.steps.Step
 import com.ahmadmol.enmath.core.math.steps.Transform
 import com.ahmadmol.enmath.core.math.verify.StepVerifier
 import java.math.BigDecimal
+import java.math.BigInteger
 import java.math.MathContext
 
 /**
@@ -24,8 +25,9 @@ import java.math.MathContext
  * u′uⁿ → uⁿ⁺¹/(n + 1), u′/u → ln|u|, u′/√u → 2√u, u′e^u → e^u, u′·sin u, u′·cos u, u′(1 + tan²u) → tan u,
  * u′/cos²u → tan u, and the affine cases (ax + b)ⁿ, e^(ax+b), sin/cos(ax + b), 1/(ax + b). Fractions with a
  * power of an affine denominator are first written in powers of it; other rational fractions are divided when the
- * numerator's degree is not smaller. Anything else (integration by parts, partial fractions with several factors,
- * ln x alone, tan x alone) is [Outcome.Unsupported].
+ * numerator's degree is not smaller. Integration by parts ([PrimitiveBuilder.byParts]) covers a polynomial times
+ * e^(ax+b), sin(ax+b) or cos(ax+b), and a polynomial or a power of x times ln(ax+b) or its powers. Anything else
+ * (partial fractions with several factors, e^x·sin x, tan x alone) is [Outcome.Unsupported].
  *
  * The value of [of] is one antiderivative F; the steps state the family F(x) + c. Every pattern application is a
  * `Recompute("antiderivative")` step: the verifier differentiates F numerically and compares with the integrand.
@@ -157,6 +159,7 @@ internal class PrimitiveBuilder(private val v: String) {
                 rewrite("split_fraction", e, g)
                 return prim(g, top = true)
             }
+            byParts(e)?.let { return it }
             val expanded = Algebra.expand(e)
             if (expanded is Expr.Add && expanded != e) {
                 rewrite("expand", e, expanded)
@@ -166,6 +169,75 @@ internal class PrimitiveBuilder(private val v: String) {
         } finally {
             depth--
         }
+    }
+
+    /** The two parts of f = u·v′, with v the antiderivative of v′ that the rule uses. */
+    private class Parts(val u: Expr, val dv: Expr, val v: Expr)
+
+    /**
+     * ∫ u·v′ = u·v − ∫ u′·v. The first step names u and v′, the steps of ∫ u′·v follow (they may use parts again,
+     * as x²·e^x does), and the last one puts the result together; it is verified by differentiating it.
+     */
+    private fun byParts(e: Expr): Expr? {
+        val p = parts(e) ?: return null
+        val du = Simplifier.simplify(Derivative.of(p.u, v))
+        val rest = Simplifier.simplify(Simplifier.mul(du, p.v))
+        steps += CalcText.step(
+            "antiderivative.by_parts",
+            e,
+            Shown.times(p.u, p.dv),
+            msg("antiderivative.by_parts", "u" to p.u, "dv" to p.dv, "du" to du, "v" to p.v, "rest" to rest)
+        )
+        val g = prim(rest, top = true)
+        val sum = Simplifier.simplify(Simplifier.sub(Simplifier.mul(p.u, p.v), g))
+        val big = collectExp(sum, p.dv) ?: sum
+        emit("by_parts_result", e, big, msg("antiderivative.by_parts_result", "uv" to Shown.times(p.u, p.v), "G" to g, "F" to big))
+        return big
+    }
+
+    /** x²·e^x − 2x·e^x + 2e^x written as (x² − 2x + 2)·e^x, a rational factor in front; null when [exp] is not an exponential. */
+    private fun collectExp(e: Expr, exp: Expr): Expr? {
+        if (exp !is Expr.Pow || exp.base != Expr.E) return null
+        val q = UPoly.from(Algebra.expand(Simplifier.simplify(Simplifier.div(e, exp))), v)?.takeIf { it.degree >= 1 } ?: return null
+        val den = q.c.fold(BigInteger.ONE) { a, c -> a / a.gcd(c.den) * c.den }
+        val num = q.c.fold(BigInteger.ZERO) { a, c -> a.gcd((c * Rational.of(den, BigInteger.ONE)).num) }
+        val k = Rational.of(if (q.leading.signum < 0) -num else num, den)
+        return Simplifier.mul(Expr.Num(k), UPoly.of(q.c.map { it / k }).toExpr(v), exp)
+    }
+
+    /** ln (or its power) is always u, because its derivative is simpler; otherwise the polynomial is u, because its degree falls. */
+    private fun parts(e: Expr): Parts? {
+        val factors = if (e is Expr.Mul) e.factors else listOf(e)
+        for (g in factors) {
+            val ln = if (g is Expr.Pow && ((g.exp as? Expr.Num)?.value?.toIntOrNull() ?: 0) in 2..MAX_PARTS) g.base else g
+            if ((ln as? Expr.Fn)?.fn != Func.LN || UPoly.from(ln.arg, v)?.degree != 1) continue
+            val dv = Simplifier.simplify(Simplifier.div(e, g))
+            return Parts(g, dv, powerPrimitive(dv) ?: return null)
+        }
+        for (g in factors) {
+            val arg = if (g is Expr.Pow && g.base == Expr.E) g.exp else (g as? Expr.Fn)?.takeIf { it.fn == Func.SIN || it.fn == Func.COS }?.arg ?: continue
+            val a = UPoly.from(arg, v)?.takeIf { it.degree == 1 }?.get(1) ?: continue
+            val u = Simplifier.simplify(Simplifier.div(e, g))
+            if ((UPoly.from(u, v)?.degree ?: 0) !in 1..MAX_PARTS) return null
+            val k = Expr.Num(a.reciprocal())
+            val big = when {
+                g is Expr.Pow -> Simplifier.mul(k, g)
+                (g as Expr.Fn).fn == Func.SIN -> Simplifier.mul(Simplifier.neg(k), Simplifier.apply(Func.COS, listOf(arg)))
+                else -> Simplifier.mul(k, Simplifier.apply(Func.SIN, listOf(arg)))
+            }
+            return Parts(u, g, big)
+        }
+        return null
+    }
+
+    /** The antiderivative without constant of a polynomial or of k·xⁿ (n ≠ −1, a fraction allowed), else null. */
+    private fun powerPrimitive(e: Expr): Expr? {
+        UPoly.from(e, v)?.let { p -> return UPoly.of(listOf(Rational.ZERO) + p.c.mapIndexed { i, a -> a / Rational.of(i + 1) }).toExpr(v) }
+        val (k, t) = Simplifier.splitCoefficient(e)
+        val n = ((t as? Expr.Pow)?.takeIf { it.base == x }?.exp as? Expr.Num)?.value ?: return null
+        if (n == Rational.MINUS_ONE) return null
+        val m = n + Rational.ONE
+        return Simplifier.mul(Expr.Num(k / m), Simplifier.pow(x, Expr.Num(m)))
     }
 
     private fun isTable(e: Expr): Boolean {
@@ -425,6 +497,9 @@ internal class PrimitiveBuilder(private val v: String) {
 
     companion object {
         const val MAX_STEPS = 40
+
+        /** x⁴·e^x or (ln x)⁴ already repeats the rule four times. */
+        const val MAX_PARTS = 4
         private val TABLE_DIRECT = setOf("table_ln", "table_exp", "table_sin", "table_cos")
     }
 }

@@ -33,7 +33,10 @@ import com.ahmadmol.enmath.core.math.render.MathLayouts
 import com.ahmadmol.enmath.core.math.render.MathNode
 import com.ahmadmol.enmath.core.math.solve.Method
 import com.ahmadmol.enmath.core.math.solve.Solution
+import com.ahmadmol.enmath.core.math.solve.ComplexQuadratic
 import com.ahmadmol.enmath.core.math.solve.Solver
+import com.ahmadmol.enmath.core.math.solve.Trig
+import com.ahmadmol.enmath.core.math.solve.TrigSolution
 import com.ahmadmol.enmath.core.math.speak.MathSpeech
 import com.ahmadmol.enmath.core.math.steps.Outcome
 import com.ahmadmol.enmath.core.model.StudyStage
@@ -81,6 +84,12 @@ object MathEngine {
      */
     fun solve(text: String, variable: String? = null, method: Method? = null, stage: StudyStage? = null): Outcome<Solution> =
         safely(text) { Solver.solution(text, variable, method, stage = stage) }
+
+    /** A trigonometric equation: the general solution (k ∈ ℤ) and the solutions on [0, 2π[. */
+    fun trig(text: String): Outcome<TrigSolution> = safely(text) { Trig.solve(text) }
+
+    /** A second-degree equation with real coefficients in the complex numbers (the letter i is the imaginary unit). */
+    fun complexRoots(text: String): Outcome<List<Expr>> = safely(text) { ComplexQuadratic.solve(text) }
 
     // Calculus (Baccalaureate).
     fun derivative(text: String, variable: String = "x"): Outcome<Expr> = read(text) { DerivativeSteps.of(it, variable) }

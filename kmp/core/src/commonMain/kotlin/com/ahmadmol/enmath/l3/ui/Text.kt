@@ -5,6 +5,10 @@ import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -128,10 +132,19 @@ fun Tx(
         }
         flush()
     }
-    val content = phs.mapIndexed { j, (ph, draw) -> "m$j" to InlineTextContent(ph) { draw() } }.toMap()
+    // which formula each place gets: its own, except where the platform hands a right-to-left line's places out backwards
+    var places by remember(text, st) { mutableStateOf<Pair<List<Int>, AnnotatedString>?>(null) }
+    val fix = reversesInline && dir == TextDirection.Rtl && phs.size > 1
+    val content = phs.indices.associate { j -> val (ph, draw) = phs[places?.first?.get(j) ?: j]; "m$j" to InlineTextContent(ph) { draw() } }
     val line = st.lineHeight.let { if (it.isEm) it.value else if (it.isSp && st.fontSize.isSp) it.value / st.fontSize.value else Float.MAX_VALUE }
     val tall = fixedLines && phs.any { (ph, _) -> ph.height.value > line }
-    BasicText(ann, modifier, if (tall) st.copy(lineHeight = TextUnit.Unspecified) else st, maxLines = maxLines, overflow = overflow, softWrap = softWrap, inlineContent = content)
+    BasicText(places?.second ?: ann, modifier, if (tall) st.copy(lineHeight = TextUnit.Unspecified) else st, maxLines = maxLines, overflow = overflow, softWrap = softWrap, inlineContent = content,
+        onTextLayout = if (!fix) null else { l ->
+            // the lines stay as they were first broken: the formulas that change places have other widths
+            if (places == null && l.lineCount > 0) places = ann.text.indices.filter { ann.text[it] == '\uFFFC' }.withIndex().groupBy { l.getLineForOffset(it.value) }.values.flatMap { line -> line.map { it.index }.reversed() } to
+                buildAnnotatedString { for (n in 0 until l.lineCount) { if (n > 0) append("\n"); append(ann.subSequence(l.getLineStart(n), l.getLineEnd(n)).let { if (it.text.endsWith("\n")) it.subSequence(0, it.length - 1) else it }) } }
+        },
+    )
 }
 
 /**
@@ -139,5 +152,8 @@ fun Tx(
  * over it. Such a paragraph uses the font's own line height there, which does grow.
  */
 internal expect val fixedLines: Boolean
+
+/** Skia (the desktop renders) gives the formulas of one right-to-left line their places from left to right, so the line reads backwards */
+internal expect val reversesInline: Boolean
 
 private val MATH_RE = Regex("""\$([^$]+)\$""")

@@ -2,6 +2,7 @@ package com.ahmadmol.enmath.core.math.solve
 
 import com.ahmadmol.enmath.core.math.ast.Func
 import com.ahmadmol.enmath.core.math.ast.RelOp
+import com.ahmadmol.enmath.core.math.expr.Algebra
 import com.ahmadmol.enmath.core.math.expr.Expr
 import com.ahmadmol.enmath.core.math.expr.Simplifier
 import com.ahmadmol.enmath.core.math.sets.Bound
@@ -29,7 +30,7 @@ internal object PolyRelation {
 
 /**
  * Exponential and logarithmic equations and inequalities (Bac): `e^u = e^v`, `e^u = c`, `ln u = ln v`, `ln u = k`,
- * and second-degree equations in `e^x` or `ln x` through `t = e^x` (t > 0) or `t = ln x`, with the domain shown.
+ * sums of logarithms `m·ln u + n·ln v = k` joined into one, and second-degree equations in `e^x` or `ln x` through `t = e^x` (t > 0) or `t = ln x`, with the domain shown.
  * Inequalities use the monotonicity of exp and ln, not the equality rules.
  */
 internal object ExpLog {
@@ -276,7 +277,10 @@ internal object ExpLog {
             return finish(rel, next, PolyRelation.solve(next, v, w), conds, domain, v, w) to domain
         }
         val atoms = lnAtoms(l, v) + lnAtoms(r, v)
-        if (atoms.size == 1) {
+        // ln x − ln 2 = 3 and 3 ln x = ln 8 are read as sums of logarithms: x = 2e³, x³ = 8.
+        val withNumber = listOf(l, r).any { e -> X.terms(e).any { t -> !t.contains(v) && hasLn(t) } }
+        val early = if (withNumber) join(rel, l, r, v, w) else null
+        if (early == null && atoms.size == 1) {
             val atom = atoms.first() as Expr.Fn
             val end = Linear.isolateAtom(rel, atom, v, w, "log")
             if (end is Linear.End.Isolated) {
@@ -295,7 +299,7 @@ internal object ExpLog {
                 return finish(rel, next, PolyRelation.solve(next, v, w), conds, domain, v, w) to domain
             }
         }
-        if (eq) {
+        if (eq && early == null) {
             val ap = Atoms.ln(X.s(rel.difference), v)
             if (ap != null && ap.poly.degree == 2) {
                 val u = (ap.atom as Expr.Fn).arg
@@ -307,7 +311,55 @@ internal object ExpLog {
                 return finish(rel, null, set, conds, domain, v, w) to domain
             }
         }
-        unsupported("form")
+        val joined = early ?: join(rel, l, r, v, w) ?: unsupported("form")
+        val next = Relation((joined.lhs as Expr.Fn).arg, joined.op, (joined.rhs as Expr.Fn).arg)
+        w.add(if (eq) "log.equal" else "log.compare", joined, next, Transform.ApplyBoth("exp"))
+        return finish(rel, next, PolyRelation.solve(next, v, w), conds, domain, v, w) to domain
+    }
+
+    private fun hasLn(e: Expr): Boolean = when (e) {
+        is Expr.Fn -> e.fn == Func.LN
+        is Expr.Mul -> e.factors.any(::hasLn)
+        else -> false
+    }
+
+    /**
+     * `m·ln u + n·ln v + … op k` with whole coefficients as `ln A op ln B`: the terms with a minus sign go to the other
+     * side, then `m·ln a = ln aᵐ` and `ln a + ln b = ln(ab)`; a number k is ln(eᵏ). Null when a term is of another kind.
+     */
+    private fun join(rel: Relation, l: Expr, r: Expr, v: String, w: Work): Relation? {
+        class Term(val c: Int, val arg: Expr)
+        fun read(e: Expr, sign: Int): List<Term>? = X.terms(Algebra.expand(e)).filter { it != Expr.ZERO }.map { t ->
+            val (c, rest) = Simplifier.splitCoefficient(t)
+            when {
+                t is Expr.Num -> Term(sign, Simplifier.pow(Expr.E, t))
+                rest is Expr.Fn && rest.fn == Func.LN && c.isInteger -> Term(sign * (c.toIntOrNull()?.takeIf { it in -4..4 } ?: return null), rest.arg)
+                else -> return null
+            }
+        }
+        val first = read(l, 1) ?: return null
+        val second = read(r, -1) ?: return null
+        val all = first + second
+        // A number stays positive on its side as ln(eᵏ); every logarithm goes where its coefficient is positive.
+        val left = all.filter { it.c > 0 }
+        val right = all.filter { it.c < 0 }.map { Term(-it.c, it.arg) }
+        fun sum(ts: List<Term>): Expr = ts.map { t ->
+            val n = Expr.num(t.c)
+            val k = if (t.arg is Expr.Pow && t.arg.base == Expr.E && !t.arg.exp.contains(v)) t.arg.exp else if (t.arg == Expr.E) Expr.ONE else null
+            if (k != null) X.s(Simplifier.mul(n, k)) else if (t.c == 1) Expr.Fn(Func.LN, listOf(t.arg)) else Expr.Mul(listOf(n, Expr.Fn(Func.LN, listOf(t.arg))))
+        }.let { if (it.isEmpty()) Expr.ZERO else if (it.size == 1) it[0] else Expr.Add(it) }
+        fun product(ts: List<Term>): Expr = ts.sortedBy { it.arg.contains(v) }.map { if (it.c == 1) it.arg else Expr.Pow(it.arg, Expr.num(it.c)) }
+            .let { if (it.isEmpty()) Expr.ONE else if (it.size == 1) it[0] else Expr.Mul(it) }
+        if (left.isEmpty() && right.isEmpty()) return null
+        val moved = Relation(sum(left), rel.op, sum(right))
+        var cur = rel
+        if (first.any { it.c < 0 } || second.any { it.c > 0 }) {
+            w.add("log.move", rel, moved, Transform.Recompute(SolveChecks.SAME_LOGS))
+            cur = moved
+        }
+        val one = Relation(Expr.Fn(Func.LN, listOf(product(left))), rel.op, Expr.Fn(Func.LN, listOf(product(right))))
+        w.add("log.join", cur, one, Transform.Recompute(SolveChecks.SAME_LOGS), "a" to Fmt.t(product(left)), "b" to Fmt.t(product(right)))
+        return one
     }
 
     /** The domain as the student writes it: `x > 1/2`, `1 < x < 3`; null when it is not one interval. */

@@ -114,7 +114,11 @@ internal object Open {
     fun key(kind: String, id: Any?) = if (EM.progress == null) null else "run:${EM.st.stage}:$kind:${id ?: ""}"
     /** the test kept under [key] when it still has the same questions: the question it was on (from 1) and the seconds left */
     fun at(key: String?): Pair<Int, Int>? = key?.let { EM.st.prefs[it] }?.lines()?.let { l -> (l.getOrNull(1)?.toIntOrNull() ?: return null) + 1 to (l.getOrNull(2)?.toIntOrNull() ?: 0) }
-    fun drop(key: String?) { if (key != null) EM.st.prefs.remove(key) }
+    fun drop(key: String?) { if (key != null) { EM.st.prefs.remove(key); drawn.remove(key) } }
+    /** the questions of the test kept under [key] */
+    fun keys(key: String): List<String>? = EM.st.prefs[key]?.lines()?.firstOrNull()?.split('|')?.takeIf { l -> l.isNotEmpty() && l.none { '/' in it } }
+    /** the questions drawn for a test that is about to start: its first page and the test show the same ones */
+    val drawn = HashMap<String, List<String>>()
 }
 
 internal class Run(val cfg: Cfg) {

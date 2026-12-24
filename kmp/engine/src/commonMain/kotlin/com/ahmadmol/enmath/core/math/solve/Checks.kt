@@ -128,6 +128,7 @@ internal object SolveChecks {
     const val DOMAIN = "solve.domain"
     const val ABS = "solve.abs"
     const val SIGN_TABLE = "solve.sign_table"
+    const val SAME_LOGS = "solve.same_logs"
 
     init {
         StepVerifier.registerChecker(DISCRIMINANT, ::discriminant)
@@ -137,6 +138,7 @@ internal object SolveChecks {
         StepVerifier.registerChecker(DOMAIN, ::domain)
         StepVerifier.registerChecker(ABS, ::abs)
         StepVerifier.registerChecker(SIGN_TABLE, ::signTable)
+        StepVerifier.registerChecker(SAME_LOGS, ::sameLogs)
     }
 
     fun ensure() = Unit
@@ -236,6 +238,27 @@ internal object SolveChecks {
         }
         if (pb.poly.isZero || product.isZero) return "zero polynomial"
         return if (squareFree(pb.poly) == squareFree(product)) null else "the roots differ"
+    }
+
+    /**
+     * `left − right` keeps its value wherever the first relation is defined (ln a + ln b = ln(ab) needs a > 0 and
+     * b > 0, so the second one may be defined at more points). Sampled on both sides of 0 at 60 digits.
+     */
+    private fun sameLogs(s: Step): String? {
+        val b = s.before as? Relation ?: return "needs relations"
+        val a = s.after as? Relation ?: return "needs relations"
+        if (a.op != b.op) return "relation changed"
+        val v = variableOf(b, a) ?: return "one variable expected"
+        var checked = 0
+        val probes = (1..160).map { BigDecimal(it).multiply(BigDecimal("0.137")) } + (1..12).map { BigDecimal(it * it * 11) }
+        for (p in probes.flatMap { listOf(it, it.negate()) }) {
+            val env = mapOf(v to p)
+            val x = Evaluator.evalOrNull(b.difference, env, MC) ?: continue
+            val y = Evaluator.evalOrNull(a.difference, env, MC) ?: return "undefined at $v = $p"
+            if (x.subtract(y).abs() > TOL.multiply(maxOf(BigDecimal.ONE, x.abs()))) return "the sides differ at $v = $p"
+            if (++checked >= 40) break
+        }
+        return if (checked >= 4) null else "too few points in the domain"
     }
 
     /** Pairwise equivalent relations in alternatives or in conditions. */

@@ -10,6 +10,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
 import com.ahmadmol.enmath.l3.L3App
 import com.ahmadmol.enmath.l3.core.EM
+import com.ahmadmol.enmath.l3.data.androidContent
+import com.ahmadmol.enmath.l3.ex.catalogue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -56,6 +58,21 @@ class MainActivity : ComponentActivity() {
             EM.store = store
             syncMotion()  // after the restore, so the system setting wins over a saved "full"
             setContent { L3App() }
+            fillContent()
+        }
+    }
+
+    /** the content database (specs/content-bank.md): filled again after every install or update; until then the content comes from memory */
+    private suspend fun fillContent() {
+        EM.content = try {
+            withContext(Dispatchers.IO) {
+                androidContent(applicationContext, "${packageManager.getPackageInfo(packageName, 0).lastUpdateTime}") { catalogue() }
+            }
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (e: Exception) {
+            Log.w("L3", "could not fill the content database", e)
+            null
         }
     }
 

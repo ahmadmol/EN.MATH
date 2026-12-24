@@ -23,6 +23,9 @@ data class Try(
     val lesson: String? = null,
 )
 
+/** the question behind an item key: the draws of a template ("t:<template>:<seed>") are one question with other numbers */
+fun itemBase(item: String): String = if (item.startsWith("t:")) item.substringBeforeLast(':') else item
+
 /**
  * One finished activity. [kind]: station | quiz | unit | testout | review | fix | game | hunt | focus | exam | draft | left (closed
  * before its end: its answers count, the station does not) | buy (the shop: [gems] is negative) | quests (the reward of the day's three quests). [item]: the game, the exam ("full" or its
@@ -112,12 +115,14 @@ class Progress(val sessions: List<Session>, val today: Long) {
         val fixed = ArrayList<Long>()
         practice.forEach { s ->
             s.tries.forEach { t ->
+                // a mistake is fixed on the same question with other numbers too
+                val key = itemBase(t.item)
                 if (t.result == "ok") {
-                    val was = m[t.item]
-                    if (t.twin && was != null && !was.fixed) { m[t.item] = was.copy(fixed = true); fixed += s.day }
+                    val was = m[key]
+                    if (t.twin && was != null && !was.fixed) { m[key] = was.copy(fixed = true); fixed += s.day }
                 } else {
-                    val was = m.remove(t.item)
-                    m[t.item] = Mistake(t.item, t.mine ?: was?.mine, t.lesson ?: was?.lesson, s.day, false)
+                    val was = m.remove(key)
+                    m[key] = Mistake(t.item, t.mine ?: was?.mine, t.lesson ?: was?.lesson, s.day, false)
                 }
             }
         }
@@ -200,7 +205,7 @@ class Progress(val sessions: List<Session>, val today: Long) {
             if (!right) { step = 0; due = d + 1 }
             else if (step == 0 || d >= due) { step++; due = d + GAPS[minOf(step, GAPS.size) - 1] }  // practising early changes nothing
         }
-        Due(lesson, step, due, all.withIndex().groupBy { it.value.second.item }.entries.sortedBy { it.value.last().index }.map { it.key })
+        Due(lesson, step, due, all.withIndex().groupBy { itemBase(it.value.second.item) }.values.sortedBy { it.last().index }.map { it.last().value.second.item })
     }.sortedBy { it.due }
     val due = schedule.filter { it.due <= today }
 
@@ -310,6 +315,9 @@ private val MAP_UNITS = mapOf(
     "bac" to listOf(1, 2, 3, 5, 7, 11).map { (if (it <= 7) "p1" else "p2") to it },
 )
 
+/** the sections whose lesson is not simply the one with their number: the path skips lessons 4 to 6 of the limits unit and goes to continuity */
+private val SECTION_LESSON = mapOf("bac" to mapOf(3 to 7))
+
 /** the curriculum lesson a station of the path belongs to: the path's unit, the station's section */
 fun lessonOf(demo: J, stage: String, sid: String?): String? {
     if (sid == null) return null
@@ -318,7 +326,7 @@ fun lessonOf(demo: J, stage: String, sid: String?): String? {
     if (si < 0) return null
     val n = path["unit"]["n"].int
     val b = demo["curriculum"][stage].list.firstOrNull { b -> b["units"].list.any { it["n"].int == n } } ?: return null
-    return "${b["id"].str}-$n-${si + 1}"
+    return "${b["id"].str}-$n-${SECTION_LESSON[stage]?.get(si) ?: (si + 1)}"
 }
 
 /** the top-level entries of the data tree that come from the student's log; the rest stays demo data */
@@ -400,6 +408,8 @@ private fun readiness(units: List<J>): Int {
 
 /** the questions of a station (PlyProgressTest checks it against the player's stations) */
 const val STATION_QUESTIONS = 4
+/** the questions of the station (kind, id): the player sets it, because a station of the question bank asks more */
+var stationQuestions: (String, String) -> Int = { _, _ -> STATION_QUESTIONS }
 
 /** the station the student is on, null = the whole path is done */
 internal fun nextStation(pr: Progress, stage: String): J? =
@@ -424,7 +434,7 @@ private fun livePath(path: J, pr: Progress): Map<String, Any?> {
             listOf("progress", "score", "gain").forEach { m.remove(it) }
             m["state"] = state
             // a station closed before its end: how much of it is answered
-            if (s["kind"].str in listOf("LEARN", "PRACTICE", "CHALLENGE")) pr.unfinished(id).filter { !it.twin }.takeIf { it.isNotEmpty() }?.let { m["progress"] = minOf(1.0, it.size.toDouble() / STATION_QUESTIONS) }
+            if (s["kind"].str in listOf("LEARN", "PRACTICE", "CHALLENGE")) pr.unfinished(id).filter { !it.twin }.takeIf { it.isNotEmpty() }?.let { m["progress"] = minOf(1.0, it.size.toDouble() / stationQuestions(kind, id)) }
             if (s["kind"].str == "FIX") m["count"] = pr.open.size
             pr.answers(id).takeIf { it.isNotEmpty() }?.let { l ->
                 val ok = l.count { it.result == "ok" }

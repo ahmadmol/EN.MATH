@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -41,7 +43,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -52,8 +53,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.ahmadmol.enmath.l3.core.EM
 import com.ahmadmol.enmath.l3.core.L3
+import com.ahmadmol.enmath.l3.core.P
 import com.ahmadmol.enmath.l3.core.ScreenDef
 import com.ahmadmol.enmath.l3.core.mix
+import com.ahmadmol.enmath.l3.core.p
 import com.ahmadmol.enmath.l3.math.Plot
 import com.ahmadmol.enmath.l3.ui.Chip
 import com.ahmadmol.enmath.l3.ui.IBtn
@@ -100,9 +103,20 @@ private val FN = mapOf(
         "ln" to FnDef({ "h(x)=\\ln x" }, { x, _ -> if (x > 0) ln(x) else Double.NaN }),
     ),
 )
+private val GRAPH_EX = listOf(
+    "x^{2}-2x-3" to listOf("x", "pow", "2", "right", "−", "2", "x", "−", "3"),
+    "\\sqrt{x+4}" to listOf("sqrt", "x", "+", "4", "right"),
+    "|x|" to listOf("|x|"),
+    "2\\sin x" to listOf("2", "sin", "par", "x", "right"),
+)
 private val ZOOM = listOf(3, 5, 8, 12)
 
-private class GFn(val k: String, on: Boolean) { var on by mutableStateOf(on) }
+/** [text]: a function the student typed (engine text), with its own curve [f] and [tex]; null for the site's presets */
+private class GFn(val k: String, on: Boolean, val text: String? = null) {
+    var on by mutableStateOf(on)
+    val f: ((Double) -> Double)? = text?.let(::compiled)
+    val tex: String = text?.let { "y=${exprOf(it)?.let(::texOf) ?: it}" } ?: ""
+}
 private class GLS(bac: Boolean) {
     var z by mutableStateOf(if (bac) 2 else 1)
     var tx by mutableStateOf(if (bac) 0.0 else 2.0)
@@ -110,27 +124,41 @@ private class GLS(bac: Boolean) {
     var asym by mutableStateOf(bac)
     val P = mutableStateMapOf<String, Double>().apply { if (bac) put("a", 4.0) else { put("m", 2.0); put("p", -1.0) } }
     val fns = mutableStateListOf<GFn>().apply { add(GFn("main", true)); if (!bac) add(GFn("half", true)) }
+
+    /** puts the typed function [text] on the graph, in front of the site's; the oldest one leaves when there are three */
+    fun draw(text: String) {
+        fns.removeAll { it.text == text }
+        while (fns.size >= 3) fns.removeAt(fns.lastIndex)
+        fns.add(0, GFn("u:$text", true, text))
+        asym = false
+    }
 }
 private val GL = mutableStateMapOf<String, GLS>()
 private fun glState(): GLS { val s = EM.st.stage; return GL.getOrPut(s) { GLS(s == "bac") } }
 
 private class Win(val xmin: Double, val xmax: Double, val ymin: Double, val ymax: Double)
 
-internal fun regGraphLab() = EM.reg(ScreenDef("graph-lab", "tools", "مختبر الرسم", "Graph lab", tab = "tools") { _, _ -> GraphLab() })
+internal fun regGraphLab() = EM.reg(ScreenDef("graph-lab", "tools", "مختبر الرسم", "Graph lab", tab = "tools") { p, _ -> GraphLab(p) })
 
 @Composable
-private fun GraphLab() {
+private fun GraphLab(p: P) {
     val c = L3.c
     val st = EM.st.stage
     val bac = st == "bac"
     val S = glState()
+    if (p["ask"] == true) {
+        AskFunction(t("أضف تابعًا", "Add a function"), t("ارسم", "Draw"), GRAPH_EX, run = { tx -> if (compiled(tx) != null) null else A("اكتب تابعًا للمتحول x وحده.", "Type a function of x alone.") }) { tx -> S.draw(tx); EM.back() }
+        return
+    }
+    // the function a study was opened on, once per visit
+    (p["f"] as? String)?.let { tx -> LaunchedEffect(p) { S.draw(tx) } }
     val D = FN.getValue(st)
     val colors = listOf(c.curve, c.curve2, c.acc)
     val h = ZOOM[S.z].toDouble(); val yh = jsRound(h * .8); val off = if (bac) 1.0 else 0.0
     val o = Win(-h, h, -yh - off, yh - off)
     if (S.tx < o.xmin || S.tx > o.xmax) S.tx = max(o.xmin, min(o.xmax, S.tx))
     val P: Map<String, Double> = S.P.toMap()
-    fun fOf(f: GFn): (Double) -> Double { val d = D.getValue(f.k); return { x -> d.f(x, P) } }
+    fun fOf(f: GFn): (Double) -> Double { f.f?.let { return it }; val d = D.getValue(f.k); return { x -> d.f(x, P) } }
     val vis = S.fns.filter { it.on }
     val fns = vis.map { f -> mapOf("f" to fOf(f), "color" to colors[S.fns.indexOf(f)]) }
     val asym = ArrayList<Map<String, Any?>>(); val extra = ArrayList<Map<String, Any?>>()
@@ -202,7 +230,7 @@ private fun GraphLab() {
         // the reading of the traced point
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (lead != null) {
-                val fname = if (bac) (if (lead.k == "main") "f" else if (lead.k == "exp") "g" else "h") else "y"
+                val fname = if (bac && lead.text == null) (if (lead.k == "main") "f" else if (lead.k == "exp") "g" else "h") else "y"
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ReadCell("x", dec(rnd(S.tx, 2)))
                     ReadCell(if (fname == "y") "y" else "$fname(x)", if (y.isFinite()) dec(rnd(y, 3)) else t("غير معرّف", "undefined"))
@@ -249,16 +277,17 @@ private fun GraphLab() {
                             .dropShadow(CircleShape, Shadow(radius = 0.dp, spread = 3.dp, color = c.surface))
                             .clip(CircleShape).background(colors[i]),
                     )
-                    Box(Modifier.weight(1f).alpha(if (f.on) 1f else .35f), contentAlignment = Alignment.CenterStart) { M(D.getValue(f.k).tex(P), size = L3.t.sz(17.28f)) }
+                    Box(Modifier.weight(1f).alpha(if (f.on) 1f else .35f), contentAlignment = Alignment.CenterStart) { M(if (f.text != null) f.tex else D.getValue(f.k).tex(P), size = L3.t.sz(17.28f)) }
                     IBtn(if (f.on) "eye" else "eyeoff", label = if (f.on) t("إخفاء", "Hide") else t("إظهار", "Show")) { f.on = !f.on }
-                    if (f.k != "main") IBtn("close", label = t("إزالة", "Remove")) { S.fns.removeAt(i) }
+                    if (f.k != "main" || S.fns.size > 1 && S.fns.any { it.text != null }) IBtn("close", label = t("إزالة", "Remove")) { S.fns.removeAt(i) }
                 }
             }
             val presets = D.keys.filter { k -> k != "main" && S.fns.none { it.k == k } }
             val full = S.fns.size >= 3
-            val off2 = full || presets.isEmpty()
+            val live = EM.progress != null
+            val off2 = full || (presets.isEmpty() && !live)
             Row(
-                Modifier.fillMaxWidth().press(enabled = !off2) { presets.firstOrNull()?.let { if (S.fns.size < 3) S.fns.add(GFn(it, true)) } }
+                Modifier.fillMaxWidth().press(enabled = !off2) { if (live) EM.go("graph-lab", p("ask" to true)) else presets.firstOrNull()?.let { if (S.fns.size < 3) S.fns.add(GFn(it, true)) } }
                     .drawBehind { drawLine(c.line, Offset(0f, .5f * density), Offset(size.width, .5f * density), density) }.heightIn(min = 52.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -267,8 +296,8 @@ private fun GraphLab() {
                 Txt(if (full) t("وصلتَ إلى 3 توابع", "Three functions at most") else t("أضف تابعًا", "Add a function"), L3.t.labelS.copy(fontWeight = FontWeight.W600), color = col)
             }
         }
-        Sec(t("المعاملات", "Parameters"))
-        D.getValue("main").params.forEach { pr ->
+        if (S.fns.any { it.k == "main" }) Sec(t("المعاملات", "Parameters"))
+        if (S.fns.any { it.k == "main" }) D.getValue("main").params.forEach { pr ->
             SlRow(pr.k, S.P.getValue(pr.k), pr.min, pr.max, pr.step, dec(S.P.getValue(pr.k))) { S.P[pr.k] = it }
         }
         Txt(t("المس الرسم لتحريك نقطة التتبع.", "Touch the graph to move the trace point."), L3.t.micro, color = c.ink3, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp))

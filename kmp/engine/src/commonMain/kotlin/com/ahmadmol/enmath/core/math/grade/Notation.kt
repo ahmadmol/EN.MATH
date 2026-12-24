@@ -106,7 +106,7 @@ internal object Notation {
     fun spacedPair(text: String): Boolean = Regex("^\\s*[-−+]?$D+\\s*,\\s+$D+\\s*$").matches(text)
 
     /** `2 3` or `{2 3}`: numbers separated by spaces only. */
-    fun spaceSeparated(text: String): Boolean = Regex("^\\s*\\{?\\s*$NUM(?:\\s+$NUM)+\\s*}?\\s*$").matches(text)
+    fun spaceSeparated(text: String): Boolean = Regex("^\\s*\\{?\\s*$NUM(?:\\s+$NUM)+\\s*\\}?\\s*$").matches(text)
 
     // ---- English interval brackets (rule INTERVAL-NOTATION) ----
 

@@ -1,0 +1,36 @@
+-- specs/content-bank.md: read-only for the app, separate from the student's database.
+CREATE TABLE meta (key TEXT NOT NULL PRIMARY KEY, val TEXT NOT NULL);
+CREATE TABLE course (id TEXT NOT NULL PRIMARY KEY, subject TEXT NOT NULL, stage TEXT NOT NULL, name_ar TEXT NOT NULL, name_en TEXT NOT NULL, status TEXT NOT NULL);
+CREATE TABLE unit (id TEXT NOT NULL PRIMARY KEY, course_id TEXT NOT NULL REFERENCES course(id), ord INTEGER NOT NULL, name_ar TEXT NOT NULL, name_en TEXT NOT NULL);
+CREATE TABLE lesson (id TEXT NOT NULL PRIMARY KEY, unit_id TEXT NOT NULL REFERENCES unit(id), ord INTEGER NOT NULL, name_ar TEXT NOT NULL, name_en TEXT NOT NULL, goal TEXT NOT NULL);
+CREATE TABLE station (id TEXT NOT NULL PRIMARY KEY, course_id TEXT NOT NULL REFERENCES course(id), lesson_id TEXT REFERENCES lesson(id), kind TEXT NOT NULL, ord INTEGER NOT NULL, pass INTEGER);
+CREATE TABLE item (
+  item_key TEXT NOT NULL PRIMARY KEY, lesson_id TEXT NOT NULL REFERENCES lesson(id), type TEXT NOT NULL,
+  level INTEGER NOT NULL CHECK (level BETWEEN 1 AND 3), body TEXT NOT NULL, answer TEXT NOT NULL, source TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('draft', 'approved'))
+);
+CREATE INDEX item_lesson ON item(lesson_id);
+CREATE TABLE item_step (item_key TEXT NOT NULL REFERENCES item(item_key), ord INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY (item_key, ord));
+CREATE TABLE item_hint (item_key TEXT NOT NULL REFERENCES item(item_key), ord INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY (item_key, ord));
+CREATE TABLE item_mistake (item_key TEXT NOT NULL REFERENCES item(item_key), ord INTEGER NOT NULL, wrong TEXT NOT NULL, reply TEXT NOT NULL, PRIMARY KEY (item_key, ord));
+CREATE TABLE assessment (id TEXT NOT NULL PRIMARY KEY, course_id TEXT NOT NULL REFERENCES course(id), kind TEXT NOT NULL, lessons TEXT NOT NULL, questions INTEGER NOT NULL, pass INTEGER NOT NULL);
+
+version: SELECT val FROM meta WHERE key = 'version';
+putVersion: INSERT OR REPLACE INTO meta VALUES ('version', ?);
+addCourse: INSERT INTO course VALUES (?, ?, ?, ?, ?, ?);
+addUnit: INSERT INTO unit VALUES (?, ?, ?, ?, ?);
+addLesson: INSERT INTO lesson VALUES (?, ?, ?, ?, ?, ?);
+addStation: INSERT INTO station VALUES (?, ?, ?, ?, ?, ?);
+addItem: INSERT INTO item VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+addStep: INSERT INTO item_step VALUES (?, ?, ?);
+addHint: INSERT INTO item_hint VALUES (?, ?, ?);
+addMistake: INSERT INTO item_mistake VALUES (?, ?, ?, ?);
+addAssessment: INSERT INTO assessment VALUES (?, ?, ?, ?, ?, ?);
+
+courses: SELECT * FROM course ORDER BY rowid;
+stationOf: SELECT station.* FROM station JOIN course ON course.id = station.course_id WHERE course.stage = ? AND station.id = ?;
+itemsOf: SELECT * FROM item WHERE lesson_id = ? ORDER BY rowid;
+itemBy: SELECT * FROM item WHERE item_key = ?;
+stepsOf: SELECT body FROM item_step WHERE item_key = ? ORDER BY ord;
+hintsOf: SELECT body FROM item_hint WHERE item_key = ? ORDER BY ord;
+mistakesOf: SELECT wrong, reply FROM item_mistake WHERE item_key = ? ORDER BY ord;

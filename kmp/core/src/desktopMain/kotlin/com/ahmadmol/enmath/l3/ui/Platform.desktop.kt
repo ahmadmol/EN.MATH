@@ -13,3 +13,4 @@ actual fun platformInsets(): Insets = Insets(28.dp, 18.dp)
 actual fun SystemBarIcons(lightIcons: Boolean) {}
 
 internal actual val fixedLines: Boolean get() = false
+internal actual val reversesInline: Boolean get() = true

@@ -28,5 +28,7 @@ kotlin {
 sqldelight {
     databases {
         create("L3Db") { packageName.set("com.ahmadmol.enmath.l3.data.db") }
+        // the questions, apart from the student's data: rebuilt from the bundled content, so it needs no migrations
+        create("ContentDb") { packageName.set("com.ahmadmol.enmath.l3.data.content"); srcDirs.setFrom("src/commonMain/content") }
     }
 }

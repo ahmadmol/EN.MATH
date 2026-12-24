@@ -7,6 +7,9 @@ import com.ahmadmol.enmath.l3.core.J
  * Covers the types the quizzes, the unit tests and the exam use; the others give null and open empty.
  */
 object Keep {
+    /** the types whose answer can be kept: the only ones a test may use */
+    val TYPES = setOf("choice", "strategy", "tf", "input", "blanks", "order", "match", "finderr", "categorize", "numline", "plot", "table", "multi")
+
     fun of(q: J, s: QSt): String? = when (q["type"].str) {
         "input" -> s.fieldOrNull?.takeIf { !it.empty }?.save()
         // half an answer is kept too: the statement judged, without its reason yet

@@ -1,0 +1,88 @@
+package com.ahmadmol.enmath.l3.ex
+
+/**
+ * The review status of everything a student can be asked (specs/content-bank.md): one line per question template, "id|status|reviewer|date".
+ * Status: `draft` (written, not read by a teacher) or `approved`. Only a teacher's approval changes a line, with their name and the date.
+ *
+ * Test builds show drafts. A release build shows approved lines only, and does not build while a line here is still a draft
+ * (`checkContentApproved` in androidApp/build.gradle.kts reads this file as text: keep the format).
+ */
+internal const val CONTENT_REVIEW = """
+g9.num.natural|draft||
+g9.num.line|draft||
+g9.num.set|draft||
+g9.num.decimal|draft||
+g9.num.rational|draft||
+g9.num.quarter|draft||
+g9.num.repeat|draft||
+g9.num.order|draft||
+g9.num.ends|draft||
+g9.gcd.divisors|draft||
+g9.gcd.small|draft||
+g9.gcd.coprime|draft||
+g9.gcd.order|draft||
+g9.gcd.blanks|draft||
+g9.gcd.euclid|draft||
+g9.gcd.error|draft||
+g9.gcd.bags|draft||
+g9.gcd.match|draft||
+g9.frac.shade|draft||
+g9.frac.equal|draft||
+g9.frac.match|draft||
+g9.frac.reduce|draft||
+g9.frac.order|draft||
+g9.frac.adderr|draft||
+g9.frac.add|draft||
+g9.frac.line|draft||
+g9.frac.mixed|draft||
+g9.frac.missing|draft||
+g9.root.square|draft||
+g9.root.between|draft||
+g9.root.line|draft||
+g9.root.simplify|draft||
+g9.root.sum|draft||
+g9.root.sort|draft||
+g9.root.sumsimple|draft||
+g9.root.order|draft||
+g9.root.error|draft||
+bac.inf.poly|draft||
+bac.inf.same|draft||
+bac.inf.sort|draft||
+bac.inf.degree|draft||
+bac.inf.minus|draft||
+bac.inf.steps|draft||
+bac.inf.root|draft||
+bac.inf.error|draft||
+bac.inf.exp|draft||
+bac.num.direct|draft||
+bac.num.sort|draft||
+bac.num.square|draft||
+bac.num.factor|draft||
+bac.num.order|draft||
+bac.num.line|draft||
+bac.num.side|draft||
+bac.num.error|draft||
+bac.num.root|draft||
+bac.num.cube|draft||
+bac.num.exists|draft||
+bac.op.sum|draft||
+bac.op.forms|draft||
+bac.op.match|draft||
+bac.op.composite|draft||
+bac.op.squeeze|draft||
+bac.op.product|draft||
+bac.op.sinus|draft||
+bac.op.compare|draft||
+bac.op.error|draft||
+bac.cont.value|draft||
+bac.cont.sort|draft||
+bac.cont.def|draft||
+bac.cont.param|draft||
+bac.cont.order|draft||
+bac.cont.line|draft||
+bac.cont.tf|draft||
+bac.cont.hole|draft||
+bac.cont.ivt|draft||
+bac.cont.error|draft||
+draft:*|draft||
+"""

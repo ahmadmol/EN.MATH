@@ -3,6 +3,9 @@ package com.ahmadmol.enmath.l3.sec.assess
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.ahmadmol.enmath.l3.core.lessonName
+import com.ahmadmol.enmath.l3.core.lessonOf
+import com.ahmadmol.enmath.l3.ex.Bank
 import com.ahmadmol.enmath.l3.core.D
 import com.ahmadmol.enmath.l3.core.EM
 import com.ahmadmol.enmath.l3.core.J
@@ -42,7 +45,7 @@ internal val SKILL: Map<String, Map<String, AE>> = mapOf(
     ),
 )
 
-internal fun skillOf(k: String): AE = SKILL[EM.st.stage]?.get(k) ?: SKILL["g9"]?.get(k) ?: (k to k)
+internal fun skillOf(k: String): AE = Bank.lessonOf(k)?.let { lessonName(EM.st.stage, it) }?.let { it["ar"].str to it["en"].str } ?: SKILL[EM.st.stage]?.get(k) ?: SKILL["g9"]?.get(k) ?: (k to k)
 
 internal val SETS: Map<String, Map<String, List<String>>> = mapOf(
     "quiz" to mapOf(
@@ -60,6 +63,29 @@ internal val SETS: Map<String, Map<String, List<String>>> = mapOf(
 )
 
 internal fun setFor(kind: String): List<String> = SETS.getValue(kind).getValue(EM.st.stage)
+
+/**
+ * The questions of a test of the path (specs/content-bank.md): drawn from the lessons it covers, easy to hard, with new numbers at
+ * every attempt. The attempt that was left keeps its own; without questions that may be shown it is the site's set.
+ */
+internal fun setFor(kind: String, sid: String?): List<String> {
+    val key = Open.key(kind, sid)
+    if (key == null || sid == null) return setFor(kind)
+    Open.keys(key)?.takeIf { l -> l.none { itemOf(it).isNull } }?.let { return it }
+    return Open.drawn.getOrPut(key) {
+        Bank.test(lessonsOf(kind, sid), if (kind == "unit") com.ahmadmol.enmath.l3.ex.UNIT_QUESTIONS else com.ahmadmol.enmath.l3.ex.QUIZ_QUESTIONS, from = if (kind == "testout") 2 else 1).ifEmpty { setFor(kind) }
+    }
+}
+
+/** a quiz covers the lessons since the quiz before it; a unit test and a test-out cover the whole unit */
+private fun lessonsOf(kind: String, sid: String): List<String> {
+    val secs = D["path"][EM.st.stage]["sections"].list
+    val all = secs.mapNotNull { s -> lessonOf(D.root, EM.st.stage, s["stations"][0]["id"].str) }
+    if (kind != "quiz") return all.distinct()
+    val at = secs.indexOfFirst { s -> s["stations"].list.any { it["id"].str == sid } }
+    val before = (0 until at).lastOrNull { i -> secs[i]["stations"].list.any { it["kind"].str == "QUIZ" } } ?: -1
+    return all.subList(before + 1, at + 1).distinct()
+}
 
 /** EM.items[stage][k] || EM.items.g9[k] */
 internal fun itemOf(k: String): J = Items.get(EM.st.stage, k).let { if (it.isNull) Items.get("g9", k) else it }

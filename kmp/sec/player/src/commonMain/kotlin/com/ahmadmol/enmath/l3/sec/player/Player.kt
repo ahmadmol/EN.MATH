@@ -202,6 +202,7 @@ fun PlayerHost(keys: List<String>, noFix: Boolean = false, onExit: (tries: List<
 /* ═══════════ registration ═══════════ */
 
 fun registerPlayer() {
+    com.ahmadmol.enmath.l3.core.stationQuestions = ::questionsOf
     EM.reg(ScreenDef(
         "lesson", "player", "مشغّل المحطة", "Station player", states = listOf("default", "loading", "error"),
         modal = true, cls = "player", ownLoading = true, ownError = true,
@@ -215,7 +216,7 @@ fun registerPlayer() {
                 )
             }
             else -> {
-                val ply = remember(c.stage, EM.st.lang) { playing(p["sid"]?.toString()).let { sid -> Ply(lesson(c.stage), PlyOpts(sid = sid, prior = sid?.let { EM.progress?.unfinished(it) }.orEmpty())) } }
+                val ply = remember(c.stage, EM.st.lang) { station(c.stage, playing(p["sid"]?.toString())) }
                 PlayerView(ply) { exitDialog { if (!ply.leave()) EM.back() } }
             }
         }
@@ -252,7 +253,7 @@ fun registerPlayer() {
             }
             p.bool("go") || p.int("go") != 0 -> {
                 val ply = remember(c.stage, EM.st.lang) {
-                    val keys = mine?.map { it.item } ?: if (c.bac) listOf("input", "tf", "table") else listOf("tf", "choice", "blanks")
+                    val keys = mine?.map { com.ahmadmol.enmath.l3.ex.Bank.twin(it.item) } ?: if (c.bac) listOf("input", "tf", "table") else listOf("tf", "choice", "blanks")
                     Ply(keys.map { Step(q = it, twin = true) }, PlyOpts(noFix = true, onDone = { s ->
                         val ok = s.res.count { it == "ok" }
                         val done = EM.finish("fix", s.tries, 20 * ok, sid = p["sid"]?.toString())

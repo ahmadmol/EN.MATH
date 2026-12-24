@@ -190,7 +190,7 @@ internal fun Clay.plot(
 
 internal fun geoH(k: Int) = if (k == 1) 170f else 190f
 
-internal fun Clay.geo(k: Int, c: L3Colors, gc: GC, ok: Boolean?, arcP: Float, blink: Float) {
+internal fun Clay.geo(k: Int, c: L3Colors, gc: GC, ok: Boolean?, arcP: Float, blink: Float, lab: List<String>? = null) {
     val ink = c.mathInk
     val fillC = gc.gc.a(.16f)
     val aCol = if (c.dark) gc.gc else gc.gcd
@@ -211,18 +211,18 @@ internal fun Clay.geo(k: Int, c: L3Colors, gc: GC, ok: Boolean?, arcP: Float, bl
         0 -> {
             f("M40 165 L280 165 L175 35 Z"); s("M40 165 L280 165 L175 35 Z")
             a("M78 165 A38 38 0 0 0 69 141"); a("M246 165 A34 34 0 0 1 259 139"); q("M160 52 A22 22 0 0 0 190 52")
-            t(88f, 156f, "50°"); t(206f, 156f, "60°"); qt(166f, 82f)
+            t(88f, 156f, lab?.get(0) ?: "50°"); t(206f, 156f, lab?.get(1) ?: "60°"); qt(166f, 82f)
         }
         1 -> {
             s("M24 140 H296"); s("M160 140 L96 46")
             a("M200 140 A40 40 0 0 0 137 106"); q("M128 140 A32 32 0 0 1 142 114")
-            t(196f, 112f, "125°"); qt(104f, 128f); C(160f, 140f, 3.5f, ink)
+            t(196f, 112f, lab?.get(0) ?: "125°"); qt(104f, 128f); C(160f, 140f, 3.5f, ink)
         }
         2 -> {
             f("M60 165 L260 165 L160 30 Z"); s("M60 165 L260 165 L160 30 Z")
             Ln("M106 91 l14 6 M200 97 l14 -6", ink, 2f)
             a("M146 50 A24 24 0 0 0 174 50"); q("M96 165 A36 36 0 0 0 82 136")
-            t(150f, 80f, "40°"); qt(100f, 155f)
+            t(150f, 80f, lab?.get(0) ?: "40°"); qt(100f, 155f)
         }
         3 -> {
             val cx = 160f; val cy = 96f; val rr = 72f
@@ -232,7 +232,7 @@ internal fun Clay.geo(k: Int, c: L3Colors, gc: GC, ok: Boolean?, arcP: Float, bl
             Ln("M${A.x} ${A.y} L$cx $cy L${B.x} ${B.y}", c.pri, 2.4f)
             Ln("M${A.x} ${A.y} L${Q.x} ${Q.y} L${B.x} ${B.y}", ink, 2.4f)
             C(cx, cy, 3.5f, ink)
-            t(cx - 18, cy + 30, "100°", c.pri); qt(Q.x - 5, Q.y + 34); t(cx + 6, cy - 6, "O")
+            t(cx - 18, cy + 30, lab?.get(0) ?: "100°", c.pri); qt(Q.x - 5, Q.y + 34); t(cx + 6, cy - 6, "O")
         }
         else -> {
             val hex = (0..5).joinToString(" ") { kk -> val an = kk * 60 * PI / 180; "${if (kk == 0) "M" else "L"}${n((160 + 78 * cos(an)).toFloat())} ${n((96 + 78 * sin(an)).toFloat())}" } + " Z"

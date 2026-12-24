@@ -281,7 +281,7 @@ internal fun Clay.boat() {
 /* ═══════════ G2 · brass balance on a slate post (viewBox 320 × 176) ═══════════ */
 internal class BalInk(val str: Color, val math: Color, val v: Color, val okCont: Color, val ok: Color)
 
-internal fun Clay.balance(l: String, r: String, tilt: Float, lv: String?, rv: String?, ok: Boolean, ink: BalInk) {
+internal fun Clay.balance(l: String, r: String, tilt: Float, lv: String?, rv: String?, ok: Boolean, ink: BalInk, fit: Boolean = false) {
     E(160f, 161f, 74f, 5f, FShadow)
     R(156f, 58f, 8f, 96f, 4f, fl("slate", 'h'))
     R(112f, 150f, 96f, 11f, 5.5f, fl("brass", 'v'))
@@ -292,8 +292,9 @@ internal fun Clay.balance(l: String, r: String, tilt: Float, lv: String?, rv: St
         for (p in listOf("M14 104h104l-10 14H24z", "M202 104h104l-10 14H212z")) {
             if (ok) { Pa(p, ink.okCont); d.drawPath(svgPath(p), ink.ok, style = Stroke(1.5f)) } else Pa(p, fl("brass", 'v'))
         }
-        Tx(66f, 96f, l, ink.math, 21f, ital = true, w = 600)
-        Tx(254f, 96f, r, ink.math, 21f, ital = true, w = 600)
+        fun fs(t: String) = if (fit && t.length > 8) 17f else 21f
+        Tx(66f, 96f, l, ink.math, fs(l), ital = true, w = 600)
+        Tx(254f, 96f, r, ink.math, fs(r), ital = true, w = 600)
         if (lv != null && rv != null) { Tx(66f, 138f, "= $lv", ink.v, 15f, w = 600, lat = true); Tx(254f, 138f, "= $rv", ink.v, 15f, w = 600, lat = true) }
     }
     C(160f, 58f, 8f, fl("brass", 'r'))

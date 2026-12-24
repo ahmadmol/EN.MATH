@@ -47,6 +47,7 @@ class RenderLive {
                         EM.st.extra["meSeg"] = "plan"; shot("me", stage, name, as_ = "me-plan"); EM.st.extra["meSeg"] = "ach"; shot("me", stage, name, as_ = "me-ach"); EM.st.extra["meSeg"] = "progress"
                         EM.st.extra["homeView"] = "plan"; shot("home", stage, name, as_ = "home-plan"); EM.st.extra.remove("homeView")
                         shot("quiz-result", stage, name); shot("game-result", stage, name)
+                        for (g in if (stage == "g9") listOf("g1", "g2", "g3", "g5", "g6", "g10") else listOf("g7", "g9")) shot("game-intro", stage, name, mapOf("g" to g), "game-intro-$g")
                         shot("fix-round", stage, name, mapOf("go" to 1), "fix-go")
                         shot("mistake", stage, name, mapOf("id" to "choice"), "mistake-choice")
                         shot("mistake", stage, name, mapOf("id" to "input"), "mistake-input")

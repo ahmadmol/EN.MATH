@@ -21,6 +21,8 @@ kotlin {
         commonMain.dependencies {
             api(project(":core"))
             api(project(":math"))
+            // the question templates check their answers with it (Bank.kt)
+            implementation(project(":engine"))
         }
         val desktopMain by getting {
             dependencies {
