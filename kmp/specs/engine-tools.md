@@ -31,7 +31,7 @@ A real Baccalaureate student (`EM.progress != null`). Renders and Grade 9 keep t
 `CalculusTest` (tools); `ByPartsTest`, `TrigTest` and the golden files (`:engine`); `RenderEquations` writes the new screens to `build/renders/equations`. The new golden integrals were checked with SymPy.
 
 ## Android
-The calculus and equation functions and the study were run on a phone (Android 15) outside the screens, on 44 problems, without a crash. Android refuses an unescaped `}` in a regular expression, which the desktop accepts; `AndroidRegexTest` (`:core`) checks the sources for it. The solution screens after that fix were not tried on the phone yet.
+The calculus and equation functions and the study were run on a phone (Android 15) outside the screens, on 44 problems, without a crash. Android refuses an unescaped `}` in a regular expression, which the desktop accepts; `AndroidRegexTest` (`:core`) checks the sources for it. After that fix a trigonometric equation, a similar one, the study of a quadratic and the graph lab were tried on the phone (2026-12-24).
 
 ## Open
 - ENG-6: no teacher has read the steps. New wording is listed in the engine's `review_needed.tsv`.

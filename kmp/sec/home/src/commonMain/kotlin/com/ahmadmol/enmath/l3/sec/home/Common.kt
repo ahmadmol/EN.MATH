@@ -141,7 +141,7 @@ fun stationTarget(s: Stn): Pair<String, P> {
 
 internal fun curStation(): Stn = allStations(EM.st.stage).first { it.state == "CURRENT" }
 internal fun isDone(s: Stn) = s.state == "COMPLETED" || s.state == "MASTERED"
-internal fun greet() = EM.t("مساء الخير", "Good evening")
+internal fun greet() = when (EM.hour()) { in 4..11 -> EM.t("صباح الخير", "Good morning"); in 12..16 -> EM.t("مساء الخير", "Good afternoon"); else -> EM.t("مساء الخير", "Good evening") }
 
 /** the unit shown on Home, with its book and progress (from the curriculum) */
 internal class PUnit(val book: J, val u: J, val name: String) {

@@ -90,6 +90,8 @@ class ScreenDef(
 class Entry(val id: String, val p: P, val key: Int) {
     /** when the screen was opened: the length of an activity */
     val at = kotlin.time.TimeSource.Monotonic.markNow()
+    /** what a screen keeps while another one is open above it; gone when the screen is closed */
+    val kept = mutableMapOf<String, Any>()
 }
 
 /** A dialog action (EM.dialog actions). */
@@ -154,6 +156,8 @@ object EM {
     /* ── progress (specs/progress-persistence.md) ── */
     /** today as days since 1970-01-01; the app injects the device's time zone */
     var today: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds().floorDiv(86_400_000L) }
+    /** the hour on the phone, 0 to 23, given by the app; an evening in the renders, as on the site */
+    var hour: () -> Int = { 18 }
     /** the student's log; null = none started (desktop renders): every number on screen is the demo student's */
     private var log: List<Session>? = null
     /** the numbers per stage, and the parts of the data tree built from them; replaced as a whole when the log or the day changes */

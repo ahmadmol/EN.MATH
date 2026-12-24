@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
         // the composition root: inject the device store once per process; a recreated activity keeps the live state
         if (EM.store != null) { setContent { L3App() }; return }
         EM.today = ::localDay
+        EM.hour = ::localHour
         val store = DeviceStore.get(applicationContext)
         lifecycleScope.launch {
             // read off the main thread, before the first screen, so the splash already wears the saved theme and stage

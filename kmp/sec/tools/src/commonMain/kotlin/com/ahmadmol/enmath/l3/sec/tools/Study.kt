@@ -228,6 +228,13 @@ internal fun regFnStudy() = EM.reg(
     ScreenDef("fn-study", "tools", "دراسة تابع", "Function study", stages = listOf("bac"), alt = "graph-lab", tab = "tools") { p, _ -> FnStudy(p) },
 )
 
+/** how far the student got in one study: the step, the last one reached, the predictions */
+internal class StudyAt(first: Int) {
+    var k by mutableIntStateOf(first)
+    var seen by mutableIntStateOf(first)
+    val ans = mutableStateMapOf<Int, Int>()
+}
+
 @Composable
 private fun FnStudy(p: P) {
     val c = L3.c
@@ -246,9 +253,11 @@ private fun FnStudy(p: P) {
         again = false
         if (v != null) EM.go("fn-study", p("view" to v), replace = true) else EM.toast(t("لم أجد تابعًا مشابهًا الآن", "No similar function right now"), icon = "refresh")
     }
-    var k by remember(p) { mutableIntStateOf(min(FS.size - 1, (p["step"] as? Number)?.toInt() ?: 0)) }
-    var seen by remember(p) { mutableIntStateOf(k) }
-    val ans = remember(p) { mutableStateMapOf<Int, Int>() }
+    // the entry holds the place reached, so coming back from the graph lab does not start over
+    val at = remember(p) { EM.cur().kept.getOrPut("study") { StudyAt(min(FS.size - 1, (p["step"] as? Number)?.toInt() ?: 0)) } as StudyAt }
+    var k by at::k
+    var seen by at::seen
+    val ans = at.ans
     var whyOpen by remember(p, k) { mutableStateOf(false) }
     seen = max(seen, k)
     val s = FS[k]

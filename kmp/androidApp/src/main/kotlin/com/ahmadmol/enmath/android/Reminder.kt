@@ -28,6 +28,7 @@ object DeviceStore {
 }
 
 internal fun localDay(): Long = System.currentTimeMillis().let { (it + TimeZone.getDefault().getOffset(it)).floorDiv(86_400_000L) }
+internal fun localHour(): Int = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
 
 /** the daily reminder (specs/reminders.md): one inexact alarm a day; what it says is decided when it rings ([noteFor]) */
 object Reminder {

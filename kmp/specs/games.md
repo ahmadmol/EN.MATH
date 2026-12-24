@@ -36,5 +36,5 @@ In the games the movement is the way to solve: no option can be tapped to win. T
 `HandsTest`: every round of each game has a right answer, only dragging wins, and mistakes never end the game.
 
 ## Open
-- Tried on one phone (2026-12-23): the first round of g1, g2 and g3. The other games were not tried on a phone.
+- Tried on one phone (2026-12-23 and 24): the first round of every game but g8. Later rounds and the end of a game were not all tried there.
 - Pieces that are dropped on a place offer the places as screen-reader actions; the car (g1), the arm (g5) and the ball (g7) have no such alternative yet.
